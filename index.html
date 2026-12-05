@@ -137,7 +137,7 @@ button{font-family:inherit;cursor:pointer;border:none}
   </div>
   <div id="diffRow"><span>CPU:</span><button class="segBtn" id="segRookie">ROOKIE</button><button class="segBtn" id="segPro">PRO</button></div>
   <div id="record"></div>
-  <div id="ver">v0.10.4 prototype</div>
+  <div id="ver">v0.10.5 prototype</div>
 </div>
 
 <div id="screen-roster" class="screen">
@@ -2682,7 +2682,7 @@ function padLabel(txt,btn){return padOn?txt+' ['+btn+']':txt;}
 
 function padReleaseSticks(){
   if(sticks.L.id==='pad'){sticks.L.active=false;sticks.L.id=null;sticks.L.dx=0;sticks.L.dy=0;}
-  if(sticks.R.id==='pad'){sticks.R.active=false;sticks.R.id=null;sticks.R.dx=0;sticks.R.dy=0;}
+  if(sticks.R.id==='padR'){sticks.R.active=false;sticks.R.id=null;sticks.R.dx=0;sticks.R.dy=0;}
 }
 function padGameplay(gp,down,lx,ly,rx,ry){
   const s=scene;
@@ -2700,7 +2700,7 @@ function padGameplay(gp,down,lx,ly,rx,ry){
   if(s&&s.onPoke&&s.hitStickMode&&s.hitStickMode()){
     // defense: pull back, snap through
     const now=Date.now(),ang=Math.atan2(ry,rx);
-    if(R.id==='pad'||!R.active){R.active=m>.3;R.id=m>.3?'pad':null;R.dx=rx*70;R.dy=ry*70;}
+    if(R.id==='padR'||!R.active){R.active=m>.3;R.id=m>.3?'padR':null;R.dx=rx*70;R.dy=ry*70;}
     if(m<.25){if(!padHit.neutralT)padHit.neutralT=now;if(now-padHit.neutralT>300)padHit.load=null;padHit.armed=true;}
     else padHit.neutralT=0;
     if(m>=.85&&padHit.armed){
@@ -2712,13 +2712,13 @@ function padGameplay(gp,down,lx,ly,rx,ry){
     }
     return padButtons(gp,down,s);
   }
-  if(m>.3&&(!R.active||R.id==='pad')){
+  if(m>.3&&(!R.active||R.id==='padR')){
     const x=B.x+rx*70,y=B.y+ry*70;
-    if(!R.active){R.active=true;R.id='pad';R.dx=rx*70;R.dy=ry*70;R.samples=[{x:B.x,y:B.y,t:Date.now()-16}];R.lastSign=0;padR.samples=[{x:B.x,y:B.y,t:Date.now()-16}];}
-    stickMove('pad',x,y);
+    if(!R.active){R.active=true;R.id='padR';R.dx=rx*70;R.dy=ry*70;R.samples=[{x:B.x,y:B.y,t:Date.now()-16}];R.lastSign=0;padR.samples=[{x:B.x,y:B.y,t:Date.now()-16}];}
+    stickMove('padR',x,y);
     padR.samples.push({x,y,t:Date.now()});
     while(padR.samples.length>2&&Date.now()-padR.samples[0].t>220)padR.samples.shift();
-  }else if(m<.22&&R.id==='pad'){
+  }else if(m<.22&&R.id==='padR'){
     // velocity from the first sample to the farthest point of the push (ignores the spring back to center)
     const S=padR.samples;let pk=S.length-1,best=-1;
     S.forEach((q,i)=>{const d=Math.hypot(q.x-B.x,q.y-B.y);if(d>=best-1){best=d;pk=i;}});

@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.10.4 prototype.
+Current build: v0.10.5 prototype.
+
+v0.10.5: controller fix. Both sticks shared the id "pad", so every right stick move (deke, flick) also wrote into the left stick and shoved the skater hard right, killing wide dekes. Right stick now uses its own id "padR" in pad.js.
 
 v0.10.4: TUTORIAL button on the title screen. Offense (skate, burst, deke, shoot, live rep vs the goon) then defense (move your goon, body check, poke check, switch to the goalie, live rep). Each step is a short rush with an instruction card (phone or controller wording), moves on as soon as you do the move, retries a step up to 4 times. Runs on Rookie, uses your current squad if one is set. Tutorial steps live in flow.js (TUT_OFF, TUT_DEF); rush.js takes them as the tut argument (freezeE, freezeA, slowA, noShootA, check).
 
