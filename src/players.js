@@ -168,7 +168,10 @@ function drawClock(msLeft){
 /* head center (cx,cy), head radius 22*k. Skaters wear a helmet; goalies have the mask pushed up so you see the face. */
 function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=(n>>8)&255,b=n&255;
   r=clamp(Math.round(r*f),0,255);g=clamp(Math.round(g*f),0,255);b=clamp(Math.round(b*f),0,255);return '#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1);}
-function drawPortrait(cx,cy,p,col,dark,k){
+function drawPortrait(cx,cy,p,col,dark,k,c){return drawPortraitOn(c||ctx,cx,cy,p,col,dark,k);}
+/* draws on any 2D context (the roster cards render their headshots on their own small canvases) */
+function drawPortraitOn(ctx,cx,cy,p,col,dark,k){
+  const rr2=(x,y,w,h,r)=>{ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();ctx.fill();};
   const F=p.face||{eyes:'wide',brow:'flat',mouth:'flat',hair:'#2a1a10',extra:[]}, X=F.extra||[], has=e=>X.includes(e);
   let skin=SKINS[p.skin||0];if(has('pale'))skin=shade(skin,1.08);
   const R=22;

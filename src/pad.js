@@ -143,7 +143,7 @@ function padMenus(gp,down,lx,ly){
   padNavDir=dir;
   if(down(PB.A)&&padFocus){ensureAC();padFocus.click();return;}
   const screen=document.querySelector('.screen.active');
-  if(modal){if(down(PB.B)){const bs=$('mBtns').querySelectorAll('button');if(bs.length>1)bs[bs.length-1].click();}return;}
+  if(modal){if(down(PB.B)){const bs=$('mBtns').querySelectorAll('button');if($('modal').onclick)$('modal').click();else if(bs.length>1)bs[bs.length-1].click();}return;}
   if(!screen)return;
   if(screen.id==='screen-roster'){
     if(down(PB.Y)&&padFocus&&padFocus.classList.contains('card')){const p=padCardPlayer(padFocus);if(p)openCard(p);}

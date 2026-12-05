@@ -58,13 +58,36 @@ try{if(localStorage.getItem('go_music')==='off')musicOn=false;}catch(e){}
 $('musicBtn').classList.toggle('off',!musicOn);
 const E2=82.41,E1=41.2;
 const TRACKS=[
- {style:'rock',  bpm:96, prog:[0,0,3,3,5,5,7,10]},
- {style:'pulse', bpm:100,prog:[0,0,8,8,5,5,3,3]},
- {style:'boom',  bpm:90, prog:[0,0,3,5,0,0,10,7]},
+ {style:'rock',  bpm:94, prog:[0,0,3,3,5,5,7,10]},
+ {style:'pulse', bpm:98, prog:[0,0,8,8,5,5,3,3]},
+ {style:'boom',  bpm:88, prog:[0,0,3,5,0,0,10,7]},
 ];
-/* menus: a softer arena groove. warm rink organ pad, brushed beat, round bass. still hockey, less tense */
-const MENU_TRACK={style:'soft',bpm:86,prog:[0,0,5,5,3,3,7,5]};
-function mGain(v,t,a,d){const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.001,t+d);g.connect(ac.destination);return g;}
+/* menus: lofi arena groove. dusty electric piano, swung hats, round bass, a whisper of rink organ, vinyl crackle.
+   games pick up: brighter bus, full drums, but the keys and swing stay so it all feels like one record */
+const MENU_TRACK={style:'soft',bpm:80,prog:[0,0,5,5,3,3,7,5]};
+/* music bus (v0.11.0): everything musical runs through a warm lowpass (darker and floatier on menus, opens up in games)
+   plus a soft dotted-eighth echo that the keys and claps send into. That is most of the lofi feel. */
+let mBusIn=null,mBusLP=null,mEcho=null;
+function mBus(){
+  if(mBusIn&&mBusIn.context===ac)return mBusIn;
+  mBusIn=ac.createGain();mBusIn.gain.value=1;
+  mBusLP=ac.createBiquadFilter();mBusLP.type='lowpass';mBusLP.frequency.value=2400;mBusLP.Q.value=.5;
+  const out=ac.createGain();out.gain.value=.95;
+  mBusIn.connect(mBusLP);mBusLP.connect(out);out.connect(ac.destination);
+  mEcho=ac.createGain();mEcho.gain.value=1;
+  const dl=ac.createDelay(1.5);dl.delayTime.value=.5;
+  const fb=ac.createGain();fb.gain.value=.32;
+  const ef=ac.createBiquadFilter();ef.type='lowpass';ef.frequency.value=1600;
+  mEcho.connect(dl);dl.connect(ef);ef.connect(fb);fb.connect(dl);ef.connect(mBusIn);
+  return mBusIn;
+}
+function mSetMood(mode){
+  if(!ac)return;mBus();
+  const t=ac.currentTime,menu=mode==='menu';
+  mBusLP.frequency.cancelScheduledValues(t);mBusLP.frequency.setTargetAtTime(menu?2300:5200,t,.6);
+}
+function mSend(node,amt){try{const g=ac.createGain();g.gain.value=amt;node.connect(g);g.connect(mEcho);}catch(e){}}
+function mGain(v,t,a,d){const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.001,t+d);g.connect(mBus());return g;}
 function mKick(t,v){try{
   const o=ac.createOscillator();o.type='sine';
   o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(40,t+.14);
@@ -79,7 +102,7 @@ function mClap(t){try{
     const n=ac.createBufferSource(),buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);
     for(let j=0;j<d.length;j++)d[j]=(rnd()*2-1)*(1-j/d.length);
     n.buffer=buf;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=1300;f.Q.value=1.2;
-    const g=mGain(i===2?.15:.07,tt,.001,.1);n.connect(f);f.connect(g);n.start(tt);
+    const g=mGain(i===2?.15:.07,tt,.001,.1);n.connect(f);f.connect(g);if(i===2)mSend(g,.35);n.start(tt);
   }
 }catch(e){}}
 function mSnare(t){try{
@@ -109,7 +132,7 @@ function mChord(t,semi,dur,vol,cut){try{
   const g=ac.createGain();
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.015);
   g.gain.setValueAtTime(vol*.8,t+Math.max(.05,dur*.6));g.gain.exponentialRampToValueAtTime(.001,t+dur);
-  fl.connect(g);g.connect(ac.destination);
+  fl.connect(g);g.connect(mBus());
   [root*.5,root,root*.996,root*1.5,root*1.497].forEach(f=>{
     const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=f;
     o.connect(fl);o.start(t);o.stop(t+dur+.02);
@@ -120,7 +143,7 @@ function mOrgan(t,semi,dur,vol){try{
   const g=ac.createGain();
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);
   g.gain.setValueAtTime(vol*.85,t+dur*.55);g.gain.linearRampToValueAtTime(.001,t+dur);
-  g.connect(ac.destination);
+  g.connect(mBus());
   [[root,'square'],[root*1.5,'square'],[root*2,'triangle'],[root*3,'triangle']].forEach(p=>{
     const o=ac.createOscillator();o.type=p[1];o.frequency.value=p[0];
     const gg=ac.createGain();gg.gain.value=p[1]==='square'?.5:.3;
@@ -132,7 +155,36 @@ function mSub(t,semi,dur,vol){try{
   const g=ac.createGain();
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);
   g.gain.setValueAtTime(vol*.9,t+dur*.6);g.gain.exponentialRampToValueAtTime(.001,t+dur);
-  o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+dur+.02);
+  o.connect(g);g.connect(mBus());o.start(t);o.stop(t+dur+.02);
+}catch(e){}}
+/* lofi keys: soft electric piano, minor 9 voicing, slow tremolo and a little tape wobble, echo send */
+function mKeys(t,semi,dur,vol,echo){try{
+  const root=E2*2*Math.pow(2,semi/12);
+  const g=ac.createGain();
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.03);
+  g.gain.exponentialRampToValueAtTime(vol*.35,t+dur*.6);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  const trem=ac.createGain();trem.gain.value=1;
+  const lfo=ac.createOscillator();lfo.frequency.value=4.2;const lg=ac.createGain();lg.gain.value=.18;
+  lfo.connect(lg);lg.connect(trem.gain);lfo.start(t);lfo.stop(t+dur+.05);
+  const wob=ac.createOscillator();wob.frequency.value=.45;const wg=ac.createGain();wg.gain.value=7;
+  wob.connect(wg);wob.start(t);wob.stop(t+dur+.05);
+  trem.connect(g);g.connect(mBus());if(echo)mSend(g,echo);
+  [0,3,7,10,14].forEach((iv,n)=>{
+    const f=root*Math.pow(2,iv/12);
+    const o=ac.createOscillator();o.type='sine';o.frequency.value=f;wg.connect(o.detune);
+    const o2=ac.createOscillator();o2.type='triangle';o2.frequency.value=f*2.003;wg.connect(o2.detune);
+    const a=ac.createGain();a.gain.value=n===0?.32:.22;const b=ac.createGain();b.gain.value=.05;
+    o.connect(a);a.connect(trem);o2.connect(b);b.connect(trem);
+    o.start(t+n*.012);o.stop(t+dur+.05);o2.start(t+n*.012);o2.stop(t+dur+.05);
+  });
+}catch(e){}}
+function mCrackle(t){try{
+  if(!chance(.55))return;
+  const len=Math.max(1,(ac.sampleRate*.006)|0);
+  const n=ac.createBufferSource(),buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);
+  for(let j=0;j<d.length;j++)d[j]=(rnd()*2-1)*(1-j/d.length);
+  n.buffer=buf;const f=ac.createBiquadFilter();f.type='highpass';f.frequency.value=2500;
+  const g=ac.createGain();g.gain.value=.012+rnd()*.02;n.connect(f);f.connect(g);g.connect(mBus());n.start(t+rnd()*.05);
 }catch(e){}}
 function musicTick(){
   if(!ac||!musicOn||muted)return;
@@ -146,14 +198,23 @@ function musicTick(){
       const s16=musicStep%16,bar=((musicStep/16)|0)%8;
       const semi=tr.prog[bar];
       const t=musicNext;
+      const sw=(s16%2===1)?SPB*.22:0; // lazy swing on the off 16ths
+      if(s16%4===0)mCrackle(t);
       if(tr.style==='soft'){
-        if(s16===0)mOrgan(t,semi,SPB*14,.022);
-        if(s16===8&&bar%2===1)mOrgan(t,semi+7,SPB*6,.014);
-        if(s16===0||s16===10)mKick(t,.26);
+        if(s16===0)mKeys(t,semi,SPB*15,.05,.32);
+        if(s16===10&&bar%2===1)mKeys(t,semi+12,SPB*5,.022,.4);
+        if(s16===0&&bar%4===0)mOrgan(t,semi,SPB*14,.009);
+        if(s16===0||s16===7||s16===10)mKick(t,s16===7?.16:.24);
         if(s16===4||s16===12)mClap(t);
-        if(s16%4===2)mHat(t,false);
-        if(s16===0)mSub(t,semi,SPB*6,.12);
-        if(s16===10)mSub(t,semi+7,SPB*3,.09);
+        if(s16%2===0||s16===7)mHat(t+sw,false);
+        if(s16===14&&bar%2===0)mHat(t+sw,true);
+        if(s16===0)mSub(t,semi,SPB*7,.13);
+        if(s16===10)mSub(t,semi+7,SPB*3,.08);
+      }else{
+        // game tracks keep a quiet keys layer so they sit in the same world
+        if(s16===0)mKeys(t,semi,SPB*14,.022,.2);
+      }
+      if(tr.style==='soft'){
       }else if(tr.style==='rock'){
         if(s16===0)mChord(t,semi,SPB*6,.062,800);
         if(s16===8||s16===10)mChord(t,semi,SPB*1.6,.048,700);
@@ -167,13 +228,13 @@ function musicTick(){
         if(s16===8)mChord(t,semi,SPB*3,.03,760);
         if(s16===0||s16===8)mKick(t,.45);
         if(s16===4||s16===12)mClap(t);
-        if(s16%2===1)mHat(t,false);
+        if(s16%2===1)mHat(t+sw,false);
         if(bar%4===3&&s16===14)mTom(t,150);
       }else{
         if(s16===0||s16===7||s16===10)mKick(t,.52);
         if(s16===4||s16===12)mSnare(t);
         if(s16%2===0)mHat(t,false);
-        if(s16===15)mHat(t,true);
+        if(s16===15)mHat(t+sw,true);
         if(s16===0)mSub(t,semi,SPB*5,.19);
         if(s16===6)mSub(t,semi+3,SPB*1.6,.16);
         if(s16===10)mSub(t,semi,SPB*1.6,.16);
@@ -189,7 +250,7 @@ function startMusic(mode){
   mode=mode||'game';
   if(musicInt&&musicMode===mode)return;
   ensureAC();if(!ac)return;
-  musicMode=mode;musicTrack=(rnd()*TRACKS.length)|0;musicStep=0;musicNext=ac.currentTime+.1;
+  musicMode=mode;musicTrack=(rnd()*TRACKS.length)|0;musicStep=0;musicNext=ac.currentTime+.1;mSetMood(mode);
   if(!musicInt)musicInt=setInterval(musicTick,100);
 }
 function stopMusic(){if(musicInt){clearInterval(musicInt);musicInt=null;}}

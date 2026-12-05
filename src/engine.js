@@ -152,14 +152,17 @@ async function banner(main,sub,ms){
   guard(g);
 }
 function ignoreAbort(e){if(e!=='ABORT')reportErr(e);}
-function ask(title,bodyHTML,buttons){
+/* opts.dismiss: a tap anywhere that isn't a button closes it (resolves null). Used by the player card popup. */
+function ask(title,bodyHTML,buttons,opts){
   return new Promise(res=>{
+    let done=false;const close=v=>{if(done)return;done=true;$('modal').classList.remove('show');$('modal').onclick=null;res(v);};
     $('mTitle').textContent=title;$('mBody').innerHTML=bodyHTML;
     const bb=$('mBtns');bb.innerHTML='';
     buttons.forEach(b=>{
       const el=document.createElement('button');el.className='btn '+(b.cls||'');el.textContent=b.label;
-      el.onclick=()=>{$('modal').classList.remove('show');res(b.value)};bb.appendChild(el);
+      el.onclick=e=>{e.stopPropagation();close(b.value);};bb.appendChild(el);
     });
+    $('modal').onclick=(opts&&opts.dismiss)?(e=>{if(!e.target.closest('button'))close(null);}):null;
     $('modal').classList.add('show');
   });
 }

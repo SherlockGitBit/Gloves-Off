@@ -219,22 +219,54 @@ function tapPick(p){
   if(isSel(p))sel.picks=sel.picks.filter(x=>x!==p);
   else{if(sel.picks.length>=3)sel.picks.shift();sel.picks.push(p);}
 }
+/* card helpers: signature line (one 10, a 9-9, or an 8-8-8), headshot canvas, card markup */
+const ROLE_NAME={fin:'FINISHER',enf:'ENFORCER',gol:'GOALIE'};
+const statLbl=k=>STAT_LABELS.find(x=>x[0]===k)[1];
+function signature(p){
+  const ks=ROLE_STATS[p.role],tens=ks.filter(k=>p[k]>=10),nines=ks.filter(k=>p[k]===9),eights=ks.filter(k=>p[k]===8);
+  if(tens.length)return{txt:[...tens.map(k=>'10 '+statLbl(k)),...nines.map(k=>'9 '+statLbl(k))].join(' · '),bal:false,top:[...tens,...nines]};
+  if(nines.length>=2)return{txt:nines.map(k=>'9 '+statLbl(k)).join(' · ')+(eights.length?' · '+eights.map(k=>'8 '+statLbl(k)).join(' · '):''),bal:true,top:[...nines,...eights]};
+  if(nines.length)return{txt:[...nines.map(k=>'9 '+statLbl(k)),...eights.map(k=>'8 '+statLbl(k))].join(' · '),bal:true,top:[...nines,...eights]};
+  return{txt:'BALANCED 8 · 8 · 8',bal:true,top:eights};
+}
+function headCanvas(p,w,h){
+  const c=document.createElement('canvas');c.className='cHead';
+  const dpr=Math.min(2,window.devicePixelRatio||1),Wc=w||208,Hc=h||118;
+  c.width=Wc*dpr;c.height=Hc*dpr;
+  const x=c.getContext('2d');x.scale(dpr,dpr);
+  const k=Hc/74; // chin sits just above the signature banner
+  try{drawPortrait(Wc/2,Hc-22-22*k,p,C.you,C.youDark,k,x);}catch(e){}
+  return c;
+}
+function statRows(p,keys,top){
+  return keys.map(k=>`<div class="st${top.includes(k)?' top':''}"><span>${statLbl(k)}</span><div class="track"><i style="width:${p[k]*10}%"></i></div><b>${p[k]}</b></div>`).join('');
+}
+function cardTopHTML(p){
+  const sg=signature(p);
+  return `<div class="cNum">#${p.num}</div><div class="cRole">${ROLE_NAME[p.role]}</div><div class="cSig${sg.bal?' bal':''}">${sg.txt}</div>`;
+}
 function statGrid(p){
   const mine=ROLE_STATS[p.role];
   return `<div class="sgrid">${STAT_LABELS.map(([k,l])=>`<div class="sg${mine.includes(k)?' on':''}"><span>${l}</span><div class="track"><i style="width:${p[k]*10}%"></i></div><b>${p[k]}</b></div>`).join('')}</div>`;
 }
 function openCard(p){
-  const role={fin:'FINISHER',enf:'ENFORCER',gol:'GOALIE'}[p.role];
-  ask('#'+p.num+' '+p.name.toUpperCase(),`<div style="color:var(--gold);font-size:12px;letter-spacing:1px;margin-bottom:4px">${role}</div><div style="color:var(--dim);font-size:12.5px;margin-bottom:10px">${p.flavor}</div>${statGrid(p)}`,
-    [{label:isSel(p)?'KEEP HIM':'ADD TO SQUAD',value:'add'},{label:'CLOSE',value:null,cls:'ghost'}]).then(v=>{if(v==='add'&&!isSel(p)){tapPick(p);refreshRoster();}});
+  const body=`<div class="bigCard"><div class="cTop r-${p.role}" id="bigTop">${cardTopHTML(p)}</div>
+    <div class="cname">${p.name}</div><div class="ctown">📍 ${p.town||''}</div><div class="cbio">${p.bio||''}</div>
+    <div class="cflav">“${p.flavor}”</div>${statGrid(p)}<div class="tapClose">TAP ANYWHERE TO CLOSE</div></div>`;
+  const pr=ask(ROLE_NAME[p.role]+' CARD',body,
+    [{label:isSel(p)?'ON YOUR SQUAD':'ADD TO SQUAD',value:'add'}],{dismiss:true});
+  const top=$('bigTop');if(top)top.prepend(headCanvas(p,top.clientWidth,top.clientHeight));
+  pr.then(v=>{if(v==='add'&&!isSel(p)){tapPick(p);refreshRoster();}});
 }
 const cardEls=new Map();
 function buildRow(rowEl,list){
   rowEl.innerHTML='';
   list.forEach(p=>{
-    const d=document.createElement('div');d.className='card';
-    let s='';ROLE_STATS[p.role].forEach(k=>{const l=STAT_LABELS.find(x=>x[0]===k)[1];s+=`<div class="st"><span>${l}</span><div class="track"><i style="width:${p[k]*10}%"></i></div></div>`;});
-    d.innerHTML=`<div class="cname">#${p.num} ${p.name}</div><div class="cflavor">${p.flavor}</div>${s}`;
+    const d=document.createElement('div');d.className='card r-'+p.role;
+    const sg=signature(p);
+    d.innerHTML=`<div class="cTop">${cardTopHTML(p)}</div><div class="cname">${p.name}</div><div class="ctown">📍 ${p.town||''}</div><div class="cbio">${p.bio||''}</div>${statRows(p,ROLE_STATS[p.role],sg.top)}`;
+    const top=d.querySelector('.cTop');
+    top.prepend(headCanvas(p,208,118));
     let lastTap=0,snap=null;
     d.onclick=()=>{
       const now=Date.now();
