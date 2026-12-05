@@ -1,0 +1,298 @@
+/* ============ match flow ============ */
+function statLine(p){return `FISTS ${p.fst} · CHIN ${p.chn} · GRIT ${p.grt}`}
+function look(p,dark){return {skin:p.skin,fh:p.fh,num:p.num,dark:dark};}
+function fightPower(p){const k=fightKit(p);return k.pow*k.fast*1.2+k.chn+k.grt*.6+k.rch*.3;}
+function enfList(side){return [teams[side].enf,teams[side].enf2].filter(Boolean);}
+function bestFighter(side){return enfList(side).sort((a,b)=>fightPower(b)-fightPower(a))[0];}
+function cpuWantsChallenge(enf,scorer){
+  const edge=fightPower(enf)-fightPower(scorer);
+  const desperate=score.you>=3&&score.cpu<score.you;
+  return edge>=4||(desperate&&edge>=-2)||(edge>=2&&chance(.5));
+}
+/* you pick which goon answers when you carry two */
+async function pickGoon(title,body,side,yesLabel,noLabel){
+  const list=enfList(side);
+  const btns=list.map((e,i)=>({label:(list.length>1?'SEND ':'')+(list.length>1?shortName(e).toUpperCase():yesLabel),value:e,cls:i===0?'red':''}));
+  btns.push({label:noLabel,value:null,cls:'ghost'});
+  return ask(title,body,btns);
+}
+function fightOpts(pP,pIsYou,cP,label,pBuff,cBuff){
+  const pk=fightKit(pP),ck=fightKit(cP);
+  if(pBuff)pk.fast*=1.1;if(cBuff)ck.fast*=1.1;  // an enforcer fighting twice in a row is warmed up: 1.1x punch speed
+  return {pName:shortName(pP),pKit:pk,pColor:C.you,pLook:look(pP,C.youDark),cName:shortName(cP),cKit:ck,cColor:C.riv,cLook:look(cP,C.rivDark),label};
+}
+async function runAttempt(att,goon,which){
+  const def=other(att);
+  const youAtt=att==='you';
+  const atkP=goon?(teams[att][which]||teams[att].enf):teams[att].fin;
+  await banner(youAtt?'YOU ATTACK':'DEFEND YOUR NET',shortName(atkP)+' takes the puck'+(onFire[att]?' · ON FIRE':''),1200);
+  const r=await playRush(att,goon,which);
+  onFire[att]=0;
+  const D=teams[def], netName=D.gol?shortName(D.gol):shortName(D.enf2||D.enf);
+  if(r.out==='flat'){sfx.cheer();await banner(youAtt?'FLATTENED!':'BIG HIT!',shortName(D.enf)+' ends the rush',1500);return;}
+  if(r.out==='poke'){await banner('POKE CHECK!','The puck gets stripped',1400);return;}
+  if(r.out==='smother'){await banner(youAtt?'COVERED UP!':'FROZEN!',netName+' shuts it down in the crease',1400);return;}
+  if(r.out==='clock'){await banner('SHOT CLOCK!','Took too long. Whistle.',1300);return;}
+  if(r.out==='miss'){await banner(youAtt?'NO GOAL':'OFF TARGET','It stays '+score.you+' : '+score.cpu,1300);return;}
+  if(r.out==='save'){await banner(youAtt?(D.gol?'SAVED!':'BLOCKED!'):(D.gol?'WHAT A SAVE!':'BLOCKED!'),netName+' shuts the door',1400);return;}
+  score[att]+=2;
+  const tag=(r.extra.tags&&r.extra.tags[0])?(' · '+r.extra.tags[0]):'';
+  await banner('GOAL!','+2 · '+shortName(atkP)+' buries it'+tag,1600);
+  if(challenges[def]<=0)return;
+  /* ---- challenge: the scored-on team sends a goon after the scorer ---- */
+  let enf;
+  if(def==='you'){
+    enf=await pickGoon('ANSWER THE BELL?',
+      `They scored. Go after <b>${shortName(atkP)}</b>?<br>Win the fight: <b>+1 point</b>. Lose: he skates away ON FIRE.<br><i>Challenges left: ${challenges.you}.</i>
+      <div class="vs">${enfList('you').map(e=>`<div><b>${shortName(e)}</b>${statLine(e)}</div>`).join('')}<div><b>${shortName(atkP)}</b>${statLine(atkP)}</div></div>`,
+      'you','DROP THE GLOVES','LET IT GO');
+  }else{
+    const e=bestFighter('cpu');
+    enf=cpuWantsChallenge(e,atkP)?e:null;
+    if(enf)await banner('CHALLENGE!',shortName(enf)+' wants a word with '+shortName(atkP),1400);
+  }
+  if(!enf)return;
+  challenges[def]--;
+  const pIsDef=def==='you';
+  const fr=await playFight(pIsDef?fightOpts(enf,true,atkP,'CHALLENGE FIGHT · WIN = +1'):fightOpts(atkP,true,enf,'ANSWER THE BELL'));
+  const defWon=pIsDef?(fr.winner==='p'):(fr.winner==='c');
+  if(!defWon){
+    // a Finisher who beats the goon after his goal: no third man in, he just goes ON FIRE
+    onFire[att]=1;
+    await banner(fr.how==='ko'?'DOWN GOES THE GOON!':'HE HOLDS HIS OWN!',shortName(atkP)+' is ON FIRE next attempt',1600);
+    return;
+  }
+  score[def]+=1;
+  await banner(fr.how==='ko'?'KNOCKOUT!':'DECISION!','+1 · the goal gets answered',1600);
+  /* ---- third man in: only an enforcer avenging his KO'd Finisher. Win = his team gets the point back (same margin
+     the goal made). Lose = the champ's team gets another. Once per game. The champ is warmed up: 1.1x punch speed. ---- */
+  if(goon||fr.how!=='ko'||thirdMan[att]<=0)return;
+  let avenger;
+  if(att==='you'){
+    avenger=await pickGoon('THIRD MAN IN?',
+      `${shortName(enf)} knocked out <b>${shortName(atkP)}</b>. Send your goon in?<br>Win: <b>+1 for you</b>, the goal's margin is back. Lose: <b>+1 for them</b>. Once per game. ${shortName(enf)} is warmed up and punches a bit faster.
+      <div class="vs">${enfList('you').map(e=>`<div><b>${shortName(e)}</b>${statLine(e)}</div>`).join('')}<div><b>${shortName(enf)}</b>${statLine(enf)}</div></div>`,
+      'you','THIRD MAN IN','LET IT STAND');
+  }else{
+    const av=bestFighter('cpu');
+    const edge=fightPower(av)-fightPower(enf)*1.05;
+    const winsIt=score.cpu+1>=5&&score.cpu+1-score.you>=2;     // one more point ends it
+    const go=winsIt?chance(.85):(edge>=2||(score.cpu>score.you&&edge>=-2)||chance(.25));
+    avenger=go?av:null;
+    if(avenger)await banner('THIRD MAN IN!',shortName(avenger)+' comes for '+shortName(enf),1600);
+  }
+  if(!avenger)return;
+  thirdMan[att]--;
+  const pIsAv=att==='you';
+  const fr2=await playFight(pIsAv?fightOpts(avenger,true,enf,'THIRD MAN IN · GET IT BACK',false,true):fightOpts(enf,true,avenger,'THIRD MAN IN · HOLD THE POINT',true,false));
+  const avWon=pIsAv?(fr2.winner==='p'):(fr2.winner==='c');
+  if(avWon){score[att]+=1;await banner('POINT BACK!','+1 · '+shortName(avenger)+' evens the ledger',1600);}
+  else{score[def]+=1;await banner('DOUBLED UP!','+1 · '+shortName(enf)+' answers again',1600);}
+}
+function matchOver(){const a=score.you,b=score.cpu;return Math.max(a,b)>=5&&Math.abs(a-b)>=2;}
+async function runMatch(){
+  const g=++matchGen;inMatch=true;paused=false;
+  score={you:0,cpu:0};challenges={you:2,cpu:2};onFire={you:0,cpu:0};thirdMan={you:1,cpu:1};roundNum=1;matchNote='';practice=false;otMode=false;
+  $('exitBtn').classList.remove('show');
+  show('screen-match');resize();startMusic('menu');
+  await sleep(200);guard(g);
+  const go=await playPregame();guard(g);
+  if(go==='menu'){quitMatch();show('screen-title');$('record').textContent=recordLine();checkRotate();startMusic('menu');return;}
+  startMusic('game');
+  const first=await playCoinToss();guard(g);
+  let goonN=0;
+  for(roundNum=1;;roundNum++){
+    const goon=roundNum>=4&&roundNum%2===0;
+    let which='enf';
+    if(goon){goonN++;which=goonN%2===0?'enf2':'enf';}
+    const close=Math.max(score.you,score.cpu)>=3;
+    await banner('ROUND '+roundNum,goon?(roundNum===4?'GOON ROUND · the heavyweights take this one':'GOON ROUND'):(roundNum===1?'First to 5 · win by 2 · goons take the even rounds from 4':(roundNum>=5?(close?'Finishers are back · win by 2':'Finishers are back'):(close?'Win by 2':''))),1200);
+    const order=roundNum%2===1?[first,other(first)]:[other(first),first];
+    for(const side of order)await runAttempt(side,goon,teams[side][which]?which:'enf');
+    if(matchOver())break;
+    if(roundNum>=15)break;  // safety valve: leader takes it, a tie goes to the overtime fight
+  }
+  if(score.you===score.cpu){
+    otMode=true;
+    await banner('TIED UP','The enforcers settle it. Winner takes the game.',1900);
+    const pe=bestFighter('you'),ce=bestFighter('cpu');
+    const r=await playFight(fightOpts(pe,true,ce,'OVERTIME · WINNER TAKES IT'));
+    if(r.winner==='p'){score.you+=1;matchNote='Settled in the overtime fight. '+shortName(pe)+(r.how==='ko'?' ended it with a knockout.':' took it on the cards.');}
+    else{score.cpu+=1;matchNote='Lost the overtime fight. '+shortName(ce)+(r.how==='ko'?' ended it with a knockout.':' took it on the cards.');}
+    await banner(r.winner==='p'?'YOUR GUY WINS':'THEIR GUY WINS','',1500);
+  }
+  guard(g);inMatch=false;
+  startMusic('menu');
+  const won=score.you>score.cpu;
+  if(won)record.w++;else record.l++;saveRecord();
+  $('resHead').textContent=won?'YOU WIN':'RIVALS WIN';
+  $('resHead').style.color=won?C.you:C.riv;
+  $('resScore').textContent=score.you+' : '+score.cpu;
+  $('resNote').textContent=matchNote||(won?'Clean night at the office. Goals 2, fights 1, no arguments.':'They had your number tonight. Deke more, shoot from the slot, or drop the CPU to Rookie.');
+  $('record2').textContent=recordLine();
+  show('screen-result');checkRotate();
+}
+
+/* ============ tutorial: both sides of the puck ============ */
+let tutorialOn=false;
+const P=(phone,pad)=>()=>padOn?pad:phone;
+const TUT_OFF=[
+  {title:'SKATE',text:'You have the puck. Push the left stick to skate up the ice toward their net.',freezeE:true,check:s=>s.ay<RB.b-34-90},
+  {title:'BURST',text:P('Hold the left stick in one direction. After a beat you BURST. The gas meter above the stick drains while you burst and refills when you ease off.','Squeeze either trigger while you skate to BURST. The gas meter above the stick drains while you burst and refills when you ease off.'),freezeE:true,check:s=>s.tutBurstT>250},
+  {title:'DEKE',text:'Wiggle the right stick left and right. Every change of direction is a deke. Do three. Good dekers make goons bite and goalies guess wrong.',freezeE:true,check:s=>s.tutDekes>=3},
+  {title:'SHOOT',text:'Get into the slot and FLICK the right stick UP to shoot. Flick up and to one side to aim for a corner. A deke right before the shot freezes the goalie.',freezeE:true,endOk:true},
+  {title:'BEAT THE GOON',text:"He's live now. When he flashes he's about to hit you: deke right then and he bites, or burst around him. Get past him, then the goalie's 1ON1 kicks in, so shoot quick.",live:true},
+];
+const TUT_DEF=[
+  {title:'MOVE YOUR GOON',text:'Now you defend. Your net is at the bottom. The left stick moves your goon.',freezeA:true,check:s=>Math.hypot(s.ex-RX.cx,s.ey-(RB.b-78-96))>60},
+  {title:'BODY CHECK',text:P('FLICK the right stick at him to throw the hit. Lead him a little: the hit goes where you flick, so a bad read whiffs.','Pull the right stick ALL the way back until it says LOADED, then snap it through at him. The hit goes where you snap, so line it up.'),slowA:.4,noShootA:true,endOk:true,check:s=>s.eState==='lunge'},
+  {title:'POKE CHECK',text:P('Skate up close and tap POKE. The safe play: you strip the puck, or he fights through it.','Skate up close and press X / Square to POKE. The safe play: you strip the puck, or he fights through it.'),slowA:.4,noShootA:true,endOk:true,check:s=>s.tutPoke},
+  {title:'SWITCH TO THE GOALIE',text:P('Tap SWITCH to take the goalie, then slide side to side with the left stick to square up to the shooter.','Press B / Circle to SWITCH to the goalie, then slide side to side with the left stick to square up to the shooter.'),slowA:.35,noShootA:true,check:s=>s.controlled==='gol'&&Math.abs(s.gx-RX.cx)>25},
+  {title:'STOP HIM',text:'Live rep. Hit him, poke him, or make the save. SWITCH whenever you want.',live:true},
+];
+const TUT_MSG={goal:'GOAL!',save:'SAVED',miss:'OFF TARGET',flat:'FLATTENED',poke:'POKED',smother:'COVERED UP',clock:'SHOT CLOCK'};
+async function runTutorial(){
+  practice=true;practiceExit=false;tutorialOn=true;inMatch=false;
+  const keepDiff=diff;diff='rookie';
+  teams.you=squadValid()?squadTeam():{fin:FINISHERS[0],enf:ENFORCERS[0],enf2:null,gol:GOALIES[0]};
+  teams.cpu={fin:FINISHERS[2],enf:ENFORCERS[1],enf2:null,gol:GOALIES[1]};
+  score={you:0,cpu:0};challenges={you:0,cpu:0};onFire={you:0,cpu:0};roundNum=1;otMode=false;
+  show('screen-match');resize();startMusic('game');
+  $('exitBtn').textContent='EXIT TUTORIAL';$('exitBtn').classList.add('show');
+  try{
+    for(const [part,att,steps] of [['OFFENSE','you',TUT_OFF],['DEFENSE','cpu',TUT_DEF]]){
+      await banner(part,part==='OFFENSE'?'Your side of the puck. Five quick steps.':'Their puck, your net. Five quick steps.',1500);
+      for(let i=0;i<steps.length;i++){
+        const st=Object.assign({},steps[i],{step:part+' '+(i+1)+'/'+steps.length});
+        for(let tries=0;tries<4;tries++){
+          const r=await playRush(att,false,null,st);
+          if(r.out==='exit'||practiceExit)throw 'EXIT';
+          if(r.out==='tut'){await banner('✓ '+st.title,i<steps.length-1?'Next: '+steps[i+1].title:'',900);break;}
+          if(st.live||st.endOk){await banner(TUT_MSG[r.out]||'',st.live?(att==='you'?'That is the whole attack.':'That is the whole defense.'):'Got it.',1100);break;}
+          await banner('RUN IT BACK',st.title,900);
+        }
+      }
+    }
+    await banner('TUTORIAL DONE','Both sides of the puck. Fights are in RULES. Go build a squad.',2200);
+  }catch(e){if(e!=='EXIT')throw e;}
+  diff=keepDiff;tutorialOn=false;practice=false;practiceExit=false;
+  $('exitBtn').textContent='EXIT PRACTICE';$('exitBtn').classList.remove('show');
+  startMusic('menu');show('screen-title');checkRotate();
+}
+$('tutBtn').onclick=()=>{ensureAC();runTutorial().catch(reportErr);};
+/* ============ practice ============ */
+async function runPractice(kind){
+  practice=true;practiceExit=false;inMatch=false;
+  if(!squadValid())randomSquad();
+  teams.you=squadTeam();
+  score={you:0,cpu:0};challenges={you:0,cpu:0};onFire={you:0,cpu:0};roundNum=1;otMode=false;
+  show('screen-match');resize();startMusic('game');$('exitBtn').classList.add('show');
+  await banner(kind==='atk'?'ATTACK REPS':'DEFENSE REPS','No score. No pressure. EXIT any time.',1500);
+  while(!practiceExit){
+    teams.cpu=cpuSquad(teams.you);
+    const r=await playRush(kind==='atk'?'you':'cpu');
+    if(r.out==='exit'||practiceExit)break;
+    const msg={goal:kind==='atk'?'GOAL!':'GOAL AGAINST',save:kind==='atk'?'SAVED':'YOUR SAVE!',miss:'OFF TARGET',flat:kind==='atk'?'FLATTENED':'BIG HIT!',poke:kind==='atk'?'POKED':'PUCK STRIPPED!',smother:kind==='atk'?'COVERED UP':'FROZEN!',clock:'SHOT CLOCK'}[r.out]||'';
+    await banner(msg,'Run it back.',900);
+  }
+  startMusic('menu');
+  $('exitBtn').classList.remove('show');practice=false;practiceExit=false;
+  show('screen-title');checkRotate();
+}
+
+/* ============ roster UI: choose any three ============ */
+/* any three superstars. Slots fill automatically: NET = best goalie stats, GOON = best enforcer stats of the other two,
+   SHOOTER = the last one. So F+F+G puts Buck (or whoever has the enforcer stats) on goon duty, and F+E+E puts the
+   enforcer with the best goalie stats in net. */
+const sel={picks:[]};
+const gSum=p=>p.rfx+p.red+p.oo+p.pok, eSum=p=>p.chk+p.rch+p.fst+p.chn;
+function squadValid(){return sel.picks.length===3;}
+function lineup(list){
+  const rest=list.slice();
+  const net=rest.sort((a,b)=>gSum(b)-gSum(a)||(b.role==='gol')-(a.role==='gol'))[0];rest.splice(0,1);
+  rest.sort((a,b)=>eSum(b)-eSum(a));const goon=rest[0],shooter=rest[1];
+  return {fin:shooter,enf:goon,enf2:null,gol:net};
+}
+function squadTeam(){return lineup(sel.picks);}
+function isSel(p){return sel.picks.includes(p);}
+function tapPick(p){
+  if(isSel(p))sel.picks=sel.picks.filter(x=>x!==p);
+  else{if(sel.picks.length>=3)sel.picks.shift();sel.picks.push(p);}
+}
+function statGrid(p){
+  const mine=ROLE_STATS[p.role];
+  return `<div class="sgrid">${STAT_LABELS.map(([k,l])=>`<div class="sg${mine.includes(k)?' on':''}"><span>${l}</span><div class="track"><i style="width:${p[k]*10}%"></i></div><b>${p[k]}</b></div>`).join('')}</div>`;
+}
+function openCard(p){
+  const role={fin:'FINISHER',enf:'ENFORCER',gol:'GOALIE'}[p.role];
+  ask('#'+p.num+' '+p.name.toUpperCase(),`<div style="color:var(--gold);font-size:12px;letter-spacing:1px;margin-bottom:4px">${role}</div><div style="color:var(--dim);font-size:12.5px;margin-bottom:10px">${p.flavor}</div>${statGrid(p)}`,
+    [{label:isSel(p)?'KEEP HIM':'ADD TO SQUAD',value:'add'},{label:'CLOSE',value:null,cls:'ghost'}]).then(v=>{if(v==='add'&&!isSel(p)){tapPick(p);refreshRoster();}});
+}
+const cardEls=new Map();
+function buildRow(rowEl,list){
+  rowEl.innerHTML='';
+  list.forEach(p=>{
+    const d=document.createElement('div');d.className='card';
+    let s='';ROLE_STATS[p.role].forEach(k=>{const l=STAT_LABELS.find(x=>x[0]===k)[1];s+=`<div class="st"><span>${l}</span><div class="track"><i style="width:${p[k]*10}%"></i></div></div>`;});
+    d.innerHTML=`<div class="cname">#${p.num} ${p.name}</div><div class="cflavor">${p.flavor}</div>${s}`;
+    let lastTap=0,snap=null;
+    d.onclick=()=>{
+      const now=Date.now();
+      if(now-lastTap<330&&snap){sel.picks=snap;snap=null;lastTap=0;refreshRoster();openCard(p);return;}
+      lastTap=now;snap=sel.picks.slice();
+      tapPick(p);refreshRoster();
+    };
+    cardEls.set(p,d);rowEl.appendChild(d);
+  });
+}
+function refreshRoster(){
+  cardEls.forEach((d,p)=>d.classList.toggle('sel',isSel(p)));
+  const n=sel.picks.length;
+  let note='PICK '+(3-n)+' MORE';
+  if(squadValid()){const L=squadTeam(),sn=q=>shortName(q).toUpperCase();note='SHOOTER '+sn(L.fin)+' · GOON '+sn(L.enf)+' · NET '+sn(L.gol);}
+  $('squadNote').textContent=n+'/3 · '+note;
+  $('squadNote').classList.toggle('ok',squadValid());
+  $('startBtn').disabled=!squadValid();
+}
+buildRow($('rowFin'),FINISHERS);
+buildRow($('rowEnf'),ENFORCERS);
+buildRow($('rowGol'),GOALIES);
+function randomSquad(){sel.picks=[pick(FINISHERS),pick(ENFORCERS),pick(GOALIES)];}
+$('randBtn').onclick=()=>{randomSquad();refreshRoster();};
+function cpuSquad(you){
+  const avoid=p=>chance(.8)?p:null;
+  const f=pick(FINISHERS.filter(p=>p!==avoid(you.fin)));
+  const e1=pick(ENFORCERS.filter(p=>p!==avoid(you.enf)));
+  // the CPU always plays it straight: one of each, never doubles up
+  return {fin:f,enf:e1,enf2:null,gol:pick(GOALIES.filter(p=>p!==avoid(you.gol)))};
+}
+$('startBtn').onclick=()=>{
+  ensureAC();
+  teams.you=squadTeam();
+  teams.cpu=cpuSquad(teams.you);
+  runMatch().catch(ignoreAbort);
+};
+refreshRoster();
+$('playBtn').onclick=()=>{ensureAC();startMusic('menu');show('screen-roster');checkRotate();};
+$('practiceBtn').onclick=async()=>{
+  ensureAC();startMusic('menu');
+  const kind=await ask('PRACTICE RINK','Learn the sticks with no score on the board.',
+    [{label:'ATTACK REPS',value:'atk'},{label:'DEFENSE REPS',value:'def',cls:'red'},{label:'BACK',value:null,cls:'ghost'}]);
+  if(kind)runPractice(kind).catch(reportErr);
+};
+const RULES_HTML=`<div style="text-align:left">
+    <b>The game.</b> Choose any 3 superstars. The classic squad is a Goalie, a Finisher and an Enforcer, but it's your call: the best goalie stats go in net, the best enforcer stats take goon duty, and the other one shoots. An Enforcer in net is a bad idea, a Finisher in net is worse. First to <b>5</b>, <b>win by 2</b>. A goal is <b>2 points</b>. A coin drops from the scoreboard: the <b>comet</b> means you shoot first, the <b>goalie mask</b> means you defend first. Every attempt starts on the light tree.<br><br>
+    <b>Gloves off.</b> Give up a goal and you can send a goon after the scorer, <b>twice per game</b>: win that fight for <b>+1</b>, lose it and the scorer goes <b>ON FIRE</b>: his speed, deke, shot and grit double next attempt (10 is still the max). If your goon <b>knocks out</b> their Finisher, their goon can come in as the <b>THIRD MAN IN</b>, once per game: if he wins, his team gets <b>+1</b> back, if he loses, yours gets another. A Finisher who beats your goon can't be avenged. Rounds <b>4, 6 and on are GOON ROUNDS</b>: the enforcers take the attempts. Goons score with <b>slap shots from distance</b>, longer reach means a harder clapper.<br><br>
+    <b>Attacking:</b> left stick skates. Hold one direction and you hit a <b>BURST</b> (on a controller, squeeze a trigger to burst any time). The meter above the stick is your gas: it refills when you ease off. Right stick dekes, <b>flick it up to shoot</b>. Good dekers make goons bite, dangle mid-hit, and slip stick checks. Get past the goon and the goalie's <b>1ON1</b> aura starts working on you.<br><br>
+    <b>Defending:</b> your net is at the bottom. <b>SWITCH</b> swaps goon and goalie. <b>BODY CHECK</b> is a flick at the man: right read lays him out. On a controller, pull the right stick all the way back until it says LOADED, then snap it through at him. <b>POKE</b> is the safe jab up close.<br><br>
+    <b>Fighting:</b> left stick moves you. DODGE is safe and sets up a counter. PARRY at the last instant of his windup pulls his jersey over his head. Finishers hit softer but punch faster. Mashing punch on a big man gets shrugged off.<br><br>
+    <b>Cards:</b> double tap any superstar for all 12 stats. <b>CPU difficulty</b> is on the title screen.</div>`;
+function showRules(){return ask('RULES & CONTROLS',RULES_HTML,[{label:'GOT IT',value:true}]);}
+$('rulesBtn').onclick=()=>{startMusic('menu');showRules();};
+$('rematchBtn').onclick=()=>{
+  teams.cpu=cpuSquad(teams.you);
+  runMatch().catch(ignoreAbort);
+};
+$('newBtn').onclick=()=>{show('screen-roster');checkRotate();};
+setDiff(diff);
+resize();

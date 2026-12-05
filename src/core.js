@@ -1,0 +1,89 @@
+'use strict';
+/* ============ helpers ============ */
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const rnd=Math.random;
+const pick=a=>a[(rnd()*a.length)|0];
+const chance=p=>rnd()<p;
+const lerp=(a,b,t)=>a+(b-a)*t;
+const dist2=(x1,y1,x2,y2)=>{const dx=x1-x2,dy=y1-y2;return Math.sqrt(dx*dx+dy*dy)};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const other=s=>s==='you'?'cpu':'you';
+const angDiff=(a,b)=>{let d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d;};
+
+/* ============ roster (Super Mega style: real names with nicknames) ============ */
+/* look: skin 0-2, fh facial hair 0 none / 1 stache / 2 beard, num jersey number
+   every superstar has all 12 stats (1-10). The list shows the 4 for their role; double tap a card for all 12.
+   spd  speed (accel, top speed, side to side, all in one)       dek  deke (shakes defenders, survives stick checks, dodges hits)
+   sht  shot (velocity, accuracy, release, all in one)            grt  grit (fights through checks and pokes, eats punches)
+   chk  checking (body and stick)                                 rch  reach (stick checks, shot angles, slap shot power, punch range)
+   fst  fists (all things punching)                               chn  chin (how big a chunk the big punches take)
+   rfx  reflexes   red  read   oo  1ON1 (aura: drains a shooter who got past the enforcer)   pok  poke checks
+   ooType: where a goalie's 1ON1 aura is strongest: all, close, clutch, far (far out and hugging the pipes) */
+const ST=(spd,dek,sht,grt,chk,rch,fst,chn,rfx,red,oo,pok)=>({spd,dek,sht,grt,chk,rch,fst,chn,rfx,red,oo,pok});
+/* stat caps by type: Finishers top out at 7 in enforcer stats and 3 in goalie stats; Enforcers at 7 in finisher stats
+   and 4 in goalie stats. Buck is the only Finisher with real enforcer value; Rip and Morty are the least bad goalie fill-ins
+   among the Enforcers; Sal is the only Goalie who is even slightly useful as an Enforcer.
+   face: portrait details (eyes, brow, mouth, hair color, extras) for the headshot thumbnails */
+const FINISHERS=[
+ {id:'dash',  name:"Dash 'Flash' Novak",          ...ST(10,7,6,7, 3,5,5,5, 1,2,1,2),  num:9, skin:0,fh:0, flavor:'First three strides are criminal.',
+   face:{eyes:'wide',brow:'raised',mouth:'grin',hair:'#e3c063',extra:['eyeblack']}},
+ {id:'buck',  name:"Bucky 'Buckin' Clapperton",   ...ST(5,4,9,10, 6,6,7,7, 1,2,1,1),  num:44,skin:1,fh:2, flavor:"The 'Clapshot' heard round the world.",
+   face:{eyes:'narrow',brow:'angry',mouth:'flat',hair:'#3d2a16',extra:['bandage']}},
+ {id:'silk',  name:"Felix 'Feline' Silkmitts",    ...ST(7,9,7,6, 2,4,3,4, 2,3,2,3),   num:13,skin:0,fh:1, flavor:'Ankles for sale. Inquire within. No refunds.',
+   face:{eyes:'lidded',brow:'one',mouth:'smirk',hair:'#1c1612',extra:[]}},
+ {id:'tommy', name:"Tommy 'Topshelf' Touffknuks", ...ST(7,6,8,8, 3,5,5,5, 1,2,1,1),   num:21,skin:2,fh:0, flavor:'Lives where mama hides the cookies.',
+   face:{eyes:'wide',brow:'raised',mouth:'gap',hair:'#141010',extra:['freckles']}},
+ {id:'paddy', name:"Paddy 'Thrice' Hatricks",     ...ST(7,10,10,7, 1,3,2,2, 1,1,1,1), num:19,skin:0,fh:0, flavor:'The Puck goeth where Patrick sayeth.',
+   face:{eyes:'wink',brow:'one',mouth:'smirk',hair:'#c2602a',extra:['freckles','stubble']}},
+];
+const ENFORCERS=[
+ {id:'wall',  name:"Wallace 'WallMan' Vachon",    ...ST(4,2,5,6, 10,6,10,8, 1,2,1,2), num:4, skin:0,fh:2, flavor:'No Admittance. This is a wall.',
+   face:{eyes:'narrow',brow:'uni',mouth:'flat',hair:'#4a3420',extra:['scar']}},
+ {id:'reach', name:"Gus 'SchoolBus' Longreach",   ...ST(4,3,7,6, 7,10,7,9, 2,2,1,3),  num:71,skin:1,fh:0, flavor:'He reaches, he teaches. The SchoolBus gets its way.',
+   face:{eyes:'small',brow:'flat',mouth:'gap',hair:'#202020',extra:['bald']}},
+ {id:'rip',   name:"Rip 'n Dip' Callahan",        ...ST(7,4,6,5, 7,5,8,6, 4,4,3,4),   num:26,skin:0,fh:1, flavor:'Furious hands. Skates and checks to settle his debts.',
+   face:{eyes:'narrow',brow:'angry',mouth:'snarl',hair:'#5a3b1e',extra:['blackeye']}},
+ {id:'deacon',name:'Deacon Boardwalker',          ...ST(5,3,6,7, 9,7,10,7, 1,2,2,2),  num:8, skin:2,fh:2, flavor:"Will politely walk you down the boards. 'Hands of Justice' show no mercy.",
+   face:{eyes:'closed',brow:'flat',mouth:'serene',hair:'#111',extra:[]}},
+ {id:'mort',  name:"Morty 'The Mortician' Crozcek",...ST(5,2,7,6, 9,8,7,8, 4,3,4,4),  num:55,skin:0,fh:1, flavor:'No expression. He finishes every play, twice.',
+   face:{eyes:'lidded',brow:'flat',mouth:'flat',hair:'#2a2a2a',extra:['darkcircles','pale']}},
+];
+const GOALIES=[
+ {id:'octo', name:"Octavio 'OcNova' Ivanov",      ...ST(2,1,1,3, 2,4,2,3, 9,6,10,6), ooType:'all',   num:31,skin:1,fh:1, flavor:'Eight limbs. Allegedly. Undisputed king one on one.',
+   face:{eyes:'intense',brow:'angry',mouth:'flat',hair:'#2a1a10',extra:[]}},
+ {id:'brick',name:"Sal 'Sally' Brickhouse",       ...ST(2,1,2,6, 5,6,5,6, 6,9,8,7),  ooType:'close', num:35,skin:0,fh:2, flavor:'Already there before you shoot. Brick wall up close.',
+   face:{eyes:'narrow',brow:'flat',mouth:'smirk',hair:'#3a2a1a',extra:['gum']}},
+ {id:'frida',name:"Frida 'FrostHound' Frostlund", ...ST(3,2,1,3, 1,4,1,2, 7,7,7,10), ooType:'all',   num:29,skin:0,fh:0, braid:'#eef3ff', flavor:'Lone Mother Wolf. Icy poker from Niflheim.',
+   face:{eyes:'icy',brow:'angry',mouth:'flat',hair:'#eef3ff',extra:['warpaint','braids','lashes']}},
+ {id:'zero', name:"Johnny 'No Chance' Zero",      ...ST(2,1,1,3, 2,4,2,3, 7,7,8,5),  ooType:'clutch',num:1, skin:2,fh:0, flavor:'Heart rate of a cactus. There when you need him the most.',
+   face:{eyes:'lidded',brow:'flat',mouth:'flat',hair:'#111',extra:['toothpick']}},
+ {id:'flam', name:"Maxi 'The Wing' Flamingeau",   ...ST(3,1,1,2, 1,6,1,2, 8,6,7,4),  ooType:'far',   num:30,skin:0,fh:0, flavor:'Naturally chicken winged. Strong poultry signal in DNA test.',
+   face:{eyes:'wide',brow:'wing',mouth:'grin',hair:'#d9a24e',nose:'beak',extra:[]}},
+];
+const ALLSTARS=[...FINISHERS,...ENFORCERS,...GOALIES];
+FINISHERS.forEach(p=>p.role='fin');ENFORCERS.forEach(p=>p.role='enf');GOALIES.forEach(p=>p.role='gol');
+const STAT_LABELS=[['spd','SPD'],['dek','DEKE'],['sht','SHOT'],['grt','GRIT'],['chk','CHECK'],['rch','REACH'],['fst','FISTS'],['chn','CHIN'],['rfx','RFLX'],['red','READ'],['oo','1ON1'],['pok','POKE']];
+const ROLE_STATS={fin:['spd','dek','sht','grt'],enf:['chk','rch','fst','chn'],gol:['rfx','red','oo','pok']};
+/* fight kit: Finishers hit at 60% of an Enforcer's power but punch 1.25x faster. Speed comes from SPD (Rip is fast-handed).
+   reach stretches punch range (Gus gets a couple inches on everyone), grit shrinks every punch taken and shrugs off spam,
+   chin shrinks the big ones (counters, haymakers, clean shots). */
+function fightKit(p){
+  const fin=p.role==='fin';
+  return {pow:p.fst*(fin?.6:1),chn:p.chn,spd:p.spd,grt:p.grt,rch:p.rch,fin,fast:fin?1.25:1,name:p.name};
+}
+const shortName=p=>p.name.split(' ').pop();
+const SKINS=['#e8c39a','#c68e5f','#8a5a3b'];
+
+/* ============ difficulty ============ */
+let diff='rookie';
+try{if(localStorage.getItem('go_diff')==='pro')diff='pro';}catch(e){}
+const DIFFS={
+  rookie:{tele:1.45,chase:.75,lungeP:.45,biteP:.5, gTrack:.5, gRead:-2,atkV:.78,smart:.65},
+  pro:   {tele:1.0, chase:.95,lungeP:.7, biteP:.22,gTrack:.8, gRead:0, atkV:1,  smart:1},
+};
+function setDiff(d){diff=d;try{localStorage.setItem('go_diff',d)}catch(e){}
+  $('segRookie').classList.toggle('on',d==='rookie');$('segPro').classList.toggle('on',d==='pro');}
+$('segRookie').onclick=()=>setDiff('rookie');
+$('segPro').onclick=()=>setDiff('pro');
+
