@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.10.6 prototype.
+Current build: v0.10.7 prototype.
+
+v0.10.7: controller wrist shot: snap the right stick UP from wherever it is (center or held out on a deke) and the shot fires the moment it hits the top, no release needed. Aim comes from how far left or right the stick is at the top (straight up = middle, plus the deke pull). Snap speed sets power. The old release flick still works as a fallback. Phone burst softened: 1.3x (was 1.45x) and kicks in after holding a direction 0.9s (was 0.65s); controller trigger burst unchanged at 1.45x. Tuning: padShot in pad.js, PHONE_BURST and PHONE_BURST_DELAY in rush.js.
 
 v0.10.6: deke feel. Your skater now leans into the deke (body tilts up to about 14 degrees toward the puck) and the stick flips to whichever side the puck is on while the right stick is held. Deke reach scales with DEKE (about 23 wide at 1, 34 at 10, was a flat 24). Shooting off a deke pulls the shot toward the side the puck is on, extra for 0.6s after a deke lands, so a wide deke opens the angle. Tuning: reachX and dekeLean in rush.js, the pull block at the top of takeShot, lean factor in drawChibiSkater (players.js).
 

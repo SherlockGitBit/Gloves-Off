@@ -212,6 +212,7 @@ function playRush(att,useEnf,which,tut){
        Controller: squeeze either trigger to burst whenever you want.
        Bursts run on a stamina meter (about 1.1s full), refill in about 2s, and need a third of a tank to restart. */
     const BURST=1.45, STAM_USE=1100, STAM_FILL=2200;
+    const PHONE_BURST=1.3, PHONE_BURST_DELAY=900; // phone auto-burst is softer and kicks in later (controller trigger keeps 1.45)
     function burstOff(dt){if(st.bursting)st.bursting=false;st.stam=Math.min(1,st.stam+dt/STAM_FILL);if(st.stam>.35)st.burstLock=false;}
     function speedMult(dx,dy,dt,hk,ak){
       const mag=Math.sqrt(dx*dx+dy*dy);
@@ -220,12 +221,12 @@ function playRush(att,useEnf,which,tut){
       if(st[ak]!=null&&Math.abs(angDiff(ang,st[ak]))>.85)st[hk]=0;
       st[ak]=ang;st[hk]+=dt;
       const r=Math.min(1,st[hk]/650);
-      const want=padOn?padTrig>.3:r>=1;
+      const want=padOn?padTrig>.3:st[hk]>=PHONE_BURST_DELAY; // phone burst waits a bit longer than the cruise ramp
       if(want&&!st.burstLock&&st.stam>0){
         if(!st.bursting){st.bursting=true;sfx.whoosh();}
         st.stam=Math.max(0,st.stam-dt/STAM_USE);
         if(st.stam<=0){st.burstLock=true;st.bursting=false;}
-        return BURST;
+        return padOn?BURST:PHONE_BURST;
       }
       burstOff(dt);
       return .72+.34*r;

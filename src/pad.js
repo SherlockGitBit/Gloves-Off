@@ -12,6 +12,7 @@ let padOn=false,padFocus=null,padNavT=0,padNavDir=null,padWasModal=false,padTrig
 const padHit={load:null,loadT:0,armed:true,neutralT:0};
 const padPrev=[];
 const padR={samples:[]};
+const padShot={hist:[],armed:true,fired:false}; // controller wrist shot (see padGameplay)
 function padGet(){const ps=navigator.getGamepads?navigator.getGamepads():[];for(const p of ps||[])if(p&&p.connected)return p;return null;}
 window.addEventListener('gamepadconnected',()=>{padOn=true;});
 /* rumble on big hits (Chrome/Edge; Safari ignores it) */
@@ -50,6 +51,23 @@ function padGameplay(gp,down,lx,ly,rx,ry){
     }
     return padButtons(gp,down,s);
   }
+  // offense wrist shot: snap the right stick UP from wherever it is (center or held out on a deke).
+  // Fires the moment it reaches the top, no need to let go. Aim = how far left/right you push it at the top.
+  if(s&&s.rBase&&s.rBase()===STICK_R){
+    const now=Date.now();
+    padShot.hist.push({rx,ry,t:now});
+    while(padShot.hist.length&&now-padShot.hist[0].t>240)padShot.hist.shift();
+    if(ry>-.3)padShot.armed=true;
+    if(padShot.armed&&ry<-.72){
+      const from=padShot.hist.find(q=>q.ry>-.25);
+      if(from){
+        const dtm=Math.max(30,now-from.t);
+        const sp=clamp(900*160/dtm,760,1125);
+        padShot.armed=false;padShot.fired=true;
+        if(s.onFlick)s.onFlick(rx*900,Math.min(ry,-.72)*900,sp);
+      }
+    }
+  }
   if(m>.3&&(!R.active||R.id==='padR')){
     const x=B.x+rx*70,y=B.y+ry*70;
     if(!R.active){R.active=true;R.id='padR';R.dx=rx*70;R.dy=ry*70;R.samples=[{x:B.x,y:B.y,t:Date.now()-16}];R.lastSign=0;padR.samples=[{x:B.x,y:B.y,t:Date.now()-16}];}
@@ -61,7 +79,8 @@ function padGameplay(gp,down,lx,ly,rx,ry){
     const S=padR.samples;let pk=S.length-1,best=-1;
     S.forEach((q,i)=>{const d=Math.hypot(q.x-B.x,q.y-B.y);if(d>=best-1){best=d;pk=i;}});
     const a=S[0],b=S[pk];
-    if(a&&b&&best>42){
+    if(padShot.fired){padShot.fired=false;}
+    else if(a&&b&&best>42){
       const dtm=Math.max(16,b.t-a.t),vx=(b.x-a.x)/dtm*1000,vy=(b.y-a.y)/dtm*1000,sp=Math.hypot(vx,vy);
       if(sp>520&&s&&s.onFlick)s.onFlick(vx,vy,sp);
     }

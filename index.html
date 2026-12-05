@@ -137,7 +137,7 @@ button{font-family:inherit;cursor:pointer;border:none}
   </div>
   <div id="diffRow"><span>CPU:</span><button class="segBtn" id="segRookie">ROOKIE</button><button class="segBtn" id="segPro">PRO</button></div>
   <div id="record"></div>
-  <div id="ver">v0.10.6 prototype</div>
+  <div id="ver">v0.10.7 prototype</div>
 </div>
 
 <div id="screen-roster" class="screen">
@@ -1327,6 +1327,7 @@ function playRush(att,useEnf,which,tut){
        Controller: squeeze either trigger to burst whenever you want.
        Bursts run on a stamina meter (about 1.1s full), refill in about 2s, and need a third of a tank to restart. */
     const BURST=1.45, STAM_USE=1100, STAM_FILL=2200;
+    const PHONE_BURST=1.3, PHONE_BURST_DELAY=900; // phone auto-burst is softer and kicks in later (controller trigger keeps 1.45)
     function burstOff(dt){if(st.bursting)st.bursting=false;st.stam=Math.min(1,st.stam+dt/STAM_FILL);if(st.stam>.35)st.burstLock=false;}
     function speedMult(dx,dy,dt,hk,ak){
       const mag=Math.sqrt(dx*dx+dy*dy);
@@ -1335,12 +1336,12 @@ function playRush(att,useEnf,which,tut){
       if(st[ak]!=null&&Math.abs(angDiff(ang,st[ak]))>.85)st[hk]=0;
       st[ak]=ang;st[hk]+=dt;
       const r=Math.min(1,st[hk]/650);
-      const want=padOn?padTrig>.3:r>=1;
+      const want=padOn?padTrig>.3:st[hk]>=PHONE_BURST_DELAY; // phone burst waits a bit longer than the cruise ramp
       if(want&&!st.burstLock&&st.stam>0){
         if(!st.bursting){st.bursting=true;sfx.whoosh();}
         st.stam=Math.max(0,st.stam-dt/STAM_USE);
         if(st.stam<=0){st.burstLock=true;st.bursting=false;}
-        return BURST;
+        return padOn?BURST:PHONE_BURST;
       }
       burstOff(dt);
       return .72+.34*r;
@@ -2683,6 +2684,7 @@ let padOn=false,padFocus=null,padNavT=0,padNavDir=null,padWasModal=false,padTrig
 const padHit={load:null,loadT:0,armed:true,neutralT:0};
 const padPrev=[];
 const padR={samples:[]};
+const padShot={hist:[],armed:true,fired:false}; // controller wrist shot (see padGameplay)
 function padGet(){const ps=navigator.getGamepads?navigator.getGamepads():[];for(const p of ps||[])if(p&&p.connected)return p;return null;}
 window.addEventListener('gamepadconnected',()=>{padOn=true;});
 /* rumble on big hits (Chrome/Edge; Safari ignores it) */
@@ -2721,6 +2723,23 @@ function padGameplay(gp,down,lx,ly,rx,ry){
     }
     return padButtons(gp,down,s);
   }
+  // offense wrist shot: snap the right stick UP from wherever it is (center or held out on a deke).
+  // Fires the moment it reaches the top, no need to let go. Aim = how far left/right you push it at the top.
+  if(s&&s.rBase&&s.rBase()===STICK_R){
+    const now=Date.now();
+    padShot.hist.push({rx,ry,t:now});
+    while(padShot.hist.length&&now-padShot.hist[0].t>240)padShot.hist.shift();
+    if(ry>-.3)padShot.armed=true;
+    if(padShot.armed&&ry<-.72){
+      const from=padShot.hist.find(q=>q.ry>-.25);
+      if(from){
+        const dtm=Math.max(30,now-from.t);
+        const sp=clamp(900*160/dtm,760,1125);
+        padShot.armed=false;padShot.fired=true;
+        if(s.onFlick)s.onFlick(rx*900,Math.min(ry,-.72)*900,sp);
+      }
+    }
+  }
   if(m>.3&&(!R.active||R.id==='padR')){
     const x=B.x+rx*70,y=B.y+ry*70;
     if(!R.active){R.active=true;R.id='padR';R.dx=rx*70;R.dy=ry*70;R.samples=[{x:B.x,y:B.y,t:Date.now()-16}];R.lastSign=0;padR.samples=[{x:B.x,y:B.y,t:Date.now()-16}];}
@@ -2732,7 +2751,8 @@ function padGameplay(gp,down,lx,ly,rx,ry){
     const S=padR.samples;let pk=S.length-1,best=-1;
     S.forEach((q,i)=>{const d=Math.hypot(q.x-B.x,q.y-B.y);if(d>=best-1){best=d;pk=i;}});
     const a=S[0],b=S[pk];
-    if(a&&b&&best>42){
+    if(padShot.fired){padShot.fired=false;}
+    else if(a&&b&&best>42){
       const dtm=Math.max(16,b.t-a.t),vx=(b.x-a.x)/dtm*1000,vy=(b.y-a.y)/dtm*1000,sp=Math.hypot(vx,vy);
       if(sp>520&&s&&s.onFlick)s.onFlick(vx,vy,sp);
     }
