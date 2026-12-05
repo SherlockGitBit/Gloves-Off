@@ -137,7 +137,7 @@ button{font-family:inherit;cursor:pointer;border:none}
   </div>
   <div id="diffRow"><span>CPU:</span><button class="segBtn" id="segRookie">ROOKIE</button><button class="segBtn" id="segPro">PRO</button></div>
   <div id="record"></div>
-  <div id="ver">v0.10.5 prototype</div>
+  <div id="ver">v0.10.6 prototype</div>
 </div>
 
 <div id="screen-roster" class="screen">
@@ -713,7 +713,7 @@ function drawChibiSkater(x,y,o){
   ctx.save();ctx.translate(x,y);
   ctx.fillStyle='rgba(20,40,70,.2)';ctx.beginPath();ctx.ellipse(0,2,17,7,0,0,7);ctx.fill();
   if(o.spin)ctx.rotate(o.spin);
-  else ctx.rotate(clamp((o.vx||0)*.0006,-.17,.17));
+  else ctx.rotate(clamp((o.vx||0)*.0006+(o.lean||0)*.24,-.32,.32)); // skate tilt plus deke lean
   const flip=o.flip||1, skin=SKINS[o.skin||0];
   const stride=Math.sin((o.ph||0)*.25)*5;
   const l1=stride,l2=-stride;
@@ -1266,6 +1266,11 @@ function playRush(att,useEnf,which,tut){
       if(st.phase!=='live')return;
       if(frontDepth()<8)return;
       const mods=shotMods();
+      // shooting off a deke: the puck pulled wide opens the angle toward that side, more if the deke just landed
+      if(youAtt&&(sticks.R.active||Date.now()-lastDekeAt()<600)){
+        const pull=clamp(st.puckOx/(22+dek*1.2),-1,1), fresh=Date.now()-lastDekeAt()<600?1.4:1;
+        latRatio+=pull*(.18+dek*.025)*fresh;
+      }
       let targetX=clamp(RX.cx+latRatio*120,RX.cx-MOUTH_HALF+6,RX.cx+MOUTH_HALF-6);
       const effShot=clamp(sht+mods.shotD+(power-1)*(useEnf?6:4),1,12);
       const edge=Math.abs(targetX-RX.cx)/MOUTH_HALF;
@@ -1607,7 +1612,9 @@ function playRush(att,useEnf,which,tut){
           st.avx=lerp(st.avx,fx*v,clamp(dt/110,0,1));st.avy=lerp(st.avy,fy*v,clamp(dt/110,0,1));
           st.ax+=st.avx*dt/1000;st.ay+=st.avy*dt/1000;
           const R=sticks.R;
-          const tx=R.active?clamp(R.dx*.4,-24,24):12, ty=R.active?clamp(R.dy*.4,-24,24):dirY*14;
+          // deke reach grows with the DEKE stat: 24 at 1, about 34 at 10, so good dekers pull it wider
+          const reachX=22+dek*1.2;
+          const tx=R.active?clamp(R.dx*.5,-reachX,reachX):12, ty=R.active?clamp(R.dy*.4,-24,24):dirY*14;
           st.puckOx=lerp(st.puckOx,tx,clamp(dt/50,0,1));st.puckOy=lerp(st.puckOy,ty,clamp(dt/50,0,1));
           enforcerAI(dt);
           goalieAI(dt);
@@ -1675,7 +1682,9 @@ function playRush(att,useEnf,which,tut){
           ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.setLineDash([]);
         }
         // draw far-to-near (by y); the net is one of the layers so wraparounds and the goalie sort right
-        const flipA=st.avx>8?1:st.avx<-8?-1:1;
+        // while dekeing, the stick and body follow the puck; otherwise they follow skating direction
+        const dekeLean=youAtt&&st.phase==='live'&&sticks.R.active?clamp(st.puckOx/(22+dek*1.2),-1,1):0;
+        const flipA=Math.abs(dekeLean)>.25?(dekeLean>0?1:-1):st.avx>8?1:st.avx<-8?-1:1;
         const ents=[
           {y:netY,draw:()=>drawNet3D(netY,!youAtt)},
           {y:st.gy,draw:()=>{
@@ -1685,7 +1694,7 @@ function playRush(att,useEnf,which,tut){
           {y:st.ey,draw:()=>(!youAtt&&st.controlled==='enf'&&burstStreaks(st.ex,st.ey),0)||drawSkater3D(st.ex,st.ey,{col:defCol,dark:defDark,skin:E.skin,fh:E.fh,num:E.num,view:youAtt?'front':'back',flip:st.ax>st.ex?1:-1,flash:st.eState==='tele',spin:st.eStumble>0?.5:0,ring:(!youAtt&&st.controlled==='enf')?'#9fe3ff':null,vx:0,ph:st.ePh||0})},
         ];
         if(st.out!=='flat'||st.endT>400)
-          ents.push({y:st.ay,draw:()=>(youAtt&&burstStreaks(st.ax,st.ay),0)||drawSkater3D(st.ax,st.ay,{col:atkCol,dark:atkDark,skin:A.skin,fh:A.fh,num:A.num,view:youAtt?'back':'front',flip:flipA,fire:fire>0,spin:st.out==='flat'?(900-st.endT)/90:0,vx:youAtt?st.avx:0,ph:st.aPh||0})});
+          ents.push({y:st.ay,draw:()=>(youAtt&&burstStreaks(st.ax,st.ay),0)||drawSkater3D(st.ax,st.ay,{col:atkCol,dark:atkDark,skin:A.skin,fh:A.fh,num:A.num,view:youAtt?'back':'front',flip:flipA,fire:fire>0,spin:st.out==='flat'?(900-st.endT)/90:0,vx:youAtt?st.avx:0,lean:dekeLean,ph:st.aPh||0})});
         if(st.phase==='shot'&&st.shot){
           const k=clamp(st.shot.fly/st.shot.dur,0,1);
           const z=Math.sin(Math.PI*k)*10+(st.shot.pending==='goal'&&st.shot.bardown?k*26:k*8);

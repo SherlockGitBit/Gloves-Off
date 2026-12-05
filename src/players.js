@@ -3,7 +3,7 @@ function drawChibiSkater(x,y,o){
   ctx.save();ctx.translate(x,y);
   ctx.fillStyle='rgba(20,40,70,.2)';ctx.beginPath();ctx.ellipse(0,2,17,7,0,0,7);ctx.fill();
   if(o.spin)ctx.rotate(o.spin);
-  else ctx.rotate(clamp((o.vx||0)*.0006,-.17,.17));
+  else ctx.rotate(clamp((o.vx||0)*.0006+(o.lean||0)*.24,-.32,.32)); // skate tilt plus deke lean
   const flip=o.flip||1, skin=SKINS[o.skin||0];
   const stride=Math.sin((o.ph||0)*.25)*5;
   const l1=stride,l2=-stride;
