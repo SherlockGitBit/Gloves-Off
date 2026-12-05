@@ -92,6 +92,7 @@ async function runAttempt(att,goon,which){
 function matchOver(){const a=score.you,b=score.cpu;return Math.max(a,b)>=5&&Math.abs(a-b)>=2;}
 async function runMatch(){
   const g=++matchGen;inMatch=true;paused=false;
+  goalieBook.clear();
   score={you:0,cpu:0};challenges={you:2,cpu:2};onFire={you:0,cpu:0};thirdMan={you:1,cpu:1};roundNum=1;matchNote='';practice=false;otMode=false;
   $('exitBtn').classList.remove('show');
   show('screen-match');resize();startMusic('menu');
@@ -264,7 +265,7 @@ function buildRow(rowEl,list){
   list.forEach(p=>{
     const d=document.createElement('div');d.className='card r-'+p.role;
     const sg=signature(p);
-    d.innerHTML=`<div class="cTop">${cardTopHTML(p)}</div><div class="cname">${p.name}</div><div class="ctown">📍 ${p.town||''}</div><div class="cbio">${p.bio||''}</div>${statRows(p,ROLE_STATS[p.role],sg.top)}`;
+    d.innerHTML=`<div class="cTop">${cardTopHTML(p)}</div><div class="cname">${p.name}</div><div class="ctown">📍 ${p.town||''}</div><div class="cbio">${p.flavor}</div>${statRows(p,ROLE_STATS[p.role],sg.top)}`;
     const top=d.querySelector('.cTop');
     top.prepend(headCanvas(p,208,118));
     let lastTap=0,snap=null;
@@ -286,9 +287,24 @@ function refreshRoster(){
   $('squadNote').classList.toggle('ok',squadValid());
   $('startBtn').disabled=!squadValid();
 }
+/* big arrow on the far side of each row: pages the row over; at the end it flips to the other side and points back */
+function addRowArrow(rowEl){
+  const wrap=document.createElement('div');wrap.className='rowWrap';
+  rowEl.parentNode.insertBefore(wrap,rowEl);wrap.appendChild(rowEl);
+  const b=document.createElement('button');b.className='rowArrow';b.setAttribute('aria-label','scroll');wrap.appendChild(b);
+  const atEnd=()=>rowEl.scrollLeft+rowEl.clientWidth>=rowEl.scrollWidth-8;
+  const upd=()=>{const end=atEnd(),fits=rowEl.scrollWidth<=rowEl.clientWidth+8;
+    b.classList.toggle('back',end&&!fits);b.style.display=fits?'none':'';b.textContent=end?'‹':'›';};
+  b.onclick=e=>{e.stopPropagation();ensureAC();
+    if(atEnd())rowEl.scrollTo({left:0,behavior:'smooth'});
+    else rowEl.scrollBy({left:Math.max(200,rowEl.clientWidth*.8),behavior:'smooth'});};
+  rowEl.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);
+  rowEl._arrowUpd=upd;
+}
 buildRow($('rowFin'),FINISHERS);
 buildRow($('rowEnf'),ENFORCERS);
 buildRow($('rowGol'),GOALIES);
+['rowFin','rowEnf','rowGol'].forEach(id=>addRowArrow($(id)));
 function randomSquad(){sel.picks=[pick(FINISHERS),pick(ENFORCERS),pick(GOALIES)];}
 $('randBtn').onclick=()=>{randomSquad();refreshRoster();};
 function cpuSquad(you){
@@ -305,7 +321,7 @@ $('startBtn').onclick=()=>{
   runMatch().catch(ignoreAbort);
 };
 refreshRoster();
-$('playBtn').onclick=()=>{ensureAC();startMusic('menu');show('screen-roster');checkRotate();};
+$('playBtn').onclick=()=>{ensureAC();startMusic('menu');show('screen-roster');checkRotate();requestAnimationFrame(()=>['rowFin','rowEnf','rowGol'].forEach(id=>$(id)._arrowUpd&&$(id)._arrowUpd()));};
 $('practiceBtn').onclick=async()=>{
   ensureAC();startMusic('menu');
   const kind=await ask('PRACTICE RINK','Learn the sticks with no score on the board.',

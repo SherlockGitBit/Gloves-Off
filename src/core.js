@@ -60,7 +60,7 @@ const ENFORCERS=[
  {id:'deacon',name:'Deacon Boardwalker',          ...ST(5,3,6,7,7,6,10,7,1,2,2,2),  num:8, skin:2,fh:2, town:'Halifax, Nova Scotia', bio:'Ordained minister. Officiates the wedding, then the fight at the reception.',
    flavor:"Will politely walk you down the boards. 'Hands of Justice' show no mercy.",
    face:{eyes:'closed',brow:'flat',mouth:'serene',hair:'#111',extra:[]}},
- {id:'mort',  name:"Morty 'The Mortician' Crozcek",...ST(5,2,7,6,7,7,6,10,4,3,4,4),  num:55,skin:0,fh:1, town:'Gary, Indiana', bio:'Runs the family funeral home in the offseason. Measures opponents on sight.',
+ {id:'mort',  name:"Morty 'The Mortician' Crozcek",...ST(5,2,7,6,7,7,6,10,4,3,4,4),  num:55,skin:0,fh:1, town:'Trenčín, Slovakia', bio:'Runs the family funeral home in the offseason. Measures opponents on sight.',
    flavor:'No expression. He finishes every play, twice.',
    face:{eyes:'lidded',brow:'flat',mouth:'flat',hair:'#2a2a2a',extra:['darkcircles','pale']}},
 ];

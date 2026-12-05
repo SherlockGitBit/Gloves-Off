@@ -17,6 +17,10 @@ function drawLightTree(x,y,n,goFlash){
   }
   if(n===5&&goFlash>0){ctx.globalAlpha=clamp(goFlash/300,0,1);ctx.fillStyle='#3ee08a';ctx.font="14px 'Russo One'";ctx.textAlign='center';ctx.fillText('GO!',x,y+h/2+15);ctx.globalAlpha=1;}
 }
+/* goalie scouting book (v0.11.1): every goal you score is filed under that goalie as a combo key
+   (approach lane, deke side, deke count, shot side). Try the exact same combo on the same goalie later in the match and any
+   goalie with READ 8+ stops it cold. Reset at the start of each match (runMatch). */
+const goalieBook=new Map();
 function playRush(att,useEnf,which,tut){
   return new Promise(res=>{
     const youAtt=att==='you';
@@ -130,11 +134,14 @@ function playRush(att,useEnf,which,tut){
         st.pokeSlow=500;
       }
     }
-    function shotMods(){
+    function shotMods(kind){
       const mods={shotD:0,readD:0,tags:[]};
+      // controller goon rounds: a loaded slapper (pull back, snap up) earns the clapper bonus; an unloaded flick from range is a muffin
+      const noWind=useEnf&&kind==='weak';
+      if(noWind){mods.shotD-=3;mods.readD+=2;mods.tags.push('NO WINDUP');}
       const d=dist2(st.ax,st.ay,RX.cx,netY);
       if(d<110){mods.shotD+=useEnf?-1:1;mods.tags.push(useEnf?'HEAVY HANDS':'IN TIGHT');}
-      if(d>240){if(useEnf){mods.shotD+=2+Math.max(0,aRch-5)*.3;mods.readD-=1;mods.tags.push('CLAPPER!');}
+      if(d>240){if(useEnf){if(!noWind){mods.shotD+=2+Math.max(0,aRch-5)*.3;mods.readD-=1;mods.tags.push(kind==='slap'?'LOADED CLAPPER!':'CLAPPER!');}}
         else{mods.shotD-=2;mods.readD+=1;mods.tags.push('FROM RANGE');}}
       const across=Math.abs(st.ax-RX.cx), depth=Math.max(26,frontDepth());
       if(across/depth>1.5+aRch*.05){mods.shotD-=2;mods.tags.push('BAD ANGLE');}
@@ -147,10 +154,10 @@ function playRush(att,useEnf,which,tut){
       if(au>0){mods.shotD-=au;mods.readD+=au*.5;if(au>=2)mods.tags.push(shortName(G).toUpperCase()+' 1ON1');}
       return mods;
     }
-    function takeShot(latRatio,power){
+    function takeShot(latRatio,power,kind){
       if(st.phase!=='live')return;
       if(frontDepth()<8)return;
-      const mods=shotMods();
+      const mods=shotMods(kind);
       // shooting off a deke: the puck pulled wide opens the angle toward that side, more if the deke just landed
       if(youAtt&&(sticks.R.active||Date.now()-lastDekeAt()<600)){
         const pull=clamp(st.puckOx/(22+dek*1.2),-1,1), fresh=Date.now()-lastDekeAt()<600?1.4:1;
@@ -160,8 +167,16 @@ function playRush(att,useEnf,which,tut){
       const effShot=clamp(sht+mods.shotD+(power-1)*(useEnf?6:4),1,12);
       const edge=Math.abs(targetX-RX.cx)/MOUTH_HALF;
       const missP=clamp(.03+edge*.09+(power>1.15?.05:0)-effShot*.008,.02,.28);
-      let outcome,bardown=false;
-      if(chance(missP)){outcome=chance(.5)?'post':'wide';}
+      let outcome,bardown=false,comboKey=null,readIt=false;
+      if(youAtt&&!noG){
+        const fresh=Date.now()-lastDekeAt()<700, dSide=fresh?Math.sign(st.puckOx):0, dkN=Math.min(2,recentDekes());
+        const tSide=targetX<RX.cx-18?'L':targetX>RX.cx+18?'R':'M', lane=st.ax<RX.cx-60?'L':st.ax>RX.cx+60?'R':'C';
+        comboKey=[useEnf?'E':'F',lane,dSide,dkN,tSide,st.wrapT>0?'W':''].join('|');
+        const book=goalieBook.get(G.id);
+        readIt=G.red>=8&&!!book&&book.has(comboKey);
+      }
+      if(readIt){outcome='save';st.gDive=targetX;mods.tags.unshift('READ IT! SEEN THAT ONE');}
+      else if(chance(missP)){outcome=chance(.5)?'post':'wide';}
       else{
         let saveP;
         if(noG){
@@ -189,7 +204,7 @@ function playRush(att,useEnf,which,tut){
       const px=puckX(),py=puckY();
       const tx=outcome==='wide'?(targetX<RX.cx?RX.cx-MOUTH_HALF-26:RX.cx+MOUTH_HALF+26):(outcome==='save'?lerp(targetX,st.gDive!=null?st.gDive:st.gx,.6):targetX);
       const ty=outcome==='save'?netY+(youAtt?16:-16):(outcome==='wide'?netY-dirY*6:netY+dirY*6);
-      st.shot={x:px,y:py,x0:px,y0:py,tx,ty,fly:0,dur:clamp(dist2(px,py,tx,ty)/(420+power*220)*1000,170,560),pending:outcome,bardown,tags:mods.tags};
+      st.shot={comboKey,x:px,y:py,x0:px,y0:py,tx,ty,fly:0,dur:clamp(dist2(px,py,tx,ty)/(420+power*220)*1000,170,560),pending:outcome,bardown,tags:mods.tags};
       if(mods.tags.length)floatAdd(st,st.ax,st.ay-80,mods.tags[0],C.gold);
       sfx.shot();
     }
@@ -200,6 +215,7 @@ function playRush(att,useEnf,which,tut){
         if(st.shot.bardown){sfx.ping();setTimeout(()=>sfx.horn(),140);bigAdd(st,'BARDOWN!',C.gold);st.shot.tags.unshift('BARDOWN');}
         else{sfx.horn();}
         if(youAtt)sfx.cheer();
+        if(youAtt&&st.shot.comboKey&&!practice){if(!goalieBook.has(G.id))goalieBook.set(G.id,new Set());goalieBook.get(G.id).add(st.shot.comboKey);}
         floatAdd(st,RX.cx,netY+dirY*-26,'GOAL!',youAtt?C.gold:'#ff6b74');
         finish('goal',{tags:st.shot.tags});
       }
@@ -216,16 +232,19 @@ function playRush(att,useEnf,which,tut){
     function burstOff(dt){if(st.bursting)st.bursting=false;st.stam=Math.min(1,st.stam+dt/STAM_FILL);if(st.stam>.35)st.burstLock=false;}
     function speedMult(dx,dy,dt,hk,ak){
       const mag=Math.sqrt(dx*dx+dy*dy);
-      if(mag<.5){st[hk]=0;st[ak]=null;burstOff(dt);return .74;}
+      if(mag<.5){st[hk]=0;st[ak]=null;if(!(padOn&&padTrig>.3))st.burstNeedRelease=false;burstOff(dt);return .74;}
       const ang=Math.atan2(dy,dx);
       if(st[ak]!=null&&Math.abs(angDiff(ang,st[ak]))>.85)st[hk]=0;
       st[ak]=ang;st[hk]+=dt;
       const r=Math.min(1,st[hk]/650);
       const want=padOn?padTrig>.3:st[hk]>=PHONE_BURST_DELAY; // phone burst waits a bit longer than the cruise ramp
-      if(want&&!st.burstLock&&st.stam>0){
+      // once the tank runs dry you have to let go of the burst (trigger, or the held direction on phone) before it fires again.
+      // before v0.11.1 it re-fired by itself every time the tank refilled a third, replaying the whoosh over and over
+      if(!want)st.burstNeedRelease=false;
+      if(want&&!st.burstLock&&!st.burstNeedRelease&&st.stam>0){
         if(!st.bursting){st.bursting=true;sfx.whoosh();}
         st.stam=Math.max(0,st.stam-dt/STAM_USE);
-        if(st.stam<=0){st.burstLock=true;st.bursting=false;}
+        if(st.stam<=0){st.burstLock=true;st.bursting=false;st.burstNeedRelease=true;}
         return padOn?BURST:PHONE_BURST;
       }
       burstOff(dt);
@@ -394,6 +413,7 @@ function playRush(att,useEnf,which,tut){
     }
     scene={
       rBase(){return youAtt?STICK_R:STICK_D;},
+      slapMode(){return youAtt&&useEnf;},
       hitStickMode(){return !youAtt&&st.controlled==='enf';},
       buttons(){
         if(youAtt||!(st.phase==='live'||st.phase==='ready'))return null;
@@ -428,12 +448,12 @@ function playRush(att,useEnf,which,tut){
         else if(st.eState==='lunge'&&dist2(st.ex,st.ey,st.ax,st.ay)<95&&chance(clamp(dek*.06,0,.6))){st.eState='chase';st.eStumble=750;st.eCD=1100;floatAdd(st,st.ex,st.ey-70,'DANGLED HIM!','#9fe3ff');}
         else if(st.eState==='chase'&&dist2(st.ex,st.ey,st.ax,st.ay)<120&&chance(DIFFS[diff].biteP*.6*dm)){st.eStumble=400;floatAdd(st,st.ex,st.ey-70,'SHOOK HIM','#9fe3ff');}
       },
-      onFlick(vx,vy,sp){
+      onFlick(vx,vy,sp,kind){
         if(st.phase!=='live')return;
         if(youAtt){
           if(vy>-160)return;
           const lat=vx/Math.max(120,Math.abs(vy));
-          takeShot(lat,clamp(sp/900,.8,1.25));
+          takeShot(lat,kind==='slap'?1.25:kind==='weak'?.8:clamp(sp/900,.8,1.25),kind);
           return;
         }
         if(st.controlled!=='enf')return;
@@ -598,7 +618,7 @@ function playRush(att,useEnf,which,tut){
         if(st.phase==='live'||st.phase==='ready'){
           drawWell(STICK_L,sticks.L,youAtt?'SKATE':'MOVE',C.you);
           drawBurst();
-          if(youAtt)drawWell(STICK_R,sticks.R,'DEKE · FLICK UP = SHOOT',C.gold);
+          if(youAtt)drawWell(STICK_R,sticks.R,(useEnf&&padOn?(padShot.loadT&&Date.now()-padShot.loadT<380?'LOADED! SNAP UP':'PULL BACK, SNAP UP = CLAPPER'):'DEKE · FLICK UP = SHOOT'),C.gold);
           else{
             drawPanelBtn(BTN_SWITCH,padLabel('SWITCH','B'),'#3a9bff',st.btnFlashS,15);
             drawWell(STICK_D,sticks.R,padOn?'PULL BACK, SNAP THROUGH':'BODY CHECK · FLICK',C.gold);
@@ -623,13 +643,13 @@ function playRush(att,useEnf,which,tut){
           ctx.fillStyle='#fff';ctx.textAlign='center';
           ctx.font="13px system-ui";ctx.fillStyle='#cfe4ff';
           if(youAtt){
-            ctx.fillText(useEnf?'GOON ROUND. Hang back and rip a HARD flick from distance: the clapper is your weapon.':'Their net is at the top. Beat the goon, then flick the right stick UP to shoot.',W/2,H/2-16);
+            ctx.fillText(useEnf?(padOn?'GOON ROUND. Hang back, pull the right stick all the way DOWN to wind up, then snap it UP for the clapper.':'GOON ROUND. Hang back and rip a HARD flick from distance: the clapper is your weapon.'):'Their net is at the top. Beat the goon, then flick the right stick UP to shoot.',W/2,H/2-16);
             ctx.fillText('Hold a direction to build speed. Skate behind the cage for a wraparound.',W/2,H/2+4);
           }else{
             ctx.fillText('Your net is at the bottom. BODY CHECK is a flick, right read or you whiff. POKE is the safe jab.',W/2,H/2-16);
             ctx.fillText('Tap SWITCH to guard the net yourself. The red dotted line is where he is aiming.',W/2,H/2+4);
           }
-          if(youAtt){drawWell(STICK_L,sticks.L,'SKATE',C.you);drawBurst();drawWell(STICK_R,sticks.R,'DEKE · FLICK UP = SHOOT',C.gold);}
+          if(youAtt){drawWell(STICK_L,sticks.L,'SKATE',C.you);drawBurst();drawWell(STICK_R,sticks.R,(useEnf&&padOn?(padShot.loadT&&Date.now()-padShot.loadT<380?'LOADED! SNAP UP':'PULL BACK, SNAP UP = CLAPPER'):'DEKE · FLICK UP = SHOOT'),C.gold);}
         }
         if(st.phase==='ready'||st.goFlash>0){
           // attacking: tree sits on the far glass behind their cage. defending: on the back of your own cage

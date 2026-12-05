@@ -51,7 +51,14 @@ button{font-family:inherit;cursor:pointer;border:none}
 .sg .track i{display:block;height:100%;background:linear-gradient(90deg,#1b7fa8,var(--you))}
 .sg.on .track i{background:linear-gradient(90deg,#b8860b,var(--gold))}
 .sg b{font-size:11px;width:16px;text-align:right;color:#fff}
-.cardRow{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;touch-action:pan-x pan-y}
+.cardRow{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;touch-action:pan-x pan-y;scrollbar-width:none;padding-right:96px}
+.cardRow::-webkit-scrollbar{display:none}
+.rowWrap{position:relative}
+.rowArrow{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:76px;height:76px;border-radius:50%;z-index:3;
+  font-family:'Russo One';font-size:54px;line-height:68px;padding:0;color:#04121f;background:var(--you);border:3px solid #fff;
+  box-shadow:0 4px 0 #0e6e8f,0 0 18px rgba(45,212,255,.45)}
+.rowArrow.back{right:auto;left:4px;background:var(--gold);box-shadow:0 4px 0 #8a6a10,0 0 18px rgba(255,211,77,.45)}
+.rowArrow:active{transform:translateY(calc(-50% + 3px));box-shadow:none}
 .card{min-width:208px;max-width:208px;background:linear-gradient(180deg,#17223b,var(--panel));border:2px solid var(--line);border-radius:16px;padding:0 0 10px;overflow:hidden;transition:border-color .15s,transform .1s;flex:0 0 auto;display:flex;flex-direction:column}
 .card.sel{border-color:var(--you);box-shadow:0 0 16px rgba(45,212,255,.4);transform:translateY(-3px)}
 .cTop{position:relative;height:118px;background:radial-gradient(ellipse at 50% 30%,#22406b,#0d1628 75%)}
@@ -133,6 +140,7 @@ button{font-family:inherit;cursor:pointer;border:none}
   .cbio{font-size:10.5px;margin:0 9px 5px}
   .st{margin:2px 9px}
   .bigCard .cTop{height:110px}
+  .rowArrow{width:64px;height:64px;font-size:44px;line-height:56px}
   #rosterFoot{padding:4px 16px}
   #rosterFoot .btn{padding:9px 10px;font-size:14px}
   #mBox{max-width:520px;padding:12px}
@@ -160,7 +168,7 @@ button{font-family:inherit;cursor:pointer;border:none}
   </div>
   <div id="diffRow"><span>CPU:</span><button class="segBtn" id="segRookie">ROOKIE</button><button class="segBtn" id="segPro">PRO</button></div>
   <div id="record"></div>
-  <div id="ver">v0.11.0 prototype</div>
+  <div id="ver">v0.11.1 prototype</div>
 </div>
 
 <div id="screen-roster" class="screen">
@@ -265,7 +273,7 @@ const ENFORCERS=[
  {id:'deacon',name:'Deacon Boardwalker',          ...ST(5,3,6,7,7,6,10,7,1,2,2,2),  num:8, skin:2,fh:2, town:'Halifax, Nova Scotia', bio:'Ordained minister. Officiates the wedding, then the fight at the reception.',
    flavor:"Will politely walk you down the boards. 'Hands of Justice' show no mercy.",
    face:{eyes:'closed',brow:'flat',mouth:'serene',hair:'#111',extra:[]}},
- {id:'mort',  name:"Morty 'The Mortician' Crozcek",...ST(5,2,7,6,7,7,6,10,4,3,4,4),  num:55,skin:0,fh:1, town:'Gary, Indiana', bio:'Runs the family funeral home in the offseason. Measures opponents on sight.',
+ {id:'mort',  name:"Morty 'The Mortician' Crozcek",...ST(5,2,7,6,7,7,6,10,4,3,4,4),  num:55,skin:0,fh:1, town:'Trenčín, Slovakia', bio:'Runs the family funeral home in the offseason. Measures opponents on sight.',
    flavor:'No expression. He finishes every play, twice.',
    face:{eyes:'lidded',brow:'flat',mouth:'flat',hair:'#2a2a2a',extra:['darkcircles','pale']}},
 ];
@@ -1242,6 +1250,10 @@ function drawLightTree(x,y,n,goFlash){
   }
   if(n===5&&goFlash>0){ctx.globalAlpha=clamp(goFlash/300,0,1);ctx.fillStyle='#3ee08a';ctx.font="14px 'Russo One'";ctx.textAlign='center';ctx.fillText('GO!',x,y+h/2+15);ctx.globalAlpha=1;}
 }
+/* goalie scouting book (v0.11.1): every goal you score is filed under that goalie as a combo key
+   (approach lane, deke side, deke count, shot side). Try the exact same combo on the same goalie later in the match and any
+   goalie with READ 8+ stops it cold. Reset at the start of each match (runMatch). */
+const goalieBook=new Map();
 function playRush(att,useEnf,which,tut){
   return new Promise(res=>{
     const youAtt=att==='you';
@@ -1355,11 +1367,14 @@ function playRush(att,useEnf,which,tut){
         st.pokeSlow=500;
       }
     }
-    function shotMods(){
+    function shotMods(kind){
       const mods={shotD:0,readD:0,tags:[]};
+      // controller goon rounds: a loaded slapper (pull back, snap up) earns the clapper bonus; an unloaded flick from range is a muffin
+      const noWind=useEnf&&kind==='weak';
+      if(noWind){mods.shotD-=3;mods.readD+=2;mods.tags.push('NO WINDUP');}
       const d=dist2(st.ax,st.ay,RX.cx,netY);
       if(d<110){mods.shotD+=useEnf?-1:1;mods.tags.push(useEnf?'HEAVY HANDS':'IN TIGHT');}
-      if(d>240){if(useEnf){mods.shotD+=2+Math.max(0,aRch-5)*.3;mods.readD-=1;mods.tags.push('CLAPPER!');}
+      if(d>240){if(useEnf){if(!noWind){mods.shotD+=2+Math.max(0,aRch-5)*.3;mods.readD-=1;mods.tags.push(kind==='slap'?'LOADED CLAPPER!':'CLAPPER!');}}
         else{mods.shotD-=2;mods.readD+=1;mods.tags.push('FROM RANGE');}}
       const across=Math.abs(st.ax-RX.cx), depth=Math.max(26,frontDepth());
       if(across/depth>1.5+aRch*.05){mods.shotD-=2;mods.tags.push('BAD ANGLE');}
@@ -1372,10 +1387,10 @@ function playRush(att,useEnf,which,tut){
       if(au>0){mods.shotD-=au;mods.readD+=au*.5;if(au>=2)mods.tags.push(shortName(G).toUpperCase()+' 1ON1');}
       return mods;
     }
-    function takeShot(latRatio,power){
+    function takeShot(latRatio,power,kind){
       if(st.phase!=='live')return;
       if(frontDepth()<8)return;
-      const mods=shotMods();
+      const mods=shotMods(kind);
       // shooting off a deke: the puck pulled wide opens the angle toward that side, more if the deke just landed
       if(youAtt&&(sticks.R.active||Date.now()-lastDekeAt()<600)){
         const pull=clamp(st.puckOx/(22+dek*1.2),-1,1), fresh=Date.now()-lastDekeAt()<600?1.4:1;
@@ -1385,8 +1400,16 @@ function playRush(att,useEnf,which,tut){
       const effShot=clamp(sht+mods.shotD+(power-1)*(useEnf?6:4),1,12);
       const edge=Math.abs(targetX-RX.cx)/MOUTH_HALF;
       const missP=clamp(.03+edge*.09+(power>1.15?.05:0)-effShot*.008,.02,.28);
-      let outcome,bardown=false;
-      if(chance(missP)){outcome=chance(.5)?'post':'wide';}
+      let outcome,bardown=false,comboKey=null,readIt=false;
+      if(youAtt&&!noG){
+        const fresh=Date.now()-lastDekeAt()<700, dSide=fresh?Math.sign(st.puckOx):0, dkN=Math.min(2,recentDekes());
+        const tSide=targetX<RX.cx-18?'L':targetX>RX.cx+18?'R':'M', lane=st.ax<RX.cx-60?'L':st.ax>RX.cx+60?'R':'C';
+        comboKey=[useEnf?'E':'F',lane,dSide,dkN,tSide,st.wrapT>0?'W':''].join('|');
+        const book=goalieBook.get(G.id);
+        readIt=G.red>=8&&!!book&&book.has(comboKey);
+      }
+      if(readIt){outcome='save';st.gDive=targetX;mods.tags.unshift('READ IT! SEEN THAT ONE');}
+      else if(chance(missP)){outcome=chance(.5)?'post':'wide';}
       else{
         let saveP;
         if(noG){
@@ -1414,7 +1437,7 @@ function playRush(att,useEnf,which,tut){
       const px=puckX(),py=puckY();
       const tx=outcome==='wide'?(targetX<RX.cx?RX.cx-MOUTH_HALF-26:RX.cx+MOUTH_HALF+26):(outcome==='save'?lerp(targetX,st.gDive!=null?st.gDive:st.gx,.6):targetX);
       const ty=outcome==='save'?netY+(youAtt?16:-16):(outcome==='wide'?netY-dirY*6:netY+dirY*6);
-      st.shot={x:px,y:py,x0:px,y0:py,tx,ty,fly:0,dur:clamp(dist2(px,py,tx,ty)/(420+power*220)*1000,170,560),pending:outcome,bardown,tags:mods.tags};
+      st.shot={comboKey,x:px,y:py,x0:px,y0:py,tx,ty,fly:0,dur:clamp(dist2(px,py,tx,ty)/(420+power*220)*1000,170,560),pending:outcome,bardown,tags:mods.tags};
       if(mods.tags.length)floatAdd(st,st.ax,st.ay-80,mods.tags[0],C.gold);
       sfx.shot();
     }
@@ -1425,6 +1448,7 @@ function playRush(att,useEnf,which,tut){
         if(st.shot.bardown){sfx.ping();setTimeout(()=>sfx.horn(),140);bigAdd(st,'BARDOWN!',C.gold);st.shot.tags.unshift('BARDOWN');}
         else{sfx.horn();}
         if(youAtt)sfx.cheer();
+        if(youAtt&&st.shot.comboKey&&!practice){if(!goalieBook.has(G.id))goalieBook.set(G.id,new Set());goalieBook.get(G.id).add(st.shot.comboKey);}
         floatAdd(st,RX.cx,netY+dirY*-26,'GOAL!',youAtt?C.gold:'#ff6b74');
         finish('goal',{tags:st.shot.tags});
       }
@@ -1441,16 +1465,19 @@ function playRush(att,useEnf,which,tut){
     function burstOff(dt){if(st.bursting)st.bursting=false;st.stam=Math.min(1,st.stam+dt/STAM_FILL);if(st.stam>.35)st.burstLock=false;}
     function speedMult(dx,dy,dt,hk,ak){
       const mag=Math.sqrt(dx*dx+dy*dy);
-      if(mag<.5){st[hk]=0;st[ak]=null;burstOff(dt);return .74;}
+      if(mag<.5){st[hk]=0;st[ak]=null;if(!(padOn&&padTrig>.3))st.burstNeedRelease=false;burstOff(dt);return .74;}
       const ang=Math.atan2(dy,dx);
       if(st[ak]!=null&&Math.abs(angDiff(ang,st[ak]))>.85)st[hk]=0;
       st[ak]=ang;st[hk]+=dt;
       const r=Math.min(1,st[hk]/650);
       const want=padOn?padTrig>.3:st[hk]>=PHONE_BURST_DELAY; // phone burst waits a bit longer than the cruise ramp
-      if(want&&!st.burstLock&&st.stam>0){
+      // once the tank runs dry you have to let go of the burst (trigger, or the held direction on phone) before it fires again.
+      // before v0.11.1 it re-fired by itself every time the tank refilled a third, replaying the whoosh over and over
+      if(!want)st.burstNeedRelease=false;
+      if(want&&!st.burstLock&&!st.burstNeedRelease&&st.stam>0){
         if(!st.bursting){st.bursting=true;sfx.whoosh();}
         st.stam=Math.max(0,st.stam-dt/STAM_USE);
-        if(st.stam<=0){st.burstLock=true;st.bursting=false;}
+        if(st.stam<=0){st.burstLock=true;st.bursting=false;st.burstNeedRelease=true;}
         return padOn?BURST:PHONE_BURST;
       }
       burstOff(dt);
@@ -1619,6 +1646,7 @@ function playRush(att,useEnf,which,tut){
     }
     scene={
       rBase(){return youAtt?STICK_R:STICK_D;},
+      slapMode(){return youAtt&&useEnf;},
       hitStickMode(){return !youAtt&&st.controlled==='enf';},
       buttons(){
         if(youAtt||!(st.phase==='live'||st.phase==='ready'))return null;
@@ -1653,12 +1681,12 @@ function playRush(att,useEnf,which,tut){
         else if(st.eState==='lunge'&&dist2(st.ex,st.ey,st.ax,st.ay)<95&&chance(clamp(dek*.06,0,.6))){st.eState='chase';st.eStumble=750;st.eCD=1100;floatAdd(st,st.ex,st.ey-70,'DANGLED HIM!','#9fe3ff');}
         else if(st.eState==='chase'&&dist2(st.ex,st.ey,st.ax,st.ay)<120&&chance(DIFFS[diff].biteP*.6*dm)){st.eStumble=400;floatAdd(st,st.ex,st.ey-70,'SHOOK HIM','#9fe3ff');}
       },
-      onFlick(vx,vy,sp){
+      onFlick(vx,vy,sp,kind){
         if(st.phase!=='live')return;
         if(youAtt){
           if(vy>-160)return;
           const lat=vx/Math.max(120,Math.abs(vy));
-          takeShot(lat,clamp(sp/900,.8,1.25));
+          takeShot(lat,kind==='slap'?1.25:kind==='weak'?.8:clamp(sp/900,.8,1.25),kind);
           return;
         }
         if(st.controlled!=='enf')return;
@@ -1823,7 +1851,7 @@ function playRush(att,useEnf,which,tut){
         if(st.phase==='live'||st.phase==='ready'){
           drawWell(STICK_L,sticks.L,youAtt?'SKATE':'MOVE',C.you);
           drawBurst();
-          if(youAtt)drawWell(STICK_R,sticks.R,'DEKE · FLICK UP = SHOOT',C.gold);
+          if(youAtt)drawWell(STICK_R,sticks.R,(useEnf&&padOn?(padShot.loadT&&Date.now()-padShot.loadT<380?'LOADED! SNAP UP':'PULL BACK, SNAP UP = CLAPPER'):'DEKE · FLICK UP = SHOOT'),C.gold);
           else{
             drawPanelBtn(BTN_SWITCH,padLabel('SWITCH','B'),'#3a9bff',st.btnFlashS,15);
             drawWell(STICK_D,sticks.R,padOn?'PULL BACK, SNAP THROUGH':'BODY CHECK · FLICK',C.gold);
@@ -1848,13 +1876,13 @@ function playRush(att,useEnf,which,tut){
           ctx.fillStyle='#fff';ctx.textAlign='center';
           ctx.font="13px system-ui";ctx.fillStyle='#cfe4ff';
           if(youAtt){
-            ctx.fillText(useEnf?'GOON ROUND. Hang back and rip a HARD flick from distance: the clapper is your weapon.':'Their net is at the top. Beat the goon, then flick the right stick UP to shoot.',W/2,H/2-16);
+            ctx.fillText(useEnf?(padOn?'GOON ROUND. Hang back, pull the right stick all the way DOWN to wind up, then snap it UP for the clapper.':'GOON ROUND. Hang back and rip a HARD flick from distance: the clapper is your weapon.'):'Their net is at the top. Beat the goon, then flick the right stick UP to shoot.',W/2,H/2-16);
             ctx.fillText('Hold a direction to build speed. Skate behind the cage for a wraparound.',W/2,H/2+4);
           }else{
             ctx.fillText('Your net is at the bottom. BODY CHECK is a flick, right read or you whiff. POKE is the safe jab.',W/2,H/2-16);
             ctx.fillText('Tap SWITCH to guard the net yourself. The red dotted line is where he is aiming.',W/2,H/2+4);
           }
-          if(youAtt){drawWell(STICK_L,sticks.L,'SKATE',C.you);drawBurst();drawWell(STICK_R,sticks.R,'DEKE · FLICK UP = SHOOT',C.gold);}
+          if(youAtt){drawWell(STICK_L,sticks.L,'SKATE',C.you);drawBurst();drawWell(STICK_R,sticks.R,(useEnf&&padOn?(padShot.loadT&&Date.now()-padShot.loadT<380?'LOADED! SNAP UP':'PULL BACK, SNAP UP = CLAPPER'):'DEKE · FLICK UP = SHOOT'),C.gold);}
         }
         if(st.phase==='ready'||st.goFlash>0){
           // attacking: tree sits on the far glass behind their cage. defending: on the back of your own cage
@@ -2575,6 +2603,7 @@ async function runAttempt(att,goon,which){
 function matchOver(){const a=score.you,b=score.cpu;return Math.max(a,b)>=5&&Math.abs(a-b)>=2;}
 async function runMatch(){
   const g=++matchGen;inMatch=true;paused=false;
+  goalieBook.clear();
   score={you:0,cpu:0};challenges={you:2,cpu:2};onFire={you:0,cpu:0};thirdMan={you:1,cpu:1};roundNum=1;matchNote='';practice=false;otMode=false;
   $('exitBtn').classList.remove('show');
   show('screen-match');resize();startMusic('menu');
@@ -2747,7 +2776,7 @@ function buildRow(rowEl,list){
   list.forEach(p=>{
     const d=document.createElement('div');d.className='card r-'+p.role;
     const sg=signature(p);
-    d.innerHTML=`<div class="cTop">${cardTopHTML(p)}</div><div class="cname">${p.name}</div><div class="ctown">📍 ${p.town||''}</div><div class="cbio">${p.bio||''}</div>${statRows(p,ROLE_STATS[p.role],sg.top)}`;
+    d.innerHTML=`<div class="cTop">${cardTopHTML(p)}</div><div class="cname">${p.name}</div><div class="ctown">📍 ${p.town||''}</div><div class="cbio">${p.flavor}</div>${statRows(p,ROLE_STATS[p.role],sg.top)}`;
     const top=d.querySelector('.cTop');
     top.prepend(headCanvas(p,208,118));
     let lastTap=0,snap=null;
@@ -2769,9 +2798,24 @@ function refreshRoster(){
   $('squadNote').classList.toggle('ok',squadValid());
   $('startBtn').disabled=!squadValid();
 }
+/* big arrow on the far side of each row: pages the row over; at the end it flips to the other side and points back */
+function addRowArrow(rowEl){
+  const wrap=document.createElement('div');wrap.className='rowWrap';
+  rowEl.parentNode.insertBefore(wrap,rowEl);wrap.appendChild(rowEl);
+  const b=document.createElement('button');b.className='rowArrow';b.setAttribute('aria-label','scroll');wrap.appendChild(b);
+  const atEnd=()=>rowEl.scrollLeft+rowEl.clientWidth>=rowEl.scrollWidth-8;
+  const upd=()=>{const end=atEnd(),fits=rowEl.scrollWidth<=rowEl.clientWidth+8;
+    b.classList.toggle('back',end&&!fits);b.style.display=fits?'none':'';b.textContent=end?'‹':'›';};
+  b.onclick=e=>{e.stopPropagation();ensureAC();
+    if(atEnd())rowEl.scrollTo({left:0,behavior:'smooth'});
+    else rowEl.scrollBy({left:Math.max(200,rowEl.clientWidth*.8),behavior:'smooth'});};
+  rowEl.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);
+  rowEl._arrowUpd=upd;
+}
 buildRow($('rowFin'),FINISHERS);
 buildRow($('rowEnf'),ENFORCERS);
 buildRow($('rowGol'),GOALIES);
+['rowFin','rowEnf','rowGol'].forEach(id=>addRowArrow($(id)));
 function randomSquad(){sel.picks=[pick(FINISHERS),pick(ENFORCERS),pick(GOALIES)];}
 $('randBtn').onclick=()=>{randomSquad();refreshRoster();};
 function cpuSquad(you){
@@ -2788,7 +2832,7 @@ $('startBtn').onclick=()=>{
   runMatch().catch(ignoreAbort);
 };
 refreshRoster();
-$('playBtn').onclick=()=>{ensureAC();startMusic('menu');show('screen-roster');checkRotate();};
+$('playBtn').onclick=()=>{ensureAC();startMusic('menu');show('screen-roster');checkRotate();requestAnimationFrame(()=>['rowFin','rowEnf','rowGol'].forEach(id=>$(id)._arrowUpd&&$(id)._arrowUpd()));};
 $('practiceBtn').onclick=async()=>{
   ensureAC();startMusic('menu');
   const kind=await ask('PRACTICE RINK','Learn the sticks with no score on the board.',
@@ -2826,7 +2870,7 @@ let padOn=false,padFocus=null,padNavT=0,padNavDir=null,padWasModal=false,padTrig
 const padHit={load:null,loadT:0,armed:true,neutralT:0};
 const padPrev=[];
 const padR={samples:[]};
-const padShot={hist:[],armed:true,fired:false}; // controller wrist shot (see padGameplay)
+const padShot={hist:[],armed:true,fired:false,loadT:0}; // controller wrist shot (see padGameplay)
 function padGet(){const ps=navigator.getGamepads?navigator.getGamepads():[];for(const p of ps||[])if(p&&p.connected)return p;return null;}
 window.addEventListener('gamepadconnected',()=>{padOn=true;});
 /* rumble on big hits (Chrome/Edge; Safari ignores it) */
@@ -2871,14 +2915,18 @@ function padGameplay(gp,down,lx,ly,rx,ry){
     const now=Date.now();
     padShot.hist.push({rx,ry,t:now});
     while(padShot.hist.length&&now-padShot.hist[0].t>240)padShot.hist.shift();
+    const slap=s.slapMode&&s.slapMode();
+    // goon rounds: pull the stick all the way DOWN to wind up (LOADED), then snap UP inside 380ms for a slapper
+    if(slap&&ry>.85)padShot.loadT=now;
     if(ry>-.3)padShot.armed=true;
     if(padShot.armed&&ry<-.72){
-      const from=padShot.hist.find(q=>q.ry>-.25);
+      const loaded=slap&&padShot.loadT&&now-padShot.loadT<380;
+      const from=loaded?{t:padShot.loadT}:padShot.hist.find(q=>q.ry>-.25);
       if(from){
         const dtm=Math.max(30,now-from.t);
         const sp=clamp(900*160/dtm,760,1125);
-        padShot.armed=false;padShot.fired=true;
-        if(s.onFlick)s.onFlick(rx*900,Math.min(ry,-.72)*900,sp);
+        padShot.armed=false;padShot.fired=true;padShot.loadT=0;
+        if(s.onFlick)s.onFlick(rx*900,Math.min(ry,-.72)*900,sp,slap?(loaded?'slap':'weak'):undefined);
       }
     }
   }
@@ -2896,7 +2944,7 @@ function padGameplay(gp,down,lx,ly,rx,ry){
     if(padShot.fired){padShot.fired=false;}
     else if(a&&b&&best>42){
       const dtm=Math.max(16,b.t-a.t),vx=(b.x-a.x)/dtm*1000,vy=(b.y-a.y)/dtm*1000,sp=Math.hypot(vx,vy);
-      if(sp>520&&s&&s.onFlick)s.onFlick(vx,vy,sp);
+      if(sp>520&&s&&s.onFlick)s.onFlick(vx,vy,sp,s.slapMode&&s.slapMode()?'weak':undefined);
     }
     R.active=false;R.id=null;R.dx=0;R.dy=0;padR.samples=[];
   }

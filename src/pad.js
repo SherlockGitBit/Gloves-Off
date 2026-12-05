@@ -12,7 +12,7 @@ let padOn=false,padFocus=null,padNavT=0,padNavDir=null,padWasModal=false,padTrig
 const padHit={load:null,loadT:0,armed:true,neutralT:0};
 const padPrev=[];
 const padR={samples:[]};
-const padShot={hist:[],armed:true,fired:false}; // controller wrist shot (see padGameplay)
+const padShot={hist:[],armed:true,fired:false,loadT:0}; // controller wrist shot (see padGameplay)
 function padGet(){const ps=navigator.getGamepads?navigator.getGamepads():[];for(const p of ps||[])if(p&&p.connected)return p;return null;}
 window.addEventListener('gamepadconnected',()=>{padOn=true;});
 /* rumble on big hits (Chrome/Edge; Safari ignores it) */
@@ -57,14 +57,18 @@ function padGameplay(gp,down,lx,ly,rx,ry){
     const now=Date.now();
     padShot.hist.push({rx,ry,t:now});
     while(padShot.hist.length&&now-padShot.hist[0].t>240)padShot.hist.shift();
+    const slap=s.slapMode&&s.slapMode();
+    // goon rounds: pull the stick all the way DOWN to wind up (LOADED), then snap UP inside 380ms for a slapper
+    if(slap&&ry>.85)padShot.loadT=now;
     if(ry>-.3)padShot.armed=true;
     if(padShot.armed&&ry<-.72){
-      const from=padShot.hist.find(q=>q.ry>-.25);
+      const loaded=slap&&padShot.loadT&&now-padShot.loadT<380;
+      const from=loaded?{t:padShot.loadT}:padShot.hist.find(q=>q.ry>-.25);
       if(from){
         const dtm=Math.max(30,now-from.t);
         const sp=clamp(900*160/dtm,760,1125);
-        padShot.armed=false;padShot.fired=true;
-        if(s.onFlick)s.onFlick(rx*900,Math.min(ry,-.72)*900,sp);
+        padShot.armed=false;padShot.fired=true;padShot.loadT=0;
+        if(s.onFlick)s.onFlick(rx*900,Math.min(ry,-.72)*900,sp,slap?(loaded?'slap':'weak'):undefined);
       }
     }
   }
@@ -82,7 +86,7 @@ function padGameplay(gp,down,lx,ly,rx,ry){
     if(padShot.fired){padShot.fired=false;}
     else if(a&&b&&best>42){
       const dtm=Math.max(16,b.t-a.t),vx=(b.x-a.x)/dtm*1000,vy=(b.y-a.y)/dtm*1000,sp=Math.hypot(vx,vy);
-      if(sp>520&&s&&s.onFlick)s.onFlick(vx,vy,sp);
+      if(sp>520&&s&&s.onFlick)s.onFlick(vx,vy,sp,s.slapMode&&s.slapMode()?'weak':undefined);
     }
     R.active=false;R.id=null;R.dx=0;R.dy=0;padR.samples=[];
   }
