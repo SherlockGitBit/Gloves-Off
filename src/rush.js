@@ -49,7 +49,15 @@ function playRush(att,useEnf,which,tut){
       aimLine:0,aimX:RX.cx,cpuAim:null,btnFlashS:0,btnFlashC:0,btnFlashP:0,pokeCD:0,gSmoT:0,aiForceOut:0,aiAnchorT:0,aiAnchorX:0,aiAnchorY:0,
     };
     /* tutorial steps pass tut: {title,text,freezeE,freezeA,slowA,noShootA,check(st)}. No shot clock, short countdown. */
-    if(tut){st.clock=1e9;st.cdT=CD_FIRST+CD_STEP*2.6;st.tutDekes=0;st.tutPoke=0;st.tutBurstT=0;if(tut.freezeE&&youAtt){st.ex=RX.r-70;st.ey=netY+150;}}
+    st.halfD=Math.abs(st.ay-netY)*.5;st.gBite=0;st.gloveT=-1e9;st.gloveCD=0;st.btnFlashG=0;st.aiHoldShot=0;
+    if(tut){st.clock=1e9;st.cdT=CD_FIRST+CD_STEP*2.6;st.tutDekes=0;st.tutPoke=0;st.tutBurstT=0;st.tutDeep=0;st.tutDrained=false;st.tutMarked=false;
+      if(tut.startGoalie&&!youAtt&&!noG)st.controlled='gol';
+      // tutorial live defense: the CPU runs a different real plan every rep
+      if(tut.cpuPlan&&!youAtt){const pl=tut.cpuPlan;
+        if(pl==='wrap'){st.aiPlanWrap=true;st.aiHoldShot=99999;}
+        else if(pl==='dangle'){st.aiDangle=true;st.aiHoldShot=2600;}
+        else if(pl==='wide'){st.aiWeavePhase=1.6;st.aiWideBias=1;st.aiHoldShot=2000;}
+        else st.aiHoldShot=1300;}if(tut.freezeE&&youAtt){st.ex=RX.r-70;st.ey=netY+150;}}
     const maxV=(95+spd*8);
     const cpuAtkV=(72+spd*7)*DF.atkV;
     const eChaseV=youAtt?(62+E.chk*5.5)*DF.chase:(85+E.chk*7);
@@ -186,7 +194,7 @@ function playRush(att,useEnf,which,tut){
           st.gDive=st.gx;
         }else if(!youAtt&&st.controlled==='gol'){
           const dx=Math.abs(st.gx-targetX);
-          saveP=dx<14?.92:dx<28?clamp(.55+G.rfx*.03,.55,.85):dx<46?clamp(.22+G.rfx*.02,.22,.45):.05+G.rfx*.008;
+          saveP=(dx<14?.92:dx<28?clamp(.55+G.rfx*.03,.55,.85):dx<46?clamp(.22+G.rfx*.02,.22,.45):.05+G.rfx*.008)*.7; // position alone; GLOVE timing adds the rest
           saveP-=Math.max(0,mods.shotD)*.02;
           saveP-=(effShot-5)*.015;
         }else{
@@ -204,11 +212,21 @@ function playRush(att,useEnf,which,tut){
       const px=puckX(),py=puckY();
       const tx=outcome==='wide'?(targetX<RX.cx?RX.cx-MOUTH_HALF-26:RX.cx+MOUTH_HALF+26):(outcome==='save'?lerp(targetX,st.gDive!=null?st.gDive:st.gx,.6):targetX);
       const ty=outcome==='save'?netY+(youAtt?16:-16):(outcome==='wide'?netY-dirY*6:netY+dirY*6);
-      st.shot={comboKey,x:px,y:py,x0:px,y0:py,tx,ty,fly:0,dur:clamp(dist2(px,py,tx,ty)/(420+power*220)*1000,170,560),pending:outcome,bardown,tags:mods.tags};
+      st.shot={comboKey,glove:(!youAtt&&!noG&&st.controlled==='gol'),gdx:Math.abs(st.gx-targetX),t0:Date.now(),x:px,y:py,x0:px,y0:py,tx,ty,fly:0,dur:clamp(dist2(px,py,tx,ty)/(420+power*220)*1000,170,560),pending:outcome,bardown,tags:mods.tags};
       if(mods.tags.length)floatAdd(st,st.ax,st.ay-80,mods.tags[0],C.gold);
       sfx.shot();
     }
+    /* GLOVE: in net, tap GLOVE around the moment the puck arrives. The grace window grows with RFLX and READ,
+       reach with REACH. A good glove turns a goal into a save; a glove that's way early is a whiff. */
+    function gloveWin(){return 70+G.rfx*11+G.red*8;}
     function resolveShot(){
+      if(st.shot.glove&&st.shot.pending!=='wide'&&st.shot.pending!=='post'){
+        const arrive=st.shot.t0+st.shot.dur, diffT=Math.abs(st.gloveT-arrive), reachOK=st.shot.gdx<=40+G.rch*3;
+        if(diffT<=gloveWin()&&reachOK){
+          if(st.shot.pending==='goal'){st.shot.pending='save';st.gDive=st.shot.tx;}
+          st.shot.gloveSave=true;
+        }
+      }
       const o=st.shot.pending;
       if(o==='goal'){
         st.lamp=900;
@@ -219,7 +237,7 @@ function playRush(att,useEnf,which,tut){
         floatAdd(st,RX.cx,netY+dirY*-26,'GOAL!',youAtt?C.gold:'#ff6b74');
         finish('goal',{tags:st.shot.tags});
       }
-      else if(o==='save'){st.saveFlash=600;sfx.ding();if(!youAtt)sfx.cheer();floatAdd(st,st.gx,st.gy-70,noG?'BLOCKED!':'ROBBED!','#9fe3ff');finish('save');}
+      else if(o==='save'){st.saveFlash=600;sfx.ding();if(!youAtt)sfx.cheer();floatAdd(st,st.gx,st.gy-70,noG?'BLOCKED!':st.shot.gloveSave?'GLOVE SAVE!':'ROBBED!','#9fe3ff');if(st.shot.gloveSave)bigAdd(st,'GLOVE!',C.gold,700);finish('save');}
       else if(o==='post'){sfx.ping();bigAdd(st,'WESLEY PIPES!','#9fe3ff');finish('miss');}
       else{sfx.whoosh();floatAdd(st,RX.cx,netY+dirY*-20,'WIDE!','#8da3c7');finish('miss');}
     }
@@ -244,7 +262,7 @@ function playRush(att,useEnf,which,tut){
       if(want&&!st.burstLock&&!st.burstNeedRelease&&st.stam>0){
         if(!st.bursting){st.bursting=true;sfx.whoosh();}
         st.stam=Math.max(0,st.stam-dt/STAM_USE);
-        if(st.stam<=0){st.burstLock=true;st.bursting=false;st.burstNeedRelease=true;}
+        if(st.stam<=0){st.burstLock=true;st.bursting=false;st.burstNeedRelease=true;st.tutDrained=true;}
         return padOn?BURST:PHONE_BURST;
       }
       burstOff(dt);
@@ -318,14 +336,14 @@ function playRush(att,useEnf,which,tut){
         return;
       }
       const fd=frontDepth();
-      const weaveX=RX.cx+Math.sin(st.clockT*.0022+st.aiWeavePhase)*(40+dek*5);
+      const weaveX=RX.cx+Math.sin(st.clockT*.0022+st.aiWeavePhase)*(40+dek*5)*(st.aiWideBias?2:1);
       let tx=weaveX, ty=netY-dirY*(st.aiPlanWrap?-26:(useEnf?150:84));
       let evading=false;
       if(enfD<85&&fd>45){
         evading=true;
         tx=st.ax+(st.ax>=st.ex?1:-1)*70;ty=st.ay+dirY*50;
         if(dirY===1)ty=Math.min(ty,netY-36);else ty=Math.max(ty,netY+36);
-        if(st.aiDekeT<=0&&chance(.4*DF.smart)){st.aiDekeT=1000;st.aiDekes=Math.min(2,st.aiDekes+1);st.aiLastDeke=Date.now();st.puckOx=-st.puckOx;floatAdd(st,st.ax,st.ay-70,'DEKE','#ffd34d');}
+        if(st.aiDekeT<=0&&chance(st.aiDangle?.8:.4*DF.smart)){st.aiDekeT=1000;st.aiDekes=Math.min(2,st.aiDekes+1);st.aiLastDeke=Date.now();st.puckOx=-st.puckOx;floatAdd(st,st.ax,st.ay-70,'DEKE','#ffd34d');}
       }
       // beside or below the goal line with no wrap plan: climb back out to the slot
       if(!st.aiPlanWrap&&fd<28){
@@ -357,7 +375,8 @@ function playRush(att,useEnf,which,tut){
       st.ax+=(tx-st.ax)/d*v*dt/1000;st.ay+=(ty-st.ay)/d*v*dt/1000;
       st.puckOx=lerp(st.puckOx,(st.aiDekeT>350?-12:12),dt/140);st.puckOy=lerp(st.puckOy,dirY*14,dt/200);
       st.aiShootT-=dt;
-      if(st.aiShootT<=0){
+      if(st.aiHoldShot>0){st.aiHoldShot-=dt;}
+      else if(st.aiShootT<=0){
         st.aiShootT=300;
         const inZone=useEnf?(fd>110&&fd<280):(fd>30&&fd<190);
         const open=enfD>70;
@@ -378,8 +397,9 @@ function playRush(att,useEnf,which,tut){
     }
     function goalieAI(dt){
       st.gWander+=dt*.001;
-      const target=clamp(puckX()+Math.sin(st.gWander*2.2)*10,RX.cx-MOUTH_HALF-2,RX.cx+MOUTH_HALF+2);
-      const v=(noG?(80+G.chk*8):(90+G.red*12))*DF.gTrack*dt/1000;
+      st.gBite*=Math.pow(.5,dt/420);
+      const target=clamp(puckX()+Math.sin(st.gWander*2.2)*10+st.gBite,RX.cx-MOUTH_HALF-2,RX.cx+MOUTH_HALF+2);
+      const v=(noG?(80+G.chk*8):(90+G.red*12))*DF.gTrack*(Math.abs(st.gBite)>4?1.8:1)*dt/1000;
       st.gx+=clamp(target-st.gx,-v,v);
       st.gLean=clamp((puckX()-st.gx)/60,-1,1);
     }
@@ -416,9 +436,18 @@ function playRush(att,useEnf,which,tut){
       slapMode(){return youAtt&&useEnf;},
       hitStickMode(){return !youAtt&&st.controlled==='enf';},
       buttons(){
-        if(youAtt||!(st.phase==='live'||st.phase==='ready'))return null;
-        return [{b:BTN_SWITCH,cb:()=>{if(scene&&scene.onSwitch)scene.onSwitch();}},
+        if(youAtt)return null;
+        const gl=(!noG&&st.controlled==='gol')?[{b:BTN_GLOVE,cb:()=>{if(scene&&scene.onGlove)scene.onGlove();}}]:[];
+        if(st.phase==='shot')return gl;
+        if(!(st.phase==='live'||st.phase==='ready'))return null;
+        return [{b:BTN_SWITCH,cb:()=>{if(scene&&scene.onSwitch)scene.onSwitch();}},...gl,
                 {b:BTN_POKE,cb:()=>{if(scene&&scene.onPoke)scene.onPoke();}}];
+      },
+      onGlove(){
+        if(youAtt||noG||st.controlled!=='gol'||st.gloveCD>0)return;
+        if(!(st.phase==='live'||st.phase==='shot'))return;
+        st.gloveT=Date.now();st.gloveCD=550;st.btnFlashG=200;sfx.whoosh();
+        st.gLean=clamp((st.shot?st.shot.tx-RX.cx:puckX()-st.gx)/30,-1.4,1.4);
       },
       onPoke(){
         if(youAtt||st.phase!=='live'||st.pokeCD>0)return;
@@ -443,6 +472,13 @@ function playRush(att,useEnf,which,tut){
       onDeke(){
         if(!youAtt||st.phase!=='live')return;
         st.tutDekes++;
+        // past halfway, a deke pulls the goalie: he shifts toward the new puck side, further if he bites (DEKE vs READ)
+        if(!noG&&frontDepth()<st.halfD){
+          const bites=chance(clamp(.35+(dek-G.red)*.06,.1,.8));
+          st.gBite=Math.sign(st.puckOx||1)*-1*(8+dek*1.2)*(bites?1.6:.7);
+          if(bites)floatAdd(st,st.gx,st.gy-60,'GOALIE BIT!','#9fe3ff');
+          if(Math.abs(st.gBite)>8)st.tutDeep++;
+        }
         const dm=.55+dek*.07; // deke rating: how often the move makes the defender bite or get lost
         if(st.eState==='tele'&&chance(DIFFS[diff].biteP*dm)){st.eState='chase';st.eStumble=520;st.eCD=900;floatAdd(st,st.ex,st.ey-70,'BIT ON IT!','#9fe3ff');}
         else if(st.eState==='lunge'&&dist2(st.ex,st.ey,st.ax,st.ay)<95&&chance(clamp(dek*.06,0,.6))){st.eState='chase';st.eStumble=750;st.eCD=1100;floatAdd(st,st.ex,st.ey-70,'DANGLED HIM!','#9fe3ff');}
@@ -475,7 +511,7 @@ function playRush(att,useEnf,which,tut){
         startLunge(puckX(),puckY());
       },
       update(dt){
-        if(practice&&practiceExit&&!st.done){st.done=true;hint('');scene=null;res({out:'exit'});return;}
+        if(practice&&(practiceExit||practiceSwap)&&!st.done){st.done=true;hint('');scene=null;res({out:'exit'});return;}
         st.clockT+=dt;
         camFollow(camTarget(),dt);
         if(st.btnFlashS>0)st.btnFlashS-=dt;if(st.btnFlashC>0)st.btnFlashC-=dt;if(st.btnFlashP>0)st.btnFlashP-=dt;if(st.pokeCD>0)st.pokeCD-=dt;
@@ -483,7 +519,7 @@ function playRush(att,useEnf,which,tut){
         if(st.done){
           st.endT-=dt;stepParts(st.parts,dt);
           if(st.lamp>0)st.lamp-=dt;if(st.saveFlash>0)st.saveFlash-=dt;
-          if(st.endT<=0){scene=null;res({out:st.out,extra:st.extra||{}});}
+          if(st.endT<=0){scene=null;res({out:st.out,extra:st.extra||{},marked:!!st.tutMarked});}
           return;
         }
         if(st.phase==='ready'){
@@ -499,6 +535,7 @@ function playRush(att,useEnf,which,tut){
           return;
         }
         if(st.goFlash>0)st.goFlash-=dt;
+        if(st.gloveCD>0)st.gloveCD-=dt;if(st.btnFlashG>0)st.btnFlashG-=dt;
         if(st.phase==='shot'){
           st.shot.fly+=dt;const k=clamp(st.shot.fly/st.shot.dur,0,1);
           st.shot.x=lerp(st.shot.x0,st.shot.tx,k);st.shot.y=lerp(st.shot.y0,st.shot.ty,k);
@@ -534,7 +571,7 @@ function playRush(att,useEnf,which,tut){
           if(st.aimLine>0){st.aimLine-=dt;if(st.aimLine<=0)fireCpuShot();}
         }
         if(tut){if(st.bursting)st.tutBurstT+=dt;
-          if(tut.check&&!st.done&&st.phase==='live'&&tut.check(st)){sfx.ding();bigAdd(st,'✓',C.gold,700);finish('tut');}}
+          if(tut.check&&!st.done&&!st.tutMarked&&st.phase==='live'&&tut.check(st)){sfx.ding();if(tut.markOnly){st.tutMarked=true;bigAdd(st,'✓ NOW SHOOT',C.gold,900);}else{bigAdd(st,'✓',C.gold,700);finish('tut');}}}
         st.ax=clamp(st.ax,RX.l+18,RX.r-18);st.ay=clamp(st.ay,RB.t+16,RB.b-16);
         {const nb=netClip(st.ax,st.ay);st.ax=nb[0];st.ay=nb[1];}
         {const nb=netClip(st.ex,st.ey);st.ex=nb[0];st.ey=nb[1];}
@@ -615,6 +652,7 @@ function playRush(att,useEnf,which,tut){
         if(!youAtt&&st.controlled==='gol'){const q=proj(st.gx,st.gy,30);ctx.strokeStyle='#9fe3ff';ctx.lineWidth=2.5;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(q.x,q.y,30*q.s,0,7);ctx.stroke();ctx.setLineDash([]);}
         drawParts3D(st.parts);drawFloats3D(st,16);
         drawBig(st,16);
+        if(st.phase==='shot'&&!youAtt&&!noG&&st.controlled==='gol')drawPanelBtn(BTN_GLOVE,padLabel('GLOVE','Y'),C.gold,st.btnFlashG,15);
         if(st.phase==='live'||st.phase==='ready'){
           drawWell(STICK_L,sticks.L,youAtt?'SKATE':'MOVE',C.you);
           drawBurst();
@@ -626,6 +664,7 @@ function playRush(att,useEnf,which,tut){
               ctx.beginPath();ctx.arc(STICK_D.x,STICK_D.y,STICK_D.r+6+p*4,0,7);ctx.stroke();ctx.globalAlpha=1;
               ctx.fillStyle=C.gold;ctx.font="11px 'Russo One'";ctx.textAlign='center';ctx.fillText('LOADED',STICK_D.x,STICK_D.y-STICK_D.r-14);}
             drawPanelBtn(BTN_POKE,padLabel('POKE','X'),'#9fe3ff',st.btnFlashP,15);
+            if(!noG&&st.controlled==='gol')drawPanelBtn(BTN_GLOVE,padLabel('GLOVE','Y'),C.gold,st.btnFlashG,15);
             ctx.fillStyle='#8da3c7';ctx.font="11px 'Russo One'";ctx.textAlign='center';
             ctx.fillText('YOU ARE: '+(st.controlled==='enf'?'THE GOON':(noG?'NET FRONT':'THE GOALIE')),BTN_SWITCH.x+BTN_SWITCH.w/2,BTN_SWITCH.y-14);
           }

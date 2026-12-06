@@ -100,7 +100,7 @@ function padButtons(gp,down,s){
     if(list){if(down(PB.X))list[0].cb();if(down(PB.Y))list[1].cb();if(down(PB.A))list[2].cb();}
     return;
   }
-  if(s.onPoke||s.onSwitch){if(down(PB.X)&&s.onPoke)s.onPoke();if(down(PB.B)&&s.onSwitch)s.onSwitch();return;}
+  if(s.onPoke||s.onSwitch){if(down(PB.X)&&s.onPoke)s.onPoke();if(down(PB.B)&&s.onSwitch)s.onSwitch();if((down(PB.Y)||down(5))&&s.onGlove)s.onGlove();return;}
   if(down(PB.A)){if(s.onA)s.onA();else if(s.onTouch)s.onTouch('M',W/2,H/2);}
   if(down(PB.B)&&s.onB)s.onB();
   if(down(PB.Y)&&s.onY)s.onY();

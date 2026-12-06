@@ -98,6 +98,11 @@ button{font-family:inherit;cursor:pointer;border:none}
 #dodgeBtn{left:16px;bottom:18px;background:#3a7bff;color:#031029;box-shadow:0 5px 0 #1f4da8;width:170px;padding:20px 0}
 #punchBtn{right:16px;bottom:18px;background:var(--riv);color:#2a0509;box-shadow:0 5px 0 #a81f2c;width:170px;padding:20px 0}
 #dodgeBtn:active,#punchBtn:active{transform:translateY(3px);box-shadow:none}
+#practicePick{position:absolute;left:50%;top:6px;transform:translateX(-50%);display:none;gap:10px;z-index:20}
+#practicePick.show{display:flex}
+#practicePick label{display:flex;align-items:center;gap:6px;background:rgba(10,15,28,.85);border:2px solid var(--line);border-radius:10px;padding:3px 4px 3px 9px}
+#practicePick span{font-family:'Russo One';font-size:10px;letter-spacing:1px;color:var(--gold)}
+#practicePick select{font-family:'Russo One';font-size:13px;background:#0d1628;color:#fff;border:1px solid var(--line);border-radius:7px;padding:4px 6px;outline:none}
 #exitBtn{left:10px;top:44px;background:transparent;color:var(--dim);border:2px solid var(--line);font-size:12px;padding:8px 12px}
 #bannerEl{position:absolute;top:32%;left:0;right:0;text-align:center;pointer-events:none;opacity:0;transform:scale(.8);transition:opacity .18s,transform .18s}
 #bannerEl.show{opacity:1;transform:scale(1)}
@@ -168,7 +173,7 @@ button{font-family:inherit;cursor:pointer;border:none}
   </div>
   <div id="diffRow"><span>CPU:</span><button class="segBtn" id="segRookie">ROOKIE</button><button class="segBtn" id="segPro">PRO</button></div>
   <div id="record"></div>
-  <div id="ver">v0.11.1 prototype</div>
+  <div id="ver">v0.11.2 prototype</div>
 </div>
 
 <div id="screen-roster" class="screen">
@@ -194,6 +199,7 @@ button{font-family:inherit;cursor:pointer;border:none}
     <button class="sideBtn" id="dodgeBtn">DODGE</button>
     <button class="sideBtn" id="punchBtn">PUNCH</button>
     <button class="sideBtn" id="exitBtn">EXIT PRACTICE</button>
+    <div id="practicePick"></div>
     <div id="bannerEl"><div id="bMain"></div><div id="bSub"></div></div>
   </div>
 </div>

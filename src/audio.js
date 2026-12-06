@@ -7,9 +7,13 @@ function ensureAC(){
   if(!ac){ try{ if(navigator.audioSession)navigator.audioSession.type='playback'; }catch(e){}
     try{ac=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}
     if(ac){try{ac.addEventListener('statechange',()=>{if(ac.state==='running'&&musicInt)musicNext=ac.currentTime+.05;});}catch(e){}} }
-  if(ac&&ac.state!=='running'){acLastResume=Date.now();try{ac.resume().catch(()=>{})}catch(e){}}
+  if(ac&&ac.state!=='running'&&!document.hidden){acLastResume=Date.now();try{ac.resume().catch(()=>{})}catch(e){}}
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ac)ensureAC();});
+/* v0.11.2 music fixes: hidden page (phone locked, app switched, tab hidden) = hard silence and the context suspends.
+   Nothing resumes on its own any more except coming back to the page; the lock screen pause button stays paused. */
+function audioHide(){if(!ac)return;mMasterSet(false,true);try{ac.suspend().catch(()=>{})}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)audioHide();else if(ac){ensureAC();mMasterSet(musicAudible(),false);}});
+window.addEventListener('pagehide',audioHide);
 window.addEventListener('pointerdown',()=>{if(ac&&ac.state!=='running')ensureAC();
   // music starts on the first touch of the start screen (browsers need a tap before any sound)
   if(!musicInt&&!inMatch&&!practice)startMusic('menu');},true);
@@ -50,7 +54,7 @@ const sfx={
  tick(){tone(2600,.03,'triangle',.06);},
  clank(){tone(1400,.12,'triangle',.14);tone(2200,.16,'triangle',.08,.03);noiseHit(.05,.12,3000,'highpass');},
 };
-$('muteBtn').addEventListener('click',e=>{e.stopPropagation();muted=!muted;$('muteBtn').textContent=muted?'🔇':'🔊';});
+$('muteBtn').addEventListener('click',e=>{e.stopPropagation();muted=!muted;$('muteBtn').textContent=muted?'🔇':'🔊';mMasterSet(musicAudible(),!musicAudible());if(musicAudible()&&ac)musicNext=ac.currentTime+.05;});
 
 /* ============ audio: music (three tunes: rock, rink organ, boom-bap) ============ */
 let musicOn=true,musicInt=null,musicNext=0,musicStep=0,musicTrack=0,musicMode='menu';
@@ -67,13 +71,18 @@ const TRACKS=[
 const MENU_TRACK={style:'soft',bpm:80,prog:[0,0,5,5,3,3,7,5]};
 /* music bus (v0.11.0): everything musical runs through a warm lowpass (darker and floatier on menus, opens up in games)
    plus a soft dotted-eighth echo that the keys and claps send into. That is most of the lofi feel. */
-let mBusIn=null,mBusLP=null,mEcho=null;
+let mBusIn=null,mBusLP=null,mEcho=null,mMaster=null;
+function musicAudible(){return musicOn&&!muted&&!document.hidden;}
+/* hard gate on everything musical: off = instant silence, so notes already scheduled and echo tails die with it */
+function mMasterSet(on,instant){if(!ac||!mMaster)return;const t=ac.currentTime,g=mMaster.gain;g.cancelScheduledValues(t);
+  if(instant||!on){g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(on?1:0,t+.03);}else{g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(1,t+.25);}}
 function mBus(){
   if(mBusIn&&mBusIn.context===ac)return mBusIn;
   mBusIn=ac.createGain();mBusIn.gain.value=1;
   mBusLP=ac.createBiquadFilter();mBusLP.type='lowpass';mBusLP.frequency.value=2400;mBusLP.Q.value=.5;
   const out=ac.createGain();out.gain.value=.95;
-  mBusIn.connect(mBusLP);mBusLP.connect(out);out.connect(ac.destination);
+  mMaster=ac.createGain();mMaster.gain.value=musicAudible()?1:0;
+  mBusIn.connect(mBusLP);mBusLP.connect(out);out.connect(mMaster);mMaster.connect(ac.destination);
   mEcho=ac.createGain();mEcho.gain.value=1;
   const dl=ac.createDelay(1.5);dl.delayTime.value=.5;
   const fb=ac.createGain();fb.gain.value=.32;
@@ -187,8 +196,8 @@ function mCrackle(t){try{
   const g=ac.createGain();g.gain.value=.012+rnd()*.02;n.connect(f);f.connect(g);g.connect(mBus());n.start(t+rnd()*.05);
 }catch(e){}}
 function musicTick(){
-  if(!ac||!musicOn||muted)return;
-  if(ac.state!=='running'){if(Date.now()-acLastResume>1000)ensureAC();return;}
+  if(!ac||!musicAudible())return;
+  if(ac.state!=='running')return; // only a tap, key or returning to the page resumes audio
   try{
     if(musicNext<ac.currentTime)musicNext=ac.currentTime+.05;
     const ahead=ac.currentTime+.35;
@@ -251,11 +260,13 @@ function startMusic(mode){
   if(musicInt&&musicMode===mode)return;
   ensureAC();if(!ac)return;
   musicMode=mode;musicTrack=(rnd()*TRACKS.length)|0;musicStep=0;musicNext=ac.currentTime+.1;mSetMood(mode);
+  mBus();mMasterSet(musicAudible(),false);
   if(!musicInt)musicInt=setInterval(musicTick,100);
 }
-function stopMusic(){if(musicInt){clearInterval(musicInt);musicInt=null;}}
+function stopMusic(){if(musicInt){clearInterval(musicInt);musicInt=null;}if(ac&&mMaster){mMasterSet(false,true);setTimeout(()=>{if(musicInt)mMasterSet(musicAudible(),false);},400);}}
 $('musicBtn').addEventListener('click',e=>{e.stopPropagation();musicOn=!musicOn;
   $('musicBtn').classList.toggle('off',!musicOn);
+  if(ac){mBus();mMasterSet(musicAudible(),!musicOn);}
   if(musicOn&&musicInt&&ac){ensureAC();musicNext=ac.currentTime+.05;}
   try{localStorage.setItem('go_music',musicOn?'on':'off')}catch(err){}});
 

@@ -56,6 +56,7 @@ const BTN_CHECK={x:622,y:188,w:184,h:96};
 const STICK_D={x:744,y:294,r:46};
 const BTN_MENU={x:4,y:0,w:44,h:30};
 const BTN_POKE={x:688,y:148,w:140,h:54};
+const BTN_GLOVE={x:688,y:97,w:140,h:46}; // sits in the gap between SWITCH and POKE, only while you're in net
 
 /* ============ twin-stick input ============ */
 const sticks={
@@ -132,7 +133,7 @@ function bindBtn(id,fn){$(id).addEventListener('pointerdown',e=>{e.preventDefaul
   $(id).addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();ensureAC();fn();},{passive:false});}
 bindBtn('dodgeBtn',()=>{if(scene&&scene.onDodge)scene.onDodge();});
 bindBtn('punchBtn',()=>{if(scene&&scene.onPunch)scene.onPunch();});
-let practice=false,practiceExit=false;
+let practice=false,practiceExit=false,practiceSwap=false;
 bindBtn('exitBtn',()=>{practiceExit=true;});
 function hint(t){$('hint').textContent=t||'';}
 function showBtns(list){['dodgeBtn','punchBtn'].forEach(id=>$(id).classList.toggle('show',list.includes(id)));}

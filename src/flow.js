@@ -139,9 +139,9 @@ let tutorialOn=false;
 const P=(phone,pad)=>()=>padOn?pad:phone;
 const TUT_OFF=[
   {title:'SKATE',text:'You have the puck. Push the left stick to skate up the ice toward their net.',freezeE:true,check:s=>s.ay<RB.b-34-90},
-  {title:'BURST',text:P('Hold the left stick in one direction. After a beat you BURST. The gas meter above the stick drains while you burst and refills when you ease off.','Squeeze either trigger while you skate to BURST. The gas meter above the stick drains while you burst and refills when you ease off.'),freezeE:true,check:s=>s.tutBurstT>250},
-  {title:'DEKE',text:'Wiggle the right stick left and right. Every change of direction is a deke. Do three. Good dekers make goons bite and goalies guess wrong.',freezeE:true,check:s=>s.tutDekes>=3},
-  {title:'SHOOT',text:'Get into the slot and FLICK the right stick UP to shoot. Flick up and to one side to aim for a corner. A deke right before the shot freezes the goalie.',freezeE:true,endOk:true},
+  {title:'BURST',text:P('Hold the left stick in one direction. After a beat you BURST. Keep it pinned until the gas meter above the stick runs completely dry so you can see how long it lasts.','Squeeze either trigger while you skate to BURST. Keep it held until the gas meter above the stick runs completely dry so you can see how long it lasts.'),freezeE:true,check:s=>s.tutDrained},
+  {title:'DEKE THE GOALIE',text:'Skate at least halfway up to the cage, then wiggle the right stick left and right. Every change of direction is a deke. Make the goalie move twice, then take your shot.',freezeE:true,markOnly:true,check:s=>s.tutDeep>=2},
+  {title:'SCORE ON THE GOALIE',text:'Just you and the keeper. Get into the slot and FLICK the right stick UP to shoot, up and to one side for a corner. You move on once you bury one.',freezeE:true,requireGoal:true},
   {title:'BEAT THE GOON',text:"He's live now. When he flashes he's about to hit you: deke right then and he bites, or burst around him. Get past him, then the goalie's 1ON1 kicks in, so shoot quick.",live:true},
 ];
 const TUT_DEF=[
@@ -149,9 +149,20 @@ const TUT_DEF=[
   {title:'BODY CHECK',text:P('FLICK the right stick at him to throw the hit. Lead him a little: the hit goes where you flick, so a bad read whiffs.','Pull the right stick ALL the way back until it says LOADED, then snap it through at him. The hit goes where you snap, so line it up.'),slowA:.4,noShootA:true,endOk:true,check:s=>s.eState==='lunge'},
   {title:'POKE CHECK',text:P('Skate up close and tap POKE. The safe play: you strip the puck, or he fights through it.','Skate up close and press X / Square to POKE. The safe play: you strip the puck, or he fights through it.'),slowA:.4,noShootA:true,endOk:true,check:s=>s.tutPoke},
   {title:'SWITCH TO THE GOALIE',text:P('Tap SWITCH to take the goalie, then slide side to side with the left stick to square up to the shooter.','Press B / Circle to SWITCH to the goalie, then slide side to side with the left stick to square up to the shooter.'),slowA:.35,noShootA:true,check:s=>s.controlled==='gol'&&Math.abs(s.gx-RX.cx)>25},
-  {title:'STOP HIM',text:'Live rep. Hit him, poke him, or make the save. SWITCH whenever you want.',live:true},
+  {title:'GLOVE SAVE',text:P('You start in net. Square up with the left stick, then tap GLOVE right as the puck gets to you. Better RFLX and READ give you a bigger window.','You start in net. Square up with the left stick, then press Y / Triangle (or RB) for GLOVE right as the puck gets to you. Better RFLX and READ give you a bigger window.'),startGoalie:true,slowA:.6,cpuPlan:'snipe',requireSave:true},
+  {title:'STOP HIM',text:'Live rep, real game. He mixes it up every time: wraparounds, dangles, wide drives. Hit him, poke him, or make the save. SWITCH whenever you want.',live:true,plans:['wrap','dangle','wide','snipe']},
 ];
 const TUT_MSG={goal:'GOAL!',save:'SAVED',miss:'OFF TARGET',flat:'FLATTENED',poke:'POKED',smother:'COVERED UP',clock:'SHOT CLOCK'};
+/* after every step: NEXT or RETRY. Steps with a goal (score, save, deke) repeat until you get it, with a skip offered after 4 misses */
+async function tutChoice(title,sub,canNext){
+  const btns=[{label:'NEXT',value:'next'},{label:'RETRY',value:'retry',cls:'ghost'}];
+  return ask(title,`<div style="text-align:center">${sub}</div>`,canNext?btns:[{label:'RETRY',value:'retry'},{label:'SKIP AHEAD',value:'next',cls:'ghost'}]);
+}
+async function tutFight(){
+  await ask('FIGHT','<div style="text-align:left">Gloves off. The left stick moves you around the circle.<br><b>DODGE</b> is safe and sets up a counter.<br><b>PARRY</b> right at the end of his windup pulls his jersey over his head.<br><b>PUNCH</b> when he is open. Mashing on a big man gets shrugged off.<br><br>Win or lose, this one is just for practice.</div>',[{label:'DROP THE GLOVES',value:true}]);
+  const fr=await playFight(fightOpts(teams.you.enf,true,teams.cpu.enf,'TUTORIAL FIGHT · NO SCORE'));
+  return fr&&fr.winner==='p'?(fr.how==='ko'?'KNOCKOUT!':'YOU WON THE FIGHT'):(fr&&fr.how==='ko'?'YOU GOT DROPPED':'HE GOT THE BETTER OF YOU');
+}
 async function runTutorial(){
   practice=true;practiceExit=false;tutorialOn=true;inMatch=false;
   const keepDiff=diff;diff='rookie';
@@ -162,19 +173,38 @@ async function runTutorial(){
   $('exitBtn').textContent='EXIT TUTORIAL';$('exitBtn').classList.add('show');
   try{
     for(const [part,att,steps] of [['OFFENSE','you',TUT_OFF],['DEFENSE','cpu',TUT_DEF]]){
-      await banner(part,part==='OFFENSE'?'Your side of the puck. Five quick steps.':'Their puck, your net. Five quick steps.',1500);
+      await banner(part,part==='OFFENSE'?'Your side of the puck. Five steps.':'Their puck, your net. Six steps.',1500);
       for(let i=0;i<steps.length;i++){
-        const st=Object.assign({},steps[i],{step:part+' '+(i+1)+'/'+steps.length});
-        for(let tries=0;tries<4;tries++){
+        let fails=0,rep=0;
+        while(true){
+          const base=steps[i];
+          const st=Object.assign({},base,{step:part+' '+(i+1)+'/'+steps.length});
+          if(base.plans)st.cpuPlan=base.plans[rep%base.plans.length];
+          rep++;
           const r=await playRush(att,false,null,st);
           if(r.out==='exit'||practiceExit)throw 'EXIT';
-          if(r.out==='tut'){await banner('✓ '+st.title,i<steps.length-1?'Next: '+steps[i+1].title:'',900);break;}
-          if(st.live||st.endOk){await banner(TUT_MSG[r.out]||'',st.live?(att==='you'?'That is the whole attack.':'That is the whole defense.'):'Got it.',1100);break;}
-          await banner('RUN IT BACK',st.title,900);
+          const ok=r.out==='tut'||(base.requireGoal?r.out==='goal':base.requireSave?r.out==='save':base.markOnly?r.marked:(base.live||base.endOk));
+          if(!ok){
+            fails++;
+            if(fails<4){await banner(TUT_MSG[r.out]||'RUN IT BACK',base.markOnly&&!r.marked?'Get halfway up and make the goalie move twice':base.requireGoal?'Bury one to move on':base.requireSave?'Tap GLOVE as the puck arrives':st.title,1000);continue;}
+          }
+          const head=ok?'✓ '+base.title:base.title;
+          const sub=(base.live?(TUT_MSG[r.out]||'')+'. ':ok?'':'Tough one. ')+(i<steps.length-1?'Next: '+steps[i+1].title:(part==='OFFENSE'?'Next: defense':'Next: the fight'));
+          const c=await tutChoice(head,sub,ok);
+          if(practiceExit)throw 'EXIT';
+          if(c==='retry'){fails=0;continue;}
+          break;
         }
       }
     }
-    await banner('TUTORIAL DONE','Both sides of the puck. Fights are in RULES. Go build a squad.',2200);
+    while(true){
+      await banner('GLOVES OFF','Last lesson: the fight',1300);
+      const msg=await tutFight();
+      if(practiceExit)throw 'EXIT';
+      const c=await ask(msg,'<div style="text-align:center">That is every piece of the game.</div>',[{label:'FINISH',value:'next'},{label:'RETRY FIGHT',value:'retry',cls:'ghost'}]);
+      if(c!=='retry')break;
+    }
+    await banner('TUTORIAL DONE','Both sides of the puck and the fight. Go build a squad.',2200);
   }catch(e){if(e!=='EXIT')throw e;}
   diff=keepDiff;tutorialOn=false;practice=false;practiceExit=false;
   $('exitBtn').textContent='EXIT PRACTICE';$('exitBtn').classList.remove('show');
@@ -182,22 +212,54 @@ async function runTutorial(){
 }
 $('tutBtn').onclick=()=>{ensureAC();runTutorial().catch(reportErr);};
 /* ============ practice ============ */
+/* practice pickers: attack = any finisher or enforcer (#num + last name), defense = your goon and your keeper.
+   A change ends the current rep and the next one starts with the new pick. */
+const lastName=p=>p.name.split(' ').pop();
+function pickOpt(p){return `<option value="${p.id}">#${p.num} ${lastName(p)}</option>`;}
+function practicePickers(kind){
+  const box=$('practicePick');box.innerHTML='';
+  const mk=(label,list,cur,on)=>{const w=document.createElement('label');w.innerHTML=`<span>${label}</span>`;
+    const sel=document.createElement('select');
+    sel.innerHTML=list.map(([g,ps])=>`<optgroup label="${g}">${ps.map(pickOpt).join('')}</optgroup>`).join('');
+    sel.value=cur.id;sel.onchange=()=>{const p=[...FINISHERS,...ENFORCERS,...GOALIES].find(x=>x.id===sel.value);on(p);practiceSwap=true;sel.blur();};
+    sel.addEventListener('pointerdown',e=>e.stopPropagation());
+    w.appendChild(sel);box.appendChild(w);};
+  if(kind==='atk'){
+    mk('SHOOTER',[['FINISHERS',FINISHERS],['ENFORCERS',ENFORCERS]],practiceState.shooter,p=>practiceState.shooter=p);
+  }else{
+    mk('GOON',[['ENFORCERS',ENFORCERS]],practiceState.goon,p=>practiceState.goon=p);
+    mk('KEEPER',[['GOALIES',GOALIES]],practiceState.keeper,p=>practiceState.keeper=p);
+  }
+  box.classList.add('show');
+}
+const practiceState={shooter:null,goon:null,keeper:null};
 async function runPractice(kind){
-  practice=true;practiceExit=false;inMatch=false;
+  practice=true;practiceExit=false;practiceSwap=false;inMatch=false;
   if(!squadValid())randomSquad();
   teams.you=squadTeam();
+  practiceState.shooter=practiceState.shooter||teams.you.fin;
+  practiceState.goon=practiceState.goon||teams.you.enf;
+  practiceState.keeper=practiceState.keeper||teams.you.gol;
   score={you:0,cpu:0};challenges={you:0,cpu:0};onFire={you:0,cpu:0};roundNum=1;otMode=false;
   show('screen-match');resize();startMusic('game');$('exitBtn').classList.add('show');
-  await banner(kind==='atk'?'ATTACK REPS':'DEFENSE REPS','No score. No pressure. EXIT any time.',1500);
+  practicePickers(kind);
+  await banner(kind==='atk'?'ATTACK REPS':'DEFENSE REPS','Pick who you play up top. EXIT any time.',1500);
   while(!practiceExit){
+    practiceSwap=false;
+    let goonRep=false;
+    if(kind==='atk'){goonRep=practiceState.shooter.role==='enf';
+      teams.you=Object.assign({},teams.you,goonRep?{enf:practiceState.shooter}:{fin:practiceState.shooter});}
+    else teams.you=Object.assign({},teams.you,{enf:practiceState.goon,gol:practiceState.keeper});
     teams.cpu=cpuSquad(teams.you);
-    const r=await playRush(kind==='atk'?'you':'cpu');
-    if(r.out==='exit'||practiceExit)break;
+    const r=await playRush(kind==='atk'?'you':'cpu',goonRep,goonRep?'enf':null);
+    if(practiceExit)break;
+    if(r.out==='exit'){if(practiceSwap){await banner('SWAP','New rep',600);continue;}break;}
     const msg={goal:kind==='atk'?'GOAL!':'GOAL AGAINST',save:kind==='atk'?'SAVED':'YOUR SAVE!',miss:'OFF TARGET',flat:kind==='atk'?'FLATTENED':'BIG HIT!',poke:kind==='atk'?'POKED':'PUCK STRIPPED!',smother:kind==='atk'?'COVERED UP':'FROZEN!',clock:'SHOT CLOCK'}[r.out]||'';
     await banner(msg,'Run it back.',900);
   }
+  $('practicePick').classList.remove('show');
   startMusic('menu');
-  $('exitBtn').classList.remove('show');practice=false;practiceExit=false;
+  $('exitBtn').classList.remove('show');practice=false;practiceExit=false;practiceSwap=false;
   show('screen-title');checkRotate();
 }
 

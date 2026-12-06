@@ -98,6 +98,11 @@ button{font-family:inherit;cursor:pointer;border:none}
 #dodgeBtn{left:16px;bottom:18px;background:#3a7bff;color:#031029;box-shadow:0 5px 0 #1f4da8;width:170px;padding:20px 0}
 #punchBtn{right:16px;bottom:18px;background:var(--riv);color:#2a0509;box-shadow:0 5px 0 #a81f2c;width:170px;padding:20px 0}
 #dodgeBtn:active,#punchBtn:active{transform:translateY(3px);box-shadow:none}
+#practicePick{position:absolute;left:50%;top:6px;transform:translateX(-50%);display:none;gap:10px;z-index:20}
+#practicePick.show{display:flex}
+#practicePick label{display:flex;align-items:center;gap:6px;background:rgba(10,15,28,.85);border:2px solid var(--line);border-radius:10px;padding:3px 4px 3px 9px}
+#practicePick span{font-family:'Russo One';font-size:10px;letter-spacing:1px;color:var(--gold)}
+#practicePick select{font-family:'Russo One';font-size:13px;background:#0d1628;color:#fff;border:1px solid var(--line);border-radius:7px;padding:4px 6px;outline:none}
 #exitBtn{left:10px;top:44px;background:transparent;color:var(--dim);border:2px solid var(--line);font-size:12px;padding:8px 12px}
 #bannerEl{position:absolute;top:32%;left:0;right:0;text-align:center;pointer-events:none;opacity:0;transform:scale(.8);transition:opacity .18s,transform .18s}
 #bannerEl.show{opacity:1;transform:scale(1)}
@@ -168,7 +173,7 @@ button{font-family:inherit;cursor:pointer;border:none}
   </div>
   <div id="diffRow"><span>CPU:</span><button class="segBtn" id="segRookie">ROOKIE</button><button class="segBtn" id="segPro">PRO</button></div>
   <div id="record"></div>
-  <div id="ver">v0.11.1 prototype</div>
+  <div id="ver">v0.11.2 prototype</div>
 </div>
 
 <div id="screen-roster" class="screen">
@@ -194,6 +199,7 @@ button{font-family:inherit;cursor:pointer;border:none}
     <button class="sideBtn" id="dodgeBtn">DODGE</button>
     <button class="sideBtn" id="punchBtn">PUNCH</button>
     <button class="sideBtn" id="exitBtn">EXIT PRACTICE</button>
+    <div id="practicePick"></div>
     <div id="bannerEl"><div id="bMain"></div><div id="bSub"></div></div>
   </div>
 </div>
@@ -330,9 +336,13 @@ function ensureAC(){
   if(!ac){ try{ if(navigator.audioSession)navigator.audioSession.type='playback'; }catch(e){}
     try{ac=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}
     if(ac){try{ac.addEventListener('statechange',()=>{if(ac.state==='running'&&musicInt)musicNext=ac.currentTime+.05;});}catch(e){}} }
-  if(ac&&ac.state!=='running'){acLastResume=Date.now();try{ac.resume().catch(()=>{})}catch(e){}}
+  if(ac&&ac.state!=='running'&&!document.hidden){acLastResume=Date.now();try{ac.resume().catch(()=>{})}catch(e){}}
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ac)ensureAC();});
+/* v0.11.2 music fixes: hidden page (phone locked, app switched, tab hidden) = hard silence and the context suspends.
+   Nothing resumes on its own any more except coming back to the page; the lock screen pause button stays paused. */
+function audioHide(){if(!ac)return;mMasterSet(false,true);try{ac.suspend().catch(()=>{})}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)audioHide();else if(ac){ensureAC();mMasterSet(musicAudible(),false);}});
+window.addEventListener('pagehide',audioHide);
 window.addEventListener('pointerdown',()=>{if(ac&&ac.state!=='running')ensureAC();
   // music starts on the first touch of the start screen (browsers need a tap before any sound)
   if(!musicInt&&!inMatch&&!practice)startMusic('menu');},true);
@@ -373,7 +383,7 @@ const sfx={
  tick(){tone(2600,.03,'triangle',.06);},
  clank(){tone(1400,.12,'triangle',.14);tone(2200,.16,'triangle',.08,.03);noiseHit(.05,.12,3000,'highpass');},
 };
-$('muteBtn').addEventListener('click',e=>{e.stopPropagation();muted=!muted;$('muteBtn').textContent=muted?'🔇':'🔊';});
+$('muteBtn').addEventListener('click',e=>{e.stopPropagation();muted=!muted;$('muteBtn').textContent=muted?'🔇':'🔊';mMasterSet(musicAudible(),!musicAudible());if(musicAudible()&&ac)musicNext=ac.currentTime+.05;});
 
 /* ============ audio: music (three tunes: rock, rink organ, boom-bap) ============ */
 let musicOn=true,musicInt=null,musicNext=0,musicStep=0,musicTrack=0,musicMode='menu';
@@ -390,13 +400,18 @@ const TRACKS=[
 const MENU_TRACK={style:'soft',bpm:80,prog:[0,0,5,5,3,3,7,5]};
 /* music bus (v0.11.0): everything musical runs through a warm lowpass (darker and floatier on menus, opens up in games)
    plus a soft dotted-eighth echo that the keys and claps send into. That is most of the lofi feel. */
-let mBusIn=null,mBusLP=null,mEcho=null;
+let mBusIn=null,mBusLP=null,mEcho=null,mMaster=null;
+function musicAudible(){return musicOn&&!muted&&!document.hidden;}
+/* hard gate on everything musical: off = instant silence, so notes already scheduled and echo tails die with it */
+function mMasterSet(on,instant){if(!ac||!mMaster)return;const t=ac.currentTime,g=mMaster.gain;g.cancelScheduledValues(t);
+  if(instant||!on){g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(on?1:0,t+.03);}else{g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(1,t+.25);}}
 function mBus(){
   if(mBusIn&&mBusIn.context===ac)return mBusIn;
   mBusIn=ac.createGain();mBusIn.gain.value=1;
   mBusLP=ac.createBiquadFilter();mBusLP.type='lowpass';mBusLP.frequency.value=2400;mBusLP.Q.value=.5;
   const out=ac.createGain();out.gain.value=.95;
-  mBusIn.connect(mBusLP);mBusLP.connect(out);out.connect(ac.destination);
+  mMaster=ac.createGain();mMaster.gain.value=musicAudible()?1:0;
+  mBusIn.connect(mBusLP);mBusLP.connect(out);out.connect(mMaster);mMaster.connect(ac.destination);
   mEcho=ac.createGain();mEcho.gain.value=1;
   const dl=ac.createDelay(1.5);dl.delayTime.value=.5;
   const fb=ac.createGain();fb.gain.value=.32;
@@ -510,8 +525,8 @@ function mCrackle(t){try{
   const g=ac.createGain();g.gain.value=.012+rnd()*.02;n.connect(f);f.connect(g);g.connect(mBus());n.start(t+rnd()*.05);
 }catch(e){}}
 function musicTick(){
-  if(!ac||!musicOn||muted)return;
-  if(ac.state!=='running'){if(Date.now()-acLastResume>1000)ensureAC();return;}
+  if(!ac||!musicAudible())return;
+  if(ac.state!=='running')return; // only a tap, key or returning to the page resumes audio
   try{
     if(musicNext<ac.currentTime)musicNext=ac.currentTime+.05;
     const ahead=ac.currentTime+.35;
@@ -574,11 +589,13 @@ function startMusic(mode){
   if(musicInt&&musicMode===mode)return;
   ensureAC();if(!ac)return;
   musicMode=mode;musicTrack=(rnd()*TRACKS.length)|0;musicStep=0;musicNext=ac.currentTime+.1;mSetMood(mode);
+  mBus();mMasterSet(musicAudible(),false);
   if(!musicInt)musicInt=setInterval(musicTick,100);
 }
-function stopMusic(){if(musicInt){clearInterval(musicInt);musicInt=null;}}
+function stopMusic(){if(musicInt){clearInterval(musicInt);musicInt=null;}if(ac&&mMaster){mMasterSet(false,true);setTimeout(()=>{if(musicInt)mMasterSet(musicAudible(),false);},400);}}
 $('musicBtn').addEventListener('click',e=>{e.stopPropagation();musicOn=!musicOn;
   $('musicBtn').classList.toggle('off',!musicOn);
+  if(ac){mBus();mMasterSet(musicAudible(),!musicOn);}
   if(musicOn&&musicInt&&ac){ensureAC();musicNext=ac.currentTime+.05;}
   try{localStorage.setItem('go_music',musicOn?'on':'off')}catch(err){}});
 
@@ -641,6 +658,7 @@ const BTN_CHECK={x:622,y:188,w:184,h:96};
 const STICK_D={x:744,y:294,r:46};
 const BTN_MENU={x:4,y:0,w:44,h:30};
 const BTN_POKE={x:688,y:148,w:140,h:54};
+const BTN_GLOVE={x:688,y:97,w:140,h:46}; // sits in the gap between SWITCH and POKE, only while you're in net
 
 /* ============ twin-stick input ============ */
 const sticks={
@@ -717,7 +735,7 @@ function bindBtn(id,fn){$(id).addEventListener('pointerdown',e=>{e.preventDefaul
   $(id).addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();ensureAC();fn();},{passive:false});}
 bindBtn('dodgeBtn',()=>{if(scene&&scene.onDodge)scene.onDodge();});
 bindBtn('punchBtn',()=>{if(scene&&scene.onPunch)scene.onPunch();});
-let practice=false,practiceExit=false;
+let practice=false,practiceExit=false,practiceSwap=false;
 bindBtn('exitBtn',()=>{practiceExit=true;});
 function hint(t){$('hint').textContent=t||'';}
 function showBtns(list){['dodgeBtn','punchBtn'].forEach(id=>$(id).classList.toggle('show',list.includes(id)));}
@@ -1282,7 +1300,15 @@ function playRush(att,useEnf,which,tut){
       aimLine:0,aimX:RX.cx,cpuAim:null,btnFlashS:0,btnFlashC:0,btnFlashP:0,pokeCD:0,gSmoT:0,aiForceOut:0,aiAnchorT:0,aiAnchorX:0,aiAnchorY:0,
     };
     /* tutorial steps pass tut: {title,text,freezeE,freezeA,slowA,noShootA,check(st)}. No shot clock, short countdown. */
-    if(tut){st.clock=1e9;st.cdT=CD_FIRST+CD_STEP*2.6;st.tutDekes=0;st.tutPoke=0;st.tutBurstT=0;if(tut.freezeE&&youAtt){st.ex=RX.r-70;st.ey=netY+150;}}
+    st.halfD=Math.abs(st.ay-netY)*.5;st.gBite=0;st.gloveT=-1e9;st.gloveCD=0;st.btnFlashG=0;st.aiHoldShot=0;
+    if(tut){st.clock=1e9;st.cdT=CD_FIRST+CD_STEP*2.6;st.tutDekes=0;st.tutPoke=0;st.tutBurstT=0;st.tutDeep=0;st.tutDrained=false;st.tutMarked=false;
+      if(tut.startGoalie&&!youAtt&&!noG)st.controlled='gol';
+      // tutorial live defense: the CPU runs a different real plan every rep
+      if(tut.cpuPlan&&!youAtt){const pl=tut.cpuPlan;
+        if(pl==='wrap'){st.aiPlanWrap=true;st.aiHoldShot=99999;}
+        else if(pl==='dangle'){st.aiDangle=true;st.aiHoldShot=2600;}
+        else if(pl==='wide'){st.aiWeavePhase=1.6;st.aiWideBias=1;st.aiHoldShot=2000;}
+        else st.aiHoldShot=1300;}if(tut.freezeE&&youAtt){st.ex=RX.r-70;st.ey=netY+150;}}
     const maxV=(95+spd*8);
     const cpuAtkV=(72+spd*7)*DF.atkV;
     const eChaseV=youAtt?(62+E.chk*5.5)*DF.chase:(85+E.chk*7);
@@ -1419,7 +1445,7 @@ function playRush(att,useEnf,which,tut){
           st.gDive=st.gx;
         }else if(!youAtt&&st.controlled==='gol'){
           const dx=Math.abs(st.gx-targetX);
-          saveP=dx<14?.92:dx<28?clamp(.55+G.rfx*.03,.55,.85):dx<46?clamp(.22+G.rfx*.02,.22,.45):.05+G.rfx*.008;
+          saveP=(dx<14?.92:dx<28?clamp(.55+G.rfx*.03,.55,.85):dx<46?clamp(.22+G.rfx*.02,.22,.45):.05+G.rfx*.008)*.7; // position alone; GLOVE timing adds the rest
           saveP-=Math.max(0,mods.shotD)*.02;
           saveP-=(effShot-5)*.015;
         }else{
@@ -1437,11 +1463,21 @@ function playRush(att,useEnf,which,tut){
       const px=puckX(),py=puckY();
       const tx=outcome==='wide'?(targetX<RX.cx?RX.cx-MOUTH_HALF-26:RX.cx+MOUTH_HALF+26):(outcome==='save'?lerp(targetX,st.gDive!=null?st.gDive:st.gx,.6):targetX);
       const ty=outcome==='save'?netY+(youAtt?16:-16):(outcome==='wide'?netY-dirY*6:netY+dirY*6);
-      st.shot={comboKey,x:px,y:py,x0:px,y0:py,tx,ty,fly:0,dur:clamp(dist2(px,py,tx,ty)/(420+power*220)*1000,170,560),pending:outcome,bardown,tags:mods.tags};
+      st.shot={comboKey,glove:(!youAtt&&!noG&&st.controlled==='gol'),gdx:Math.abs(st.gx-targetX),t0:Date.now(),x:px,y:py,x0:px,y0:py,tx,ty,fly:0,dur:clamp(dist2(px,py,tx,ty)/(420+power*220)*1000,170,560),pending:outcome,bardown,tags:mods.tags};
       if(mods.tags.length)floatAdd(st,st.ax,st.ay-80,mods.tags[0],C.gold);
       sfx.shot();
     }
+    /* GLOVE: in net, tap GLOVE around the moment the puck arrives. The grace window grows with RFLX and READ,
+       reach with REACH. A good glove turns a goal into a save; a glove that's way early is a whiff. */
+    function gloveWin(){return 70+G.rfx*11+G.red*8;}
     function resolveShot(){
+      if(st.shot.glove&&st.shot.pending!=='wide'&&st.shot.pending!=='post'){
+        const arrive=st.shot.t0+st.shot.dur, diffT=Math.abs(st.gloveT-arrive), reachOK=st.shot.gdx<=40+G.rch*3;
+        if(diffT<=gloveWin()&&reachOK){
+          if(st.shot.pending==='goal'){st.shot.pending='save';st.gDive=st.shot.tx;}
+          st.shot.gloveSave=true;
+        }
+      }
       const o=st.shot.pending;
       if(o==='goal'){
         st.lamp=900;
@@ -1452,7 +1488,7 @@ function playRush(att,useEnf,which,tut){
         floatAdd(st,RX.cx,netY+dirY*-26,'GOAL!',youAtt?C.gold:'#ff6b74');
         finish('goal',{tags:st.shot.tags});
       }
-      else if(o==='save'){st.saveFlash=600;sfx.ding();if(!youAtt)sfx.cheer();floatAdd(st,st.gx,st.gy-70,noG?'BLOCKED!':'ROBBED!','#9fe3ff');finish('save');}
+      else if(o==='save'){st.saveFlash=600;sfx.ding();if(!youAtt)sfx.cheer();floatAdd(st,st.gx,st.gy-70,noG?'BLOCKED!':st.shot.gloveSave?'GLOVE SAVE!':'ROBBED!','#9fe3ff');if(st.shot.gloveSave)bigAdd(st,'GLOVE!',C.gold,700);finish('save');}
       else if(o==='post'){sfx.ping();bigAdd(st,'WESLEY PIPES!','#9fe3ff');finish('miss');}
       else{sfx.whoosh();floatAdd(st,RX.cx,netY+dirY*-20,'WIDE!','#8da3c7');finish('miss');}
     }
@@ -1477,7 +1513,7 @@ function playRush(att,useEnf,which,tut){
       if(want&&!st.burstLock&&!st.burstNeedRelease&&st.stam>0){
         if(!st.bursting){st.bursting=true;sfx.whoosh();}
         st.stam=Math.max(0,st.stam-dt/STAM_USE);
-        if(st.stam<=0){st.burstLock=true;st.bursting=false;st.burstNeedRelease=true;}
+        if(st.stam<=0){st.burstLock=true;st.bursting=false;st.burstNeedRelease=true;st.tutDrained=true;}
         return padOn?BURST:PHONE_BURST;
       }
       burstOff(dt);
@@ -1551,14 +1587,14 @@ function playRush(att,useEnf,which,tut){
         return;
       }
       const fd=frontDepth();
-      const weaveX=RX.cx+Math.sin(st.clockT*.0022+st.aiWeavePhase)*(40+dek*5);
+      const weaveX=RX.cx+Math.sin(st.clockT*.0022+st.aiWeavePhase)*(40+dek*5)*(st.aiWideBias?2:1);
       let tx=weaveX, ty=netY-dirY*(st.aiPlanWrap?-26:(useEnf?150:84));
       let evading=false;
       if(enfD<85&&fd>45){
         evading=true;
         tx=st.ax+(st.ax>=st.ex?1:-1)*70;ty=st.ay+dirY*50;
         if(dirY===1)ty=Math.min(ty,netY-36);else ty=Math.max(ty,netY+36);
-        if(st.aiDekeT<=0&&chance(.4*DF.smart)){st.aiDekeT=1000;st.aiDekes=Math.min(2,st.aiDekes+1);st.aiLastDeke=Date.now();st.puckOx=-st.puckOx;floatAdd(st,st.ax,st.ay-70,'DEKE','#ffd34d');}
+        if(st.aiDekeT<=0&&chance(st.aiDangle?.8:.4*DF.smart)){st.aiDekeT=1000;st.aiDekes=Math.min(2,st.aiDekes+1);st.aiLastDeke=Date.now();st.puckOx=-st.puckOx;floatAdd(st,st.ax,st.ay-70,'DEKE','#ffd34d');}
       }
       // beside or below the goal line with no wrap plan: climb back out to the slot
       if(!st.aiPlanWrap&&fd<28){
@@ -1590,7 +1626,8 @@ function playRush(att,useEnf,which,tut){
       st.ax+=(tx-st.ax)/d*v*dt/1000;st.ay+=(ty-st.ay)/d*v*dt/1000;
       st.puckOx=lerp(st.puckOx,(st.aiDekeT>350?-12:12),dt/140);st.puckOy=lerp(st.puckOy,dirY*14,dt/200);
       st.aiShootT-=dt;
-      if(st.aiShootT<=0){
+      if(st.aiHoldShot>0){st.aiHoldShot-=dt;}
+      else if(st.aiShootT<=0){
         st.aiShootT=300;
         const inZone=useEnf?(fd>110&&fd<280):(fd>30&&fd<190);
         const open=enfD>70;
@@ -1611,8 +1648,9 @@ function playRush(att,useEnf,which,tut){
     }
     function goalieAI(dt){
       st.gWander+=dt*.001;
-      const target=clamp(puckX()+Math.sin(st.gWander*2.2)*10,RX.cx-MOUTH_HALF-2,RX.cx+MOUTH_HALF+2);
-      const v=(noG?(80+G.chk*8):(90+G.red*12))*DF.gTrack*dt/1000;
+      st.gBite*=Math.pow(.5,dt/420);
+      const target=clamp(puckX()+Math.sin(st.gWander*2.2)*10+st.gBite,RX.cx-MOUTH_HALF-2,RX.cx+MOUTH_HALF+2);
+      const v=(noG?(80+G.chk*8):(90+G.red*12))*DF.gTrack*(Math.abs(st.gBite)>4?1.8:1)*dt/1000;
       st.gx+=clamp(target-st.gx,-v,v);
       st.gLean=clamp((puckX()-st.gx)/60,-1,1);
     }
@@ -1649,9 +1687,18 @@ function playRush(att,useEnf,which,tut){
       slapMode(){return youAtt&&useEnf;},
       hitStickMode(){return !youAtt&&st.controlled==='enf';},
       buttons(){
-        if(youAtt||!(st.phase==='live'||st.phase==='ready'))return null;
-        return [{b:BTN_SWITCH,cb:()=>{if(scene&&scene.onSwitch)scene.onSwitch();}},
+        if(youAtt)return null;
+        const gl=(!noG&&st.controlled==='gol')?[{b:BTN_GLOVE,cb:()=>{if(scene&&scene.onGlove)scene.onGlove();}}]:[];
+        if(st.phase==='shot')return gl;
+        if(!(st.phase==='live'||st.phase==='ready'))return null;
+        return [{b:BTN_SWITCH,cb:()=>{if(scene&&scene.onSwitch)scene.onSwitch();}},...gl,
                 {b:BTN_POKE,cb:()=>{if(scene&&scene.onPoke)scene.onPoke();}}];
+      },
+      onGlove(){
+        if(youAtt||noG||st.controlled!=='gol'||st.gloveCD>0)return;
+        if(!(st.phase==='live'||st.phase==='shot'))return;
+        st.gloveT=Date.now();st.gloveCD=550;st.btnFlashG=200;sfx.whoosh();
+        st.gLean=clamp((st.shot?st.shot.tx-RX.cx:puckX()-st.gx)/30,-1.4,1.4);
       },
       onPoke(){
         if(youAtt||st.phase!=='live'||st.pokeCD>0)return;
@@ -1676,6 +1723,13 @@ function playRush(att,useEnf,which,tut){
       onDeke(){
         if(!youAtt||st.phase!=='live')return;
         st.tutDekes++;
+        // past halfway, a deke pulls the goalie: he shifts toward the new puck side, further if he bites (DEKE vs READ)
+        if(!noG&&frontDepth()<st.halfD){
+          const bites=chance(clamp(.35+(dek-G.red)*.06,.1,.8));
+          st.gBite=Math.sign(st.puckOx||1)*-1*(8+dek*1.2)*(bites?1.6:.7);
+          if(bites)floatAdd(st,st.gx,st.gy-60,'GOALIE BIT!','#9fe3ff');
+          if(Math.abs(st.gBite)>8)st.tutDeep++;
+        }
         const dm=.55+dek*.07; // deke rating: how often the move makes the defender bite or get lost
         if(st.eState==='tele'&&chance(DIFFS[diff].biteP*dm)){st.eState='chase';st.eStumble=520;st.eCD=900;floatAdd(st,st.ex,st.ey-70,'BIT ON IT!','#9fe3ff');}
         else if(st.eState==='lunge'&&dist2(st.ex,st.ey,st.ax,st.ay)<95&&chance(clamp(dek*.06,0,.6))){st.eState='chase';st.eStumble=750;st.eCD=1100;floatAdd(st,st.ex,st.ey-70,'DANGLED HIM!','#9fe3ff');}
@@ -1708,7 +1762,7 @@ function playRush(att,useEnf,which,tut){
         startLunge(puckX(),puckY());
       },
       update(dt){
-        if(practice&&practiceExit&&!st.done){st.done=true;hint('');scene=null;res({out:'exit'});return;}
+        if(practice&&(practiceExit||practiceSwap)&&!st.done){st.done=true;hint('');scene=null;res({out:'exit'});return;}
         st.clockT+=dt;
         camFollow(camTarget(),dt);
         if(st.btnFlashS>0)st.btnFlashS-=dt;if(st.btnFlashC>0)st.btnFlashC-=dt;if(st.btnFlashP>0)st.btnFlashP-=dt;if(st.pokeCD>0)st.pokeCD-=dt;
@@ -1716,7 +1770,7 @@ function playRush(att,useEnf,which,tut){
         if(st.done){
           st.endT-=dt;stepParts(st.parts,dt);
           if(st.lamp>0)st.lamp-=dt;if(st.saveFlash>0)st.saveFlash-=dt;
-          if(st.endT<=0){scene=null;res({out:st.out,extra:st.extra||{}});}
+          if(st.endT<=0){scene=null;res({out:st.out,extra:st.extra||{},marked:!!st.tutMarked});}
           return;
         }
         if(st.phase==='ready'){
@@ -1732,6 +1786,7 @@ function playRush(att,useEnf,which,tut){
           return;
         }
         if(st.goFlash>0)st.goFlash-=dt;
+        if(st.gloveCD>0)st.gloveCD-=dt;if(st.btnFlashG>0)st.btnFlashG-=dt;
         if(st.phase==='shot'){
           st.shot.fly+=dt;const k=clamp(st.shot.fly/st.shot.dur,0,1);
           st.shot.x=lerp(st.shot.x0,st.shot.tx,k);st.shot.y=lerp(st.shot.y0,st.shot.ty,k);
@@ -1767,7 +1822,7 @@ function playRush(att,useEnf,which,tut){
           if(st.aimLine>0){st.aimLine-=dt;if(st.aimLine<=0)fireCpuShot();}
         }
         if(tut){if(st.bursting)st.tutBurstT+=dt;
-          if(tut.check&&!st.done&&st.phase==='live'&&tut.check(st)){sfx.ding();bigAdd(st,'✓',C.gold,700);finish('tut');}}
+          if(tut.check&&!st.done&&!st.tutMarked&&st.phase==='live'&&tut.check(st)){sfx.ding();if(tut.markOnly){st.tutMarked=true;bigAdd(st,'✓ NOW SHOOT',C.gold,900);}else{bigAdd(st,'✓',C.gold,700);finish('tut');}}}
         st.ax=clamp(st.ax,RX.l+18,RX.r-18);st.ay=clamp(st.ay,RB.t+16,RB.b-16);
         {const nb=netClip(st.ax,st.ay);st.ax=nb[0];st.ay=nb[1];}
         {const nb=netClip(st.ex,st.ey);st.ex=nb[0];st.ey=nb[1];}
@@ -1848,6 +1903,7 @@ function playRush(att,useEnf,which,tut){
         if(!youAtt&&st.controlled==='gol'){const q=proj(st.gx,st.gy,30);ctx.strokeStyle='#9fe3ff';ctx.lineWidth=2.5;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(q.x,q.y,30*q.s,0,7);ctx.stroke();ctx.setLineDash([]);}
         drawParts3D(st.parts);drawFloats3D(st,16);
         drawBig(st,16);
+        if(st.phase==='shot'&&!youAtt&&!noG&&st.controlled==='gol')drawPanelBtn(BTN_GLOVE,padLabel('GLOVE','Y'),C.gold,st.btnFlashG,15);
         if(st.phase==='live'||st.phase==='ready'){
           drawWell(STICK_L,sticks.L,youAtt?'SKATE':'MOVE',C.you);
           drawBurst();
@@ -1859,6 +1915,7 @@ function playRush(att,useEnf,which,tut){
               ctx.beginPath();ctx.arc(STICK_D.x,STICK_D.y,STICK_D.r+6+p*4,0,7);ctx.stroke();ctx.globalAlpha=1;
               ctx.fillStyle=C.gold;ctx.font="11px 'Russo One'";ctx.textAlign='center';ctx.fillText('LOADED',STICK_D.x,STICK_D.y-STICK_D.r-14);}
             drawPanelBtn(BTN_POKE,padLabel('POKE','X'),'#9fe3ff',st.btnFlashP,15);
+            if(!noG&&st.controlled==='gol')drawPanelBtn(BTN_GLOVE,padLabel('GLOVE','Y'),C.gold,st.btnFlashG,15);
             ctx.fillStyle='#8da3c7';ctx.font="11px 'Russo One'";ctx.textAlign='center';
             ctx.fillText('YOU ARE: '+(st.controlled==='enf'?'THE GOON':(noG?'NET FRONT':'THE GOALIE')),BTN_SWITCH.x+BTN_SWITCH.w/2,BTN_SWITCH.y-14);
           }
@@ -2650,9 +2707,9 @@ let tutorialOn=false;
 const P=(phone,pad)=>()=>padOn?pad:phone;
 const TUT_OFF=[
   {title:'SKATE',text:'You have the puck. Push the left stick to skate up the ice toward their net.',freezeE:true,check:s=>s.ay<RB.b-34-90},
-  {title:'BURST',text:P('Hold the left stick in one direction. After a beat you BURST. The gas meter above the stick drains while you burst and refills when you ease off.','Squeeze either trigger while you skate to BURST. The gas meter above the stick drains while you burst and refills when you ease off.'),freezeE:true,check:s=>s.tutBurstT>250},
-  {title:'DEKE',text:'Wiggle the right stick left and right. Every change of direction is a deke. Do three. Good dekers make goons bite and goalies guess wrong.',freezeE:true,check:s=>s.tutDekes>=3},
-  {title:'SHOOT',text:'Get into the slot and FLICK the right stick UP to shoot. Flick up and to one side to aim for a corner. A deke right before the shot freezes the goalie.',freezeE:true,endOk:true},
+  {title:'BURST',text:P('Hold the left stick in one direction. After a beat you BURST. Keep it pinned until the gas meter above the stick runs completely dry so you can see how long it lasts.','Squeeze either trigger while you skate to BURST. Keep it held until the gas meter above the stick runs completely dry so you can see how long it lasts.'),freezeE:true,check:s=>s.tutDrained},
+  {title:'DEKE THE GOALIE',text:'Skate at least halfway up to the cage, then wiggle the right stick left and right. Every change of direction is a deke. Make the goalie move twice, then take your shot.',freezeE:true,markOnly:true,check:s=>s.tutDeep>=2},
+  {title:'SCORE ON THE GOALIE',text:'Just you and the keeper. Get into the slot and FLICK the right stick UP to shoot, up and to one side for a corner. You move on once you bury one.',freezeE:true,requireGoal:true},
   {title:'BEAT THE GOON',text:"He's live now. When he flashes he's about to hit you: deke right then and he bites, or burst around him. Get past him, then the goalie's 1ON1 kicks in, so shoot quick.",live:true},
 ];
 const TUT_DEF=[
@@ -2660,9 +2717,20 @@ const TUT_DEF=[
   {title:'BODY CHECK',text:P('FLICK the right stick at him to throw the hit. Lead him a little: the hit goes where you flick, so a bad read whiffs.','Pull the right stick ALL the way back until it says LOADED, then snap it through at him. The hit goes where you snap, so line it up.'),slowA:.4,noShootA:true,endOk:true,check:s=>s.eState==='lunge'},
   {title:'POKE CHECK',text:P('Skate up close and tap POKE. The safe play: you strip the puck, or he fights through it.','Skate up close and press X / Square to POKE. The safe play: you strip the puck, or he fights through it.'),slowA:.4,noShootA:true,endOk:true,check:s=>s.tutPoke},
   {title:'SWITCH TO THE GOALIE',text:P('Tap SWITCH to take the goalie, then slide side to side with the left stick to square up to the shooter.','Press B / Circle to SWITCH to the goalie, then slide side to side with the left stick to square up to the shooter.'),slowA:.35,noShootA:true,check:s=>s.controlled==='gol'&&Math.abs(s.gx-RX.cx)>25},
-  {title:'STOP HIM',text:'Live rep. Hit him, poke him, or make the save. SWITCH whenever you want.',live:true},
+  {title:'GLOVE SAVE',text:P('You start in net. Square up with the left stick, then tap GLOVE right as the puck gets to you. Better RFLX and READ give you a bigger window.','You start in net. Square up with the left stick, then press Y / Triangle (or RB) for GLOVE right as the puck gets to you. Better RFLX and READ give you a bigger window.'),startGoalie:true,slowA:.6,cpuPlan:'snipe',requireSave:true},
+  {title:'STOP HIM',text:'Live rep, real game. He mixes it up every time: wraparounds, dangles, wide drives. Hit him, poke him, or make the save. SWITCH whenever you want.',live:true,plans:['wrap','dangle','wide','snipe']},
 ];
 const TUT_MSG={goal:'GOAL!',save:'SAVED',miss:'OFF TARGET',flat:'FLATTENED',poke:'POKED',smother:'COVERED UP',clock:'SHOT CLOCK'};
+/* after every step: NEXT or RETRY. Steps with a goal (score, save, deke) repeat until you get it, with a skip offered after 4 misses */
+async function tutChoice(title,sub,canNext){
+  const btns=[{label:'NEXT',value:'next'},{label:'RETRY',value:'retry',cls:'ghost'}];
+  return ask(title,`<div style="text-align:center">${sub}</div>`,canNext?btns:[{label:'RETRY',value:'retry'},{label:'SKIP AHEAD',value:'next',cls:'ghost'}]);
+}
+async function tutFight(){
+  await ask('FIGHT','<div style="text-align:left">Gloves off. The left stick moves you around the circle.<br><b>DODGE</b> is safe and sets up a counter.<br><b>PARRY</b> right at the end of his windup pulls his jersey over his head.<br><b>PUNCH</b> when he is open. Mashing on a big man gets shrugged off.<br><br>Win or lose, this one is just for practice.</div>',[{label:'DROP THE GLOVES',value:true}]);
+  const fr=await playFight(fightOpts(teams.you.enf,true,teams.cpu.enf,'TUTORIAL FIGHT · NO SCORE'));
+  return fr&&fr.winner==='p'?(fr.how==='ko'?'KNOCKOUT!':'YOU WON THE FIGHT'):(fr&&fr.how==='ko'?'YOU GOT DROPPED':'HE GOT THE BETTER OF YOU');
+}
 async function runTutorial(){
   practice=true;practiceExit=false;tutorialOn=true;inMatch=false;
   const keepDiff=diff;diff='rookie';
@@ -2673,19 +2741,38 @@ async function runTutorial(){
   $('exitBtn').textContent='EXIT TUTORIAL';$('exitBtn').classList.add('show');
   try{
     for(const [part,att,steps] of [['OFFENSE','you',TUT_OFF],['DEFENSE','cpu',TUT_DEF]]){
-      await banner(part,part==='OFFENSE'?'Your side of the puck. Five quick steps.':'Their puck, your net. Five quick steps.',1500);
+      await banner(part,part==='OFFENSE'?'Your side of the puck. Five steps.':'Their puck, your net. Six steps.',1500);
       for(let i=0;i<steps.length;i++){
-        const st=Object.assign({},steps[i],{step:part+' '+(i+1)+'/'+steps.length});
-        for(let tries=0;tries<4;tries++){
+        let fails=0,rep=0;
+        while(true){
+          const base=steps[i];
+          const st=Object.assign({},base,{step:part+' '+(i+1)+'/'+steps.length});
+          if(base.plans)st.cpuPlan=base.plans[rep%base.plans.length];
+          rep++;
           const r=await playRush(att,false,null,st);
           if(r.out==='exit'||practiceExit)throw 'EXIT';
-          if(r.out==='tut'){await banner('✓ '+st.title,i<steps.length-1?'Next: '+steps[i+1].title:'',900);break;}
-          if(st.live||st.endOk){await banner(TUT_MSG[r.out]||'',st.live?(att==='you'?'That is the whole attack.':'That is the whole defense.'):'Got it.',1100);break;}
-          await banner('RUN IT BACK',st.title,900);
+          const ok=r.out==='tut'||(base.requireGoal?r.out==='goal':base.requireSave?r.out==='save':base.markOnly?r.marked:(base.live||base.endOk));
+          if(!ok){
+            fails++;
+            if(fails<4){await banner(TUT_MSG[r.out]||'RUN IT BACK',base.markOnly&&!r.marked?'Get halfway up and make the goalie move twice':base.requireGoal?'Bury one to move on':base.requireSave?'Tap GLOVE as the puck arrives':st.title,1000);continue;}
+          }
+          const head=ok?'✓ '+base.title:base.title;
+          const sub=(base.live?(TUT_MSG[r.out]||'')+'. ':ok?'':'Tough one. ')+(i<steps.length-1?'Next: '+steps[i+1].title:(part==='OFFENSE'?'Next: defense':'Next: the fight'));
+          const c=await tutChoice(head,sub,ok);
+          if(practiceExit)throw 'EXIT';
+          if(c==='retry'){fails=0;continue;}
+          break;
         }
       }
     }
-    await banner('TUTORIAL DONE','Both sides of the puck. Fights are in RULES. Go build a squad.',2200);
+    while(true){
+      await banner('GLOVES OFF','Last lesson: the fight',1300);
+      const msg=await tutFight();
+      if(practiceExit)throw 'EXIT';
+      const c=await ask(msg,'<div style="text-align:center">That is every piece of the game.</div>',[{label:'FINISH',value:'next'},{label:'RETRY FIGHT',value:'retry',cls:'ghost'}]);
+      if(c!=='retry')break;
+    }
+    await banner('TUTORIAL DONE','Both sides of the puck and the fight. Go build a squad.',2200);
   }catch(e){if(e!=='EXIT')throw e;}
   diff=keepDiff;tutorialOn=false;practice=false;practiceExit=false;
   $('exitBtn').textContent='EXIT PRACTICE';$('exitBtn').classList.remove('show');
@@ -2693,22 +2780,54 @@ async function runTutorial(){
 }
 $('tutBtn').onclick=()=>{ensureAC();runTutorial().catch(reportErr);};
 /* ============ practice ============ */
+/* practice pickers: attack = any finisher or enforcer (#num + last name), defense = your goon and your keeper.
+   A change ends the current rep and the next one starts with the new pick. */
+const lastName=p=>p.name.split(' ').pop();
+function pickOpt(p){return `<option value="${p.id}">#${p.num} ${lastName(p)}</option>`;}
+function practicePickers(kind){
+  const box=$('practicePick');box.innerHTML='';
+  const mk=(label,list,cur,on)=>{const w=document.createElement('label');w.innerHTML=`<span>${label}</span>`;
+    const sel=document.createElement('select');
+    sel.innerHTML=list.map(([g,ps])=>`<optgroup label="${g}">${ps.map(pickOpt).join('')}</optgroup>`).join('');
+    sel.value=cur.id;sel.onchange=()=>{const p=[...FINISHERS,...ENFORCERS,...GOALIES].find(x=>x.id===sel.value);on(p);practiceSwap=true;sel.blur();};
+    sel.addEventListener('pointerdown',e=>e.stopPropagation());
+    w.appendChild(sel);box.appendChild(w);};
+  if(kind==='atk'){
+    mk('SHOOTER',[['FINISHERS',FINISHERS],['ENFORCERS',ENFORCERS]],practiceState.shooter,p=>practiceState.shooter=p);
+  }else{
+    mk('GOON',[['ENFORCERS',ENFORCERS]],practiceState.goon,p=>practiceState.goon=p);
+    mk('KEEPER',[['GOALIES',GOALIES]],practiceState.keeper,p=>practiceState.keeper=p);
+  }
+  box.classList.add('show');
+}
+const practiceState={shooter:null,goon:null,keeper:null};
 async function runPractice(kind){
-  practice=true;practiceExit=false;inMatch=false;
+  practice=true;practiceExit=false;practiceSwap=false;inMatch=false;
   if(!squadValid())randomSquad();
   teams.you=squadTeam();
+  practiceState.shooter=practiceState.shooter||teams.you.fin;
+  practiceState.goon=practiceState.goon||teams.you.enf;
+  practiceState.keeper=practiceState.keeper||teams.you.gol;
   score={you:0,cpu:0};challenges={you:0,cpu:0};onFire={you:0,cpu:0};roundNum=1;otMode=false;
   show('screen-match');resize();startMusic('game');$('exitBtn').classList.add('show');
-  await banner(kind==='atk'?'ATTACK REPS':'DEFENSE REPS','No score. No pressure. EXIT any time.',1500);
+  practicePickers(kind);
+  await banner(kind==='atk'?'ATTACK REPS':'DEFENSE REPS','Pick who you play up top. EXIT any time.',1500);
   while(!practiceExit){
+    practiceSwap=false;
+    let goonRep=false;
+    if(kind==='atk'){goonRep=practiceState.shooter.role==='enf';
+      teams.you=Object.assign({},teams.you,goonRep?{enf:practiceState.shooter}:{fin:practiceState.shooter});}
+    else teams.you=Object.assign({},teams.you,{enf:practiceState.goon,gol:practiceState.keeper});
     teams.cpu=cpuSquad(teams.you);
-    const r=await playRush(kind==='atk'?'you':'cpu');
-    if(r.out==='exit'||practiceExit)break;
+    const r=await playRush(kind==='atk'?'you':'cpu',goonRep,goonRep?'enf':null);
+    if(practiceExit)break;
+    if(r.out==='exit'){if(practiceSwap){await banner('SWAP','New rep',600);continue;}break;}
     const msg={goal:kind==='atk'?'GOAL!':'GOAL AGAINST',save:kind==='atk'?'SAVED':'YOUR SAVE!',miss:'OFF TARGET',flat:kind==='atk'?'FLATTENED':'BIG HIT!',poke:kind==='atk'?'POKED':'PUCK STRIPPED!',smother:kind==='atk'?'COVERED UP':'FROZEN!',clock:'SHOT CLOCK'}[r.out]||'';
     await banner(msg,'Run it back.',900);
   }
+  $('practicePick').classList.remove('show');
   startMusic('menu');
-  $('exitBtn').classList.remove('show');practice=false;practiceExit=false;
+  $('exitBtn').classList.remove('show');practice=false;practiceExit=false;practiceSwap=false;
   show('screen-title');checkRotate();
 }
 
@@ -2958,7 +3077,7 @@ function padButtons(gp,down,s){
     if(list){if(down(PB.X))list[0].cb();if(down(PB.Y))list[1].cb();if(down(PB.A))list[2].cb();}
     return;
   }
-  if(s.onPoke||s.onSwitch){if(down(PB.X)&&s.onPoke)s.onPoke();if(down(PB.B)&&s.onSwitch)s.onSwitch();return;}
+  if(s.onPoke||s.onSwitch){if(down(PB.X)&&s.onPoke)s.onPoke();if(down(PB.B)&&s.onSwitch)s.onSwitch();if((down(PB.Y)||down(5))&&s.onGlove)s.onGlove();return;}
   if(down(PB.A)){if(s.onA)s.onA();else if(s.onTouch)s.onTouch('M',W/2,H/2);}
   if(down(PB.B)&&s.onB)s.onB();
   if(down(PB.Y)&&s.onY)s.onY();
