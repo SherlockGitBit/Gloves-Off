@@ -40,6 +40,7 @@ const sfx={
  boards(){noiseHit(.3,.3,220);tone(60,.22,'sine',.3);},
  punch(){tone(90,.1,'sine',.4);noiseHit(.09,.34,900,'bandpass');},
  whoosh(){noiseHit(.12,.13,1800,'highpass');},
+ skate(){noiseHit(.2,.035,700,'lowpass');}, // burst push: a soft low swish (the sharp whoosh read like a hit marker)
  shot(){noiseHit(.1,.2,2400,'highpass');tone(140,.08,'sine',.22);},
  ding(){tone(880,.15,'triangle',.18);tone(1320,.2,'triangle',.1,.05);},
  bell(){tone(660,.4,'triangle',.25);tone(660,.4,'triangle',.22,.45);},

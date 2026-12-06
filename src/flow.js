@@ -90,7 +90,8 @@ async function runAttempt(att,goon,which){
   else{score[def]+=1;await banner('DOUBLED UP!','+1 · '+shortName(enf)+' answers again',1600);}
 }
 function matchOver(){const a=score.you,b=score.cpu;return Math.max(a,b)>=5&&Math.abs(a-b)>=2;}
-async function runMatch(){
+async function runMatch(opts){
+  opts=opts||{};
   const g=++matchGen;inMatch=true;paused=false;
   goalieBook.clear();
   score={you:0,cpu:0};challenges={you:2,cpu:2};onFire={you:0,cpu:0};thirdMan={you:1,cpu:1};roundNum=1;matchNote='';practice=false;otMode=false;
@@ -98,7 +99,8 @@ async function runMatch(){
   show('screen-match');resize();startMusic('menu');
   await sleep(200);guard(g);
   const go=await playPregame();guard(g);
-  if(go==='menu'){quitMatch();show('screen-title');$('record').textContent=recordLine();checkRotate();startMusic('menu');return;}
+  if(go==='menu'){quitMatch();show('screen-title');$('record').textContent=recordLine();checkRotate();startMusic('menu');return null;}
+  if(opts.cup)await banner(opts.cup,'vs '+opts.oppName,1700);
   startMusic('game');
   const first=await playCoinToss();guard(g);
   let goonN=0;
@@ -126,6 +128,7 @@ async function runMatch(){
   startMusic('menu');
   const won=score.you>score.cpu;
   if(won)record.w++;else record.l++;saveRecord();
+  if(opts.cup)return {won,you:score.you,cpu:score.cpu,note:matchNote};
   $('resHead').textContent=won?'YOU WIN':'RIVALS WIN';
   $('resHead').style.color=won?C.you:C.riv;
   $('resScore').textContent=score.you+' : '+score.cpu;
@@ -376,14 +379,75 @@ function cpuSquad(you){
   // the CPU always plays it straight: one of each, never doubles up
   return {fin:f,enf:e1,enf2:null,gol:pick(GOALIES.filter(p=>p!==avoid(you.gol)))};
 }
+/* ============ CODE OF THE CUP: four-team knockout. You plus three CPU squads built from everyone you didn't pick.
+   Semifinal (you vs a seed), the other semi is simmed, then the final. ============ */
+let cupMode=false;
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=(rnd()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
+const startLabel=$('startBtn').textContent;
+function cupTeams(){
+  const used=new Set(sel.picks);
+  const fins=shuffle(FINISHERS.filter(p=>!used.has(p))), enfs=shuffle(ENFORCERS.filter(p=>!used.has(p))), gols=shuffle(GOALIES.filter(p=>!used.has(p)));
+  const out=[];
+  for(let i=0;i<3;i++){const t={fin:fins[i],enf:enfs[i],enf2:null,gol:gols[i]};t.name='Team '+lastName(t.fin);out.push(t);}
+  return out;
+}
+function teamPower(t){const f=t.fin,e=t.enf,g=t.gol;return f.spd+f.dek+f.sht+f.grt+e.chk+e.fst+e.chn+(g.rfx+g.red+g.oo+g.pok)*1.4;}
+function simGame(a,b){
+  const pa=teamPower(a)+rnd()*30,pb=teamPower(b)+rnd()*30, aw=pa>=pb;
+  const lo=pick([1,2,3]);const hi=Math.max(5,lo+2);
+  return {winner:aw?a:b,loser:aw?b:a,score:aw?[hi,lo]:[lo,hi]};
+}
+function teamLine(t){return `${t.name} <span style="color:var(--dim);font-size:11px">#${t.fin.num} ${lastName(t.fin)} · #${t.enf.num} ${lastName(t.enf)} · #${t.gol.num} ${lastName(t.gol)}</span>`;}
+function bracketHTML(you,cpus,semi2,final){
+  const row=(t,mark)=>`<div style="padding:6px 8px;margin:3px 0;border-radius:8px;background:${t===you?'rgba(45,212,255,.15)':'rgba(255,255,255,.04)'};border:1px solid ${mark==='w'?'var(--gold)':'var(--line)'};${mark==='l'?'opacity:.45;':''}">${t===you?'<b>YOUR SQUAD</b>':teamLine(t)}</div>`;
+  const m=(lbl,a,b,res)=>`<div style="margin-bottom:10px"><div style="font-family:'Russo One';font-size:11px;color:var(--gold);letter-spacing:1px">${lbl}</div>${row(a,res?(res.winner===a?'w':'l'):'')}${row(b,res?(res.winner===b?'w':'l'):'')}${res&&res.score?`<div style="font-size:11px;color:var(--dim)">${res.score[0]} : ${res.score[1]}</div>`:''}</div>`;
+  return `<div style="text-align:left">${m('SEMIFINAL 1',you,cpus[0],cupState.semi1)}${m('SEMIFINAL 2',cpus[1],cpus[2],semi2)}${final?m('THE FINAL',final[0],final[1],cupState.final):''}</div>`;
+}
+const cupState={semi1:null,final:null};
+async function runCup(){
+  const you=squadTeam();you.name='Your Squad';
+  const cpus=cupTeams();
+  cupState.semi1=null;cupState.final=null;
+  await ask('CODE OF THE CUP','<div style="text-align:center;margin-bottom:8px">Four squads. Two rounds. Settle it on the ice or with the gloves.</div>'+bracketHTML(you,cpus,null,null),[{label:'DROP THE PUCK',value:true}]);
+  teams.you=you;teams.cpu=cpus[0];
+  const r1=await runMatch({cup:'SEMIFINAL',oppName:cpus[0].name});
+  if(!r1)return;
+  cupState.semi1={winner:r1.won?you:cpus[0],score:[r1.you,r1.cpu]};
+  const semi2=simGame(cpus[1],cpus[2]);
+  if(!r1.won){
+    const fin=simGame(cpus[0],semi2.winner);cupState.final=fin;
+    show('screen-match');
+    await ask('KNOCKED OUT',`<div style="text-align:center;margin-bottom:8px">${cpus[0].name} ends your run ${r1.cpu} to ${r1.you}.<br>${fin.winner.name} lifts the Cup.</div>`+bracketHTML(you,cpus,semi2,[cpus[0],semi2.winner]),[{label:'OK',value:true}]);
+    cupResult('semi',`Semifinal loss to ${cpus[0].name}. ${fin.winner.name} won the Cup.`);return;
+  }
+  show('screen-match');
+  await ask('ON TO THE FINAL',`<div style="text-align:center;margin-bottom:8px">${semi2.winner.name} beat ${semi2.loser.name} ${semi2.score[0]} to ${semi2.score[1]} in the other semi.</div>`+bracketHTML(you,cpus,semi2,[you,semi2.winner]),[{label:'PLAY THE FINAL',value:true}]);
+  teams.you=you;teams.cpu=semi2.winner;
+  const r2=await runMatch({cup:'THE FINAL',oppName:semi2.winner.name});
+  if(!r2)return;
+  cupState.final={winner:r2.won?you:semi2.winner,score:[r2.you,r2.cpu]};
+  cupResult(r2.won?'champ':'final',r2.won?`Champions. Beat ${cpus[0].name} and ${semi2.winner.name}. The code was kept.`:`Lost the final to ${semi2.winner.name} ${r2.cpu} to ${r2.you}. So close.`);
+}
+function cupResult(stage,note){
+  startMusic('menu');
+  $('resHead').textContent=stage==='champ'?'CUP CHAMPIONS':stage==='final'?'RUNNERS UP':'KNOCKED OUT';
+  $('resHead').style.color=stage==='champ'?C.gold:C.riv;
+  $('resScore').textContent=stage==='champ'?'🏆':stage==='final'?'LOST THE FINAL':'OUT IN THE SEMIS';
+  $('resNote').textContent=note;
+  $('rematchBtn').textContent='NEW CUP RUN';
+  $('record2').textContent=recordLine();
+  show('screen-result');checkRotate();
+}
 $('startBtn').onclick=()=>{
   ensureAC();
+  if(cupMode){runCup().catch(ignoreAbort);return;}
   teams.you=squadTeam();
   teams.cpu=cpuSquad(teams.you);
   runMatch().catch(ignoreAbort);
 };
 refreshRoster();
-$('playBtn').onclick=()=>{ensureAC();startMusic('menu');show('screen-roster');checkRotate();requestAnimationFrame(()=>['rowFin','rowEnf','rowGol'].forEach(id=>$(id)._arrowUpd&&$(id)._arrowUpd()));};
+$('cupBtn').onclick=()=>{ensureAC();cupMode=true;$('rematchBtn').textContent='NEW CUP RUN';$('startBtn').textContent='START THE CUP';startMusic('menu');show('screen-roster');checkRotate();requestAnimationFrame(()=>['rowFin','rowEnf','rowGol'].forEach(id=>$(id)._arrowUpd&&$(id)._arrowUpd()));};
+$('playBtn').onclick=()=>{ensureAC();cupMode=false;$('rematchBtn').textContent='REMATCH';$('startBtn').textContent=startLabel;startMusic('menu');show('screen-roster');checkRotate();requestAnimationFrame(()=>['rowFin','rowEnf','rowGol'].forEach(id=>$(id)._arrowUpd&&$(id)._arrowUpd()));};
 $('practiceBtn').onclick=async()=>{
   ensureAC();startMusic('menu');
   const kind=await ask('PRACTICE RINK','Learn the sticks with no score on the board.',
@@ -396,10 +460,12 @@ const RULES_HTML=`<div style="text-align:left">
     <b>Attacking:</b> left stick skates. Hold one direction and you hit a <b>BURST</b> (on a controller, squeeze a trigger to burst any time). The meter above the stick is your gas: it refills when you ease off. Right stick dekes, <b>flick it up to shoot</b>. Good dekers make goons bite, dangle mid-hit, and slip stick checks. Get past the goon and the goalie's <b>1ON1</b> aura starts working on you.<br><br>
     <b>Defending:</b> your net is at the bottom. <b>SWITCH</b> swaps goon and goalie. <b>BODY CHECK</b> is a flick at the man: right read lays him out. On a controller, pull the right stick all the way back until it says LOADED, then snap it through at him. <b>POKE</b> is the safe jab up close.<br><br>
     <b>Fighting:</b> left stick moves you. DODGE is safe and sets up a counter. PARRY at the last instant of his windup pulls his jersey over his head. Finishers hit softer but punch faster. Mashing punch on a big man gets shrugged off.<br><br>
+    <b>Code of the Cup:</b> pick your 3, and three rival squads are built from everyone left. Win your semifinal, then win the final to lift the Cup. Lose once and you're out.<br><br>
     <b>Cards:</b> double tap any superstar for all 12 stats. <b>CPU difficulty</b> is on the title screen.</div>`;
 function showRules(){return ask('RULES & CONTROLS',RULES_HTML,[{label:'GOT IT',value:true}]);}
 $('rulesBtn').onclick=()=>{startMusic('menu');showRules();};
 $('rematchBtn').onclick=()=>{
+  if(cupMode){runCup().catch(ignoreAbort);return;}
   teams.cpu=cpuSquad(teams.you);
   runMatch().catch(ignoreAbort);
 };

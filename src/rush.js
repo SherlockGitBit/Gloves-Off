@@ -21,6 +21,7 @@ function drawLightTree(x,y,n,goFlash){
    (approach lane, deke side, deke count, shot side). Try the exact same combo on the same goalie later in the match and any
    goalie with READ 8+ stops it cold. Reset at the start of each match (runMatch). */
 const goalieBook=new Map();
+let lastCpuRoute=null;
 function playRush(att,useEnf,which,tut){
   return new Promise(res=>{
     const youAtt=att==='you';
@@ -49,6 +50,16 @@ function playRush(att,useEnf,which,tut){
       aimLine:0,aimX:RX.cx,cpuAim:null,btnFlashS:0,btnFlashC:0,btnFlashP:0,pokeCD:0,gSmoT:0,aiForceOut:0,aiAnchorT:0,aiAnchorX:0,aiAnchorY:0,
     };
     /* tutorial steps pass tut: {title,text,freezeE,freezeA,slowA,noShootA,check(st)}. No shot clock, short countdown. */
+    // CPU attack routes, depth from the net in px, x offset signed by the side he starts toward. A new one every attempt.
+    if(!youAtt){
+      const R={curl:[[110,250],[95,180],[-35,125]],drive:[[60,215],[40,150]],delay:[[105,275],[15,300],[-90,235],[-40,155]],
+               cut:[[-85,235],[55,160]],direct:[]};
+      let keys=Object.keys(R).filter(k=>k!==lastCpuRoute);
+      if(useEnf)keys=keys.filter(k=>k!=='delay');
+      const k=pick(keys);lastCpuRoute=k;
+      st.aiRoute=R[k].map(w=>[w[0],useEnf?Math.max(w[1],170):w[1]]);st.aiWp=0;st.aiSide=chance(.5)?1:-1;st.aVx=0;st.aVy=0;
+      if(st.aiPlanWrap)st.aiRoute=R.drive;
+    }
     st.halfD=Math.abs(st.ay-netY)*.5;st.gBite=0;st.gloveT=-1e9;st.gloveCD=0;st.btnFlashG=0;st.aiHoldShot=0;
     if(tut){st.clock=1e9;st.cdT=CD_FIRST+CD_STEP*2.6;st.tutDekes=0;st.tutPoke=0;st.tutBurstT=0;st.tutDeep=0;st.tutDrained=false;st.tutMarked=false;
       if(tut.startGoalie&&!youAtt&&!noG)st.controlled='gol';
@@ -260,7 +271,7 @@ function playRush(att,useEnf,which,tut){
       // before v0.11.1 it re-fired by itself every time the tank refilled a third, replaying the whoosh over and over
       if(!want)st.burstNeedRelease=false;
       if(want&&!st.burstLock&&!st.burstNeedRelease&&st.stam>0){
-        if(!st.bursting){st.bursting=true;sfx.whoosh();}
+        if(!st.bursting){st.bursting=true;if(Date.now()-(st.lastPushSfx||0)>900){st.lastPushSfx=Date.now();sfx.skate();}}
         st.stam=Math.max(0,st.stam-dt/STAM_USE);
         if(st.stam<=0){st.burstLock=true;st.bursting=false;st.burstNeedRelease=true;st.tutDrained=true;}
         return padOn?BURST:PHONE_BURST;
@@ -336,51 +347,65 @@ function playRush(att,useEnf,which,tut){
         return;
       }
       const fd=frontDepth();
-      const weaveX=RX.cx+Math.sin(st.clockT*.0022+st.aiWeavePhase)*(40+dek*5)*(st.aiWideBias?2:1);
-      let tx=weaveX, ty=netY-dirY*(st.aiPlanWrap?-26:(useEnf?150:84));
-      let evading=false;
+      const wideNow=Math.abs(st.ax-RX.cx), angRatio=wideNow/Math.max(26,fd);
+      let tx,ty,evading=false;
+      // ROUTE phase (v0.11.3): each attempt runs a real approach (curl, drive, delay loop, cut back) with curved steering
+      if(st.aiRoute&&st.aiWp<st.aiRoute.length){
+        const w=st.aiRoute[st.aiWp];
+        tx=RX.cx+w[0]*st.aiSide;ty=netY-dirY*w[1];
+        if(dist2(st.ax,st.ay,tx,ty)<46)st.aiWp++;
+      }else{
+        const weaveX=RX.cx+Math.sin(st.clockT*.0022+st.aiWeavePhase)*(40+dek*5)*(st.aiWideBias?2:1);
+        tx=weaveX;ty=netY-dirY*(st.aiPlanWrap?-26:(useEnf?150:84));
+      }
       if(enfD<85&&fd>45){
         evading=true;
         tx=st.ax+(st.ax>=st.ex?1:-1)*70;ty=st.ay+dirY*50;
-        if(dirY===1)ty=Math.min(ty,netY-36);else ty=Math.max(ty,netY+36);
+        if(dirY===1)ty=Math.min(ty,netY-48);else ty=Math.max(ty,netY+48);
         if(st.aiDekeT<=0&&chance(st.aiDangle?.8:.4*DF.smart)){st.aiDekeT=1000;st.aiDekes=Math.min(2,st.aiDekes+1);st.aiLastDeke=Date.now();st.puckOx=-st.puckOx;floatAdd(st,st.ax,st.ay-70,'DEKE','#ffd34d');}
       }
-      // beside or below the goal line with no wrap plan: climb back out to the slot
-      if(!st.aiPlanWrap&&fd<28){
-        tx=RX.cx+(st.ax>RX.cx?34:-34);ty=netY-dirY*95;evading=false;
+      if(!st.aiPlanWrap){
+        // never aim into the crease corners: the slot is the destination, not the post
+        const tfd=dirY*(netY-ty);
+        if(tfd<56){ty=netY-dirY*56;}
+        if(Math.abs(tx-RX.cx)>MOUTH_HALF+10&&tfd<130)tx=RX.cx+Math.sign(tx-RX.cx)*(MOUTH_HALF+4);
+        // drifted wide and shallow (bad angle): carve back up into the slot instead of grinding the post
+        if(angRatio>1.05&&fd<150&&!evading){tx=RX.cx+(st.ax>RX.cx?22:-22);ty=netY-dirY*Math.max(100,fd+40);st.aiCarve=true;}
+        else st.aiCarve=false;
+        if(fd<30&&!evading){tx=RX.cx+(st.ax>RX.cx?30:-30);ty=netY-dirY*105;}
       }
-      const wide=Math.abs(st.ax-RX.cx);
-      if(wide>100){tx=RX.cx+(st.ax>RX.cx?50:-50);}
-      if(!evading&&wide>82&&fd>=28&&fd<130&&!st.aiPlanWrap){
-        st.aiCornerT+=dt;
-        tx=RX.cx+(st.ax>RX.cx?20:-20);ty=netY-dirY*80;
-        if(st.aiCornerT>900&&fd>30){cpuShoot(.95);}
-      }else st.aiCornerT=0;
       if(st.aiPlanWrap&&fd<70&&!st.behind){
         const side=st.ax>=RX.cx?1:-1, hw=MOUTH_HALF+16;
-        if(Math.abs(st.ax-RX.cx)<hw+2){tx=RX.cx+side*(hw+12);ty=netY-dirY*12;} // swing wide of the post first
-        else{tx=RX.cx+side*(hw+12);ty=netY+dirY*24;}                            // then dip behind it
+        if(Math.abs(st.ax-RX.cx)<hw+2){tx=RX.cx+side*(hw+12);ty=netY-dirY*12;}
+        else{tx=RX.cx+side*(hw+12);ty=netY+dirY*24;}
         if(fd<-6&&Math.abs(st.ax-RX.cx)>hw){st.behind=true;st.aiWrapSide=-side;st.aiEmerge=false;}
       }
+      // stuck guard: barely moved for a while = skate back out to the high slot and reset the route (no panic shots)
       st.aiAnchorT+=dt;
       if(dist2(st.ax,st.ay,st.aiAnchorX,st.aiAnchorY)>34){st.aiAnchorT=0;st.aiAnchorX=st.ax;st.aiAnchorY=st.ay;}
-      if(st.aiAnchorT>1400){
-        st.aiAnchorT=0;st.aiAnchorX=st.ax;st.aiAnchorY=st.ay;st.aiPlanWrap=false;
-        if(fd>=15)cpuShoot(.9);else st.aiForceOut=900;
+      if(st.aiAnchorT>1100){
+        st.aiAnchorT=0;st.aiAnchorX=st.ax;st.aiAnchorY=st.ay;st.aiPlanWrap=false;st.aiRoute=null;
+        if(angRatio<=.9&&fd>=40&&fd<200)cpuShoot(.95);else st.aiForceOut=800;
       }
-      if(st.aiForceOut>0){st.aiForceOut-=dt;tx=RX.cx;ty=netY-dirY*110;}
+      if(st.aiForceOut>0){st.aiForceOut-=dt;tx=RX.cx+(st.ax>RX.cx?36:-36);ty=netY-dirY*120;}
       tx=clamp(tx,RX.l+40,RX.r-40);ty=clamp(ty,RB.t+18,RB.b-18);
+      // steering: velocity eases toward the target direction, so paths curve instead of snapping in straight lines
       const d=Math.max(1,dist2(st.ax,st.ay,tx,ty));
-      const v=cpuAtkV*(st.weak?.75:1)*(st.pokeSlow>0?.6:1);
-      st.ax+=(tx-st.ax)/d*v*dt/1000;st.ay+=(ty-st.ay)/d*v*dt/1000;
+      const v=cpuAtkV*(st.weak?.75:1)*(st.pokeSlow>0?.6:1)*(d<30?.6+d/75:1);
+      const turn=clamp(dt/(evading?120:230),0,1);
+      st.aVx=lerp(st.aVx||0,(tx-st.ax)/d*v,turn);st.aVy=lerp(st.aVy||0,(ty-st.ay)/d*v,turn);
+      st.ax+=st.aVx*dt/1000;st.ay+=st.aVy*dt/1000;
+      st.ax=clamp(st.ax,RX.l+16,RX.r-16);st.ay=clamp(st.ay,RB.t+16,RB.b-16);
       st.puckOx=lerp(st.puckOx,(st.aiDekeT>350?-12:12),dt/140);st.puckOy=lerp(st.puckOy,dirY*14,dt/200);
       st.aiShootT-=dt;
       if(st.aiHoldShot>0){st.aiHoldShot-=dt;}
       else if(st.aiShootT<=0){
         st.aiShootT=300;
-        const inZone=useEnf?(fd>110&&fd<280):(fd>30&&fd<190);
+        const routeDone=!st.aiRoute||st.aiWp>=st.aiRoute.length;
+        const inZone=useEnf?(fd>110&&fd<280):(fd>40&&fd<190);
+        const goodAngle=angRatio<=(useEnf?1.3:1.0);
         const open=enfD>70;
-        if(inZone&&(st.clock<2200||(open&&chance((.1+sht*.022)*DF.smart))||chance(.02))){cpuShoot(1);}
+        if(inZone&&goodAngle&&(routeDone||st.clock<3500)&&(st.clock<2200||(open&&chance((.1+sht*.022)*DF.smart))||chance(.02))){cpuShoot(1);}
       }
     }
     function cpuShoot(powerMult){
