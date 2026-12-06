@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.12.1 prototype.
+Current build: v0.12.2 prototype.
+
+v0.12.2: title tagline last line now reads "Mix and match playstyles however you want, but someone has to play in net."
 
 v0.12.1: title button BUILD YOUR SQUAD renamed QUICKPLAY.
 
