@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.12.0 prototype.
+Current build: v0.12.1 prototype.
+
+v0.12.1: title button BUILD YOUR SQUAD renamed QUICKPLAY.
 
 v0.12.0: CODE OF THE CUP (title button, gold): pick your 3, then three CPU squads are built from the players you did not pick (one finisher, enforcer and goalie each, named Team + finisher last name). Bracket popup, semifinal vs seed 1, the other semi is simmed by team power (stats plus randomness), then the final. Knocked out, runners up or CUP CHAMPIONS on the result screen; NEW CUP RUN starts another. runMatch(opts) takes {cup,oppName} and returns the result instead of showing the end screen (runCup, cupTeams, simGame, bracketHTML in flow.js). CPU ATTACK AI: every attempt runs a different route (curl, drive, delay loop, cut back, direct; never the same twice in a row), steering eases velocity so paths curve, targets never sit inside the crease corners, a wide and shallow puck carrier carves back up to the slot instead of grinding the post, the stuck guard skates out instead of panic shooting, and the regular shot needs a decent angle (corner shots removed). Burst start now plays a soft low skate swish (sfx.skate, at most every 0.9s) instead of the sharp whoosh that sounded like a hit marker.
 
