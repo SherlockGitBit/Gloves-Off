@@ -27,7 +27,17 @@ button{font-family:inherit;cursor:pointer;border:none}
 #sub{font-family:'Russo One';color:var(--gold);font-size:clamp(13px,3.4vw,19px);letter-spacing:2px}
 #tag{color:#c3d3ee;font-size:14px;line-height:1.5;max-width:620px}
 #tag b{color:#fff}
-#titleBtns{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:4px}
+#titleBtns{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:4px;width:100%;max-width:760px}
+/* game modes: one flat row of three big buttons on a sideways phone or desktop, stacked on a vertical phone */
+.modeRow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}
+.modeRow .btn{width:100%;padding:14px 8px;font-size:17px;white-space:nowrap}
+.subRow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:560px}
+.subRow .btn{width:100%;padding:8px 6px;font-size:13px;white-space:nowrap}
+@media (max-width:560px) and (orientation:portrait){
+  .modeRow{grid-template-columns:1fr;gap:8px;max-width:340px;margin:0 auto}
+  .subRow{max-width:340px;margin:0 auto}
+  .subRow .btn{font-size:11.5px;padding:8px 4px}
+}
 #record{color:var(--dim);font-size:13px}
 #ver{position:fixed;bottom:10px;right:14px;color:#3a4a6e;font-size:11px}
 #diffRow{display:flex;align-items:center;gap:8px}
@@ -160,8 +170,9 @@ button{font-family:inherit;cursor:pointer;border:none}
   #logo{font-size:min(64px,11vw);margin-top:0}
   #sub{font-size:13px}
   #tag{font-size:12px;line-height:1.4;max-width:760px}
-  #titleBtns{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:8px}
-  #titleBtns .btn{font-size:14px;padding:10px 16px}
+  #titleBtns{gap:7px}
+  .modeRow .btn{font-size:15px;padding:11px 8px}
+  .subRow .btn{font-size:12px;padding:7px 6px}
   #screen-roster{padding-top:4px}
   #rosterHead h2{font-size:15px}
   .roleLbl{margin:4px 4px 3px}
@@ -194,12 +205,16 @@ button{font-family:inherit;cursor:pointer;border:none}
   <div id="sub">SUPERSTAR HOCKEY SHOOTOUT GRAND SLAM</div>
   <div id="tag">Choose your 3 Superstars. <b>First to 5, win by 2.</b> A goal is 2 points, a KO is worth 1. Settle scores with the gloves off to get your points back. Mix and match playstyles however you want, but someone has to play in net.</div>
   <div id="titleBtns">
-    <button class="btn" id="playBtn">QUICKPLAY</button>
-    <button class="btn gold" id="cupBtn">CODE OF THE CUP</button>
-    <button class="btn red" id="crewBtn">CREW CLASH</button>
-    <button class="btn ghost" id="tutBtn">TUTORIAL</button>
-    <button class="btn ghost" id="practiceBtn">PRACTICE RINK</button>
-    <button class="btn ghost" id="rulesBtn">RULES</button>
+    <div class="modeRow">
+      <button class="btn" id="playBtn">QUICKPLAY</button>
+      <button class="btn gold" id="cupBtn">CODE OF THE CUP</button>
+      <button class="btn red" id="crewBtn">TURF WAR</button>
+    </div>
+    <div class="subRow">
+      <button class="btn ghost" id="tutBtn">TUTORIAL</button>
+      <button class="btn ghost" id="practiceBtn">PRACTICE RINK</button>
+      <button class="btn ghost" id="rulesBtn">RULES</button>
+    </div>
   </div>
   <div id="diffRow"><span>CPU:</span><button class="segBtn" id="segRookie">ROOKIE</button><button class="segBtn" id="segPro">PRO</button></div>
   <div id="record"></div>
@@ -235,7 +250,7 @@ button{font-family:inherit;cursor:pointer;border:none}
 </div>
 
 <div id="screen-crew" class="screen">
-  <div id="crewHead">CREW CLASH <span>pick your crew, pick theirs</span></div>
+  <div id="crewHead">TURF WAR <span>pick your crew, pick theirs</span></div>
   <div id="crewPanels">
     <div class="crewPanel you" id="crewYou"></div>
     <div id="crewVs">VS</div>
@@ -305,7 +320,7 @@ const FINISHERS=[
  {id:'tommy', name:"Tommy 'Topshelf' Touffknuks", ...ST(8,6,8,8,3,5,5,5,1,2,1,1),   num:21,skin:2,fh:0, club:'Great Lakes Freighters', town:'Thunder Bay, Ontario', bio:'5-Time Arctic Pipeline Champion and a 4-a-game cookie eater.',
    flavor:'Lives where mama hides the cookies.',
    face:{eyes:'wide',brow:'raised',mouth:'gap',hair:'#141010',extra:['freckles']}},
- {id:'paddy', name:"Paddy 'Thrice' Hatricks",     ...ST(6,9,10,5,1,3,2,2,1,1,1,1), num:19,skin:0,fh:0, club:'North Atlantic Gales', town:'Dún Laoghaire, Ireland', bio:'Learned to shoot on a frozen bog. Scored three in a game three games running, so everyone calls him Thrice.',
+ {id:'paddy', name:"Paddy 'Thrice' Hatricks",     ...ST(7,9,10,6,1,3,2,2,1,1,1,1), num:19,skin:0,fh:0, club:'North Atlantic Gales', town:'Dún Laoghaire, Ireland', bio:'Learned to shoot on a frozen bog. Scored three in a game three games running, so everyone calls him Thrice.',
    flavor:'The Puck goeth where Patrick sayeth.',
    face:{eyes:'wink',brow:'one',mouth:'smirk',hair:'#c2602a',extra:['freckles','stubble']}},
 ];
@@ -316,7 +331,7 @@ const ENFORCERS=[
  {id:'reach', name:"Gus 'SchoolBus' Longreach",   ...ST(4,3,7,6,7,10,6,7,2,2,1,3),  num:71,skin:1,fh:0, club:'Plains Drifters', town:'Fargo, North Dakota', bio:'Former school bus driver. Can poke a puck loose from the next stop.',
    flavor:'He reaches, he teaches. The SchoolBus gets its way.',
    face:{eyes:'small',brow:'flat',mouth:'gap',hair:'#202020',extra:['bald']}},
- {id:'rip',   name:"Rip 'n Dip' Callahan",        ...ST(7,4,6,5,8,5,8,8,4,4,3,4),   num:26,skin:0,fh:1, club:'North Atlantic Gales', town:'South Boston, Massachusetts', bio:'Owes three bookies. Pays every one of them in penalty minutes.',
+ {id:'rip',   name:"Rip 'n Dip' Callahan",        ...ST(7,4,6,5,8,5,9,8,4,4,3,4),   num:26,skin:0,fh:1, club:'North Atlantic Gales', town:'South Boston, Massachusetts', bio:'Owes three bookies. Pays every one of them in penalty minutes.',
    flavor:'Furious hands. Skates and checks to settle his debts.',
    face:{eyes:'narrow',brow:'angry',mouth:'snarl',hair:'#5a3b1e',extra:['blackeye']}},
  {id:'deacon',name:'Deacon Boardwalker',          ...ST(5,3,6,7,7,6,10,7,1,2,2,2),  num:8, skin:2,fh:2, club:'Great Lakes Freighters', town:'Ottawa, Ontario', bio:'Ordained minister. Officiates the wedding, then the fight at the reception.',
@@ -339,7 +354,7 @@ const GOALIES=[
  {id:'zero', name:"Johnny 'No Chance' Zero",      ...ST(2,1,1,3,2,4,2,3,8,9,8,5),  ooType:'clutch',num:1, skin:2,fh:0, club:'Plains Drifters', town:'Flagstaff, Arizona', bio:'Resting heart rate of 31. Took number 1 because 0 felt too flashy.',
    flavor:'Heart rate of a cactus. There when you need him the most.',
    face:{eyes:'lidded',brow:'flat',mouth:'flat',hair:'#111',extra:['toothpick']}},
- {id:'flam', name:"Maxi 'The Wing' Flamingeau",   ...ST(3,1,1,2,1,6,1,2,10,6,7,4),  ooType:'far',   num:30,skin:0,fh:0, club:'St. Lawrence Tide', town:'Halifax, Nova Scotia', bio:'Raised on a flamingo sanctuary. Sleeps standing on one leg, saves the same way.',
+ {id:'flam', name:"Maxi 'The Wing' Flamingeau",   ...ST(3,1,1,2,1,6,1,2,10,7,7,6),  ooType:'far',   num:30,skin:0,fh:0, club:'St. Lawrence Tide', town:'Halifax, Nova Scotia', bio:'Raised on a flamingo sanctuary. Sleeps standing on one leg, saves the same way.',
    flavor:'Naturally chicken winged. Strong poultry signal in DNA test.',
    face:{eyes:'wide',brow:'wing',mouth:'grin',hair:'#d9a24e',nose:'beak',extra:[]}},
 ];
@@ -3083,12 +3098,12 @@ $('startBtn').onclick=()=>{
   runMatch().catch(ignoreAbort);
 };
 refreshRoster();
-/* ============ CREW CLASH: the five regional crews as set teams. Cycle through them Madden style for your side and theirs.
-   Ratings (scaled across the five crews so the gaps show, 72 to 95):
+/* ============ TURF WAR: the five regional crews as set teams. Cycle through them Madden style for your side and theirs.
+   Ratings (scaled across the five crews so the gaps show: ICE 84-95, FIGHTS 78-96, GOALIE 84-95, OVR 86-92 from the combined total):
    ICE = finisher's 4 skating/scoring stats (60%) plus the enforcer's CHECK and REACH (40%)
    FIGHTS = enforcer FISTS, CHIN, CHECK plus the finisher's FISTS and CHIN
    GOALIE = the goalie's RFLX, READ, 1ON1, POKE
-   OVR = the average of the three ============ */
+   ============ */
 const CREW_INFO={'Great Lakes Freighters':'THUNDER BAY · OTTAWA · SYRACUSE','Plains Drifters':'WARROAD · FARGO · FLAGSTAFF',
   'St. Lawrence Tide':'MONTRÉAL · RIMOUSKI · HALIFAX','North Atlantic Gales':'DÚN LAOGHAIRE · SOUTH BOSTON · TROMSØ',
   'Eastern Bloc':'KLADNO · TRENČÍN · VLADIVOSTOK'};
@@ -3100,9 +3115,12 @@ const CREWS=(()=>{const m=new Map();[...FINISHERS,...ENFORCERS,...GOALIES].forEa
     fights:(e.fst+e.chn*.8+e.chk*.3+f.fst*.5+f.chn*.4)/3,
     goalie:(g.rfx+g.red+g.oo+g.pok)/4};};
   list.forEach(c=>c.raw=raw(c));
-  ['ice','fights','goalie'].forEach(k=>{const vs=list.map(c=>c.raw[k]),lo=Math.min(...vs),hi=Math.max(...vs);
-    list.forEach(c=>{c[k]=Math.round(hi>lo?72+(c.raw[k]-lo)/(hi-lo)*23:84);});});
-  list.forEach(c=>c.ovr=Math.round((c.ice+c.fights+c.goalie)/3));
+  // each category is scaled across the five crews to its own band; OVR comes from the combined raw total, banded 86 to 92
+  const band={ice:[84,95],fights:[78,96],goalie:[84,95]};
+  ['ice','fights','goalie'].forEach(k=>{const vs=list.map(c=>c.raw[k]),lo=Math.min(...vs),hi=Math.max(...vs),[a,b]=band[k];
+    list.forEach(c=>{c[k]=Math.round(hi>lo?a+(c.raw[k]-lo)/(hi-lo)*(b-a):(a+b)/2);});});
+  const tot=c=>c.raw.ice+c.raw.fights+c.raw.goalie,ts=list.map(tot),tlo=Math.min(...ts),thi=Math.max(...ts);
+  list.forEach(c=>c.ovr=Math.round(thi>tlo?86+(tot(c)-tlo)/(thi-tlo)*6:89));
   return list;})();
 const crewSel={you:0,cpu:1};
 function crewPanelHTML(side){
@@ -3158,6 +3176,7 @@ const RULES_HTML=`<div style="text-align:left">
     <b>Defending:</b> your net is at the bottom. <b>SWITCH</b> swaps goon and goalie. <b>BODY CHECK</b> is a flick at the man: right read lays him out. On a controller, pull the right stick all the way back until it says LOADED, then snap it through at him. <b>POKE</b> is the safe jab up close.<br><br>
     <b>Fighting:</b> left stick moves you. DODGE is safe and sets up a counter. PARRY at the last instant of his windup pulls his jersey over his head. Finishers hit softer but punch faster. Mashing punch on a big man gets shrugged off.<br><br>
     <b>Code of the Cup:</b> pick your 3, and three rival squads are built from everyone left. Win your semifinal, then win the final to lift the Cup. Lose once and you're out.<br><br>
+    <b>Turf War:</b> the five regional crews as set teams. Flip through them for your side and theirs; ICE, FIGHTS and GOALIE ratings show each crew's identity.<br><br>
     <b>Cards:</b> double tap any superstar for all 12 stats. <b>CPU difficulty</b> is on the title screen.</div>`;
 function showRules(){return ask('RULES & CONTROLS',RULES_HTML,[{label:'GOT IT',value:true}]);}
 $('rulesBtn').onclick=()=>{startMusic('menu');showRules();};

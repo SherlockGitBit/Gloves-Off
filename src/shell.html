@@ -27,7 +27,17 @@ button{font-family:inherit;cursor:pointer;border:none}
 #sub{font-family:'Russo One';color:var(--gold);font-size:clamp(13px,3.4vw,19px);letter-spacing:2px}
 #tag{color:#c3d3ee;font-size:14px;line-height:1.5;max-width:620px}
 #tag b{color:#fff}
-#titleBtns{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:4px}
+#titleBtns{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:4px;width:100%;max-width:760px}
+/* game modes: one flat row of three big buttons on a sideways phone or desktop, stacked on a vertical phone */
+.modeRow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}
+.modeRow .btn{width:100%;padding:14px 8px;font-size:17px;white-space:nowrap}
+.subRow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:560px}
+.subRow .btn{width:100%;padding:8px 6px;font-size:13px;white-space:nowrap}
+@media (max-width:560px) and (orientation:portrait){
+  .modeRow{grid-template-columns:1fr;gap:8px;max-width:340px;margin:0 auto}
+  .subRow{max-width:340px;margin:0 auto}
+  .subRow .btn{font-size:11.5px;padding:8px 4px}
+}
 #record{color:var(--dim);font-size:13px}
 #ver{position:fixed;bottom:10px;right:14px;color:#3a4a6e;font-size:11px}
 #diffRow{display:flex;align-items:center;gap:8px}
@@ -160,8 +170,9 @@ button{font-family:inherit;cursor:pointer;border:none}
   #logo{font-size:min(64px,11vw);margin-top:0}
   #sub{font-size:13px}
   #tag{font-size:12px;line-height:1.4;max-width:760px}
-  #titleBtns{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:8px}
-  #titleBtns .btn{font-size:14px;padding:10px 16px}
+  #titleBtns{gap:7px}
+  .modeRow .btn{font-size:15px;padding:11px 8px}
+  .subRow .btn{font-size:12px;padding:7px 6px}
   #screen-roster{padding-top:4px}
   #rosterHead h2{font-size:15px}
   .roleLbl{margin:4px 4px 3px}
@@ -194,12 +205,16 @@ button{font-family:inherit;cursor:pointer;border:none}
   <div id="sub">SUPERSTAR HOCKEY SHOOTOUT GRAND SLAM</div>
   <div id="tag">Choose your 3 Superstars. <b>First to 5, win by 2.</b> A goal is 2 points, a KO is worth 1. Settle scores with the gloves off to get your points back. Mix and match playstyles however you want, but someone has to play in net.</div>
   <div id="titleBtns">
-    <button class="btn" id="playBtn">QUICKPLAY</button>
-    <button class="btn gold" id="cupBtn">CODE OF THE CUP</button>
-    <button class="btn red" id="crewBtn">CREW CLASH</button>
-    <button class="btn ghost" id="tutBtn">TUTORIAL</button>
-    <button class="btn ghost" id="practiceBtn">PRACTICE RINK</button>
-    <button class="btn ghost" id="rulesBtn">RULES</button>
+    <div class="modeRow">
+      <button class="btn" id="playBtn">QUICKPLAY</button>
+      <button class="btn gold" id="cupBtn">CODE OF THE CUP</button>
+      <button class="btn red" id="crewBtn">TURF WAR</button>
+    </div>
+    <div class="subRow">
+      <button class="btn ghost" id="tutBtn">TUTORIAL</button>
+      <button class="btn ghost" id="practiceBtn">PRACTICE RINK</button>
+      <button class="btn ghost" id="rulesBtn">RULES</button>
+    </div>
   </div>
   <div id="diffRow"><span>CPU:</span><button class="segBtn" id="segRookie">ROOKIE</button><button class="segBtn" id="segPro">PRO</button></div>
   <div id="record"></div>
@@ -235,7 +250,7 @@ button{font-family:inherit;cursor:pointer;border:none}
 </div>
 
 <div id="screen-crew" class="screen">
-  <div id="crewHead">CREW CLASH <span>pick your crew, pick theirs</span></div>
+  <div id="crewHead">TURF WAR <span>pick your crew, pick theirs</span></div>
   <div id="crewPanels">
     <div class="crewPanel you" id="crewYou"></div>
     <div id="crewVs">VS</div>

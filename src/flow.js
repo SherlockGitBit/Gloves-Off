@@ -446,12 +446,12 @@ $('startBtn').onclick=()=>{
   runMatch().catch(ignoreAbort);
 };
 refreshRoster();
-/* ============ CREW CLASH: the five regional crews as set teams. Cycle through them Madden style for your side and theirs.
-   Ratings (scaled across the five crews so the gaps show, 72 to 95):
+/* ============ TURF WAR: the five regional crews as set teams. Cycle through them Madden style for your side and theirs.
+   Ratings (scaled across the five crews so the gaps show: ICE 84-95, FIGHTS 78-96, GOALIE 84-95, OVR 86-92 from the combined total):
    ICE = finisher's 4 skating/scoring stats (60%) plus the enforcer's CHECK and REACH (40%)
    FIGHTS = enforcer FISTS, CHIN, CHECK plus the finisher's FISTS and CHIN
    GOALIE = the goalie's RFLX, READ, 1ON1, POKE
-   OVR = the average of the three ============ */
+   ============ */
 const CREW_INFO={'Great Lakes Freighters':'THUNDER BAY · OTTAWA · SYRACUSE','Plains Drifters':'WARROAD · FARGO · FLAGSTAFF',
   'St. Lawrence Tide':'MONTRÉAL · RIMOUSKI · HALIFAX','North Atlantic Gales':'DÚN LAOGHAIRE · SOUTH BOSTON · TROMSØ',
   'Eastern Bloc':'KLADNO · TRENČÍN · VLADIVOSTOK'};
@@ -463,9 +463,12 @@ const CREWS=(()=>{const m=new Map();[...FINISHERS,...ENFORCERS,...GOALIES].forEa
     fights:(e.fst+e.chn*.8+e.chk*.3+f.fst*.5+f.chn*.4)/3,
     goalie:(g.rfx+g.red+g.oo+g.pok)/4};};
   list.forEach(c=>c.raw=raw(c));
-  ['ice','fights','goalie'].forEach(k=>{const vs=list.map(c=>c.raw[k]),lo=Math.min(...vs),hi=Math.max(...vs);
-    list.forEach(c=>{c[k]=Math.round(hi>lo?72+(c.raw[k]-lo)/(hi-lo)*23:84);});});
-  list.forEach(c=>c.ovr=Math.round((c.ice+c.fights+c.goalie)/3));
+  // each category is scaled across the five crews to its own band; OVR comes from the combined raw total, banded 86 to 92
+  const band={ice:[84,95],fights:[78,96],goalie:[84,95]};
+  ['ice','fights','goalie'].forEach(k=>{const vs=list.map(c=>c.raw[k]),lo=Math.min(...vs),hi=Math.max(...vs),[a,b]=band[k];
+    list.forEach(c=>{c[k]=Math.round(hi>lo?a+(c.raw[k]-lo)/(hi-lo)*(b-a):(a+b)/2);});});
+  const tot=c=>c.raw.ice+c.raw.fights+c.raw.goalie,ts=list.map(tot),tlo=Math.min(...ts),thi=Math.max(...ts);
+  list.forEach(c=>c.ovr=Math.round(thi>tlo?86+(tot(c)-tlo)/(thi-tlo)*6:89));
   return list;})();
 const crewSel={you:0,cpu:1};
 function crewPanelHTML(side){
@@ -521,6 +524,7 @@ const RULES_HTML=`<div style="text-align:left">
     <b>Defending:</b> your net is at the bottom. <b>SWITCH</b> swaps goon and goalie. <b>BODY CHECK</b> is a flick at the man: right read lays him out. On a controller, pull the right stick all the way back until it says LOADED, then snap it through at him. <b>POKE</b> is the safe jab up close.<br><br>
     <b>Fighting:</b> left stick moves you. DODGE is safe and sets up a counter. PARRY at the last instant of his windup pulls his jersey over his head. Finishers hit softer but punch faster. Mashing punch on a big man gets shrugged off.<br><br>
     <b>Code of the Cup:</b> pick your 3, and three rival squads are built from everyone left. Win your semifinal, then win the final to lift the Cup. Lose once and you're out.<br><br>
+    <b>Turf War:</b> the five regional crews as set teams. Flip through them for your side and theirs; ICE, FIGHTS and GOALIE ratings show each crew's identity.<br><br>
     <b>Cards:</b> double tap any superstar for all 12 stats. <b>CPU difficulty</b> is on the title screen.</div>`;
 function showRules(){return ask('RULES & CONTROLS',RULES_HTML,[{label:'GOT IT',value:true}]);}
 $('rulesBtn').onclick=()=>{startMusic('menu');showRules();};

@@ -46,7 +46,7 @@ const FINISHERS=[
  {id:'tommy', name:"Tommy 'Topshelf' Touffknuks", ...ST(8,6,8,8,3,5,5,5,1,2,1,1),   num:21,skin:2,fh:0, club:'Great Lakes Freighters', town:'Thunder Bay, Ontario', bio:'5-Time Arctic Pipeline Champion and a 4-a-game cookie eater.',
    flavor:'Lives where mama hides the cookies.',
    face:{eyes:'wide',brow:'raised',mouth:'gap',hair:'#141010',extra:['freckles']}},
- {id:'paddy', name:"Paddy 'Thrice' Hatricks",     ...ST(6,9,10,5,1,3,2,2,1,1,1,1), num:19,skin:0,fh:0, club:'North Atlantic Gales', town:'Dún Laoghaire, Ireland', bio:'Learned to shoot on a frozen bog. Scored three in a game three games running, so everyone calls him Thrice.',
+ {id:'paddy', name:"Paddy 'Thrice' Hatricks",     ...ST(7,9,10,6,1,3,2,2,1,1,1,1), num:19,skin:0,fh:0, club:'North Atlantic Gales', town:'Dún Laoghaire, Ireland', bio:'Learned to shoot on a frozen bog. Scored three in a game three games running, so everyone calls him Thrice.',
    flavor:'The Puck goeth where Patrick sayeth.',
    face:{eyes:'wink',brow:'one',mouth:'smirk',hair:'#c2602a',extra:['freckles','stubble']}},
 ];
@@ -57,7 +57,7 @@ const ENFORCERS=[
  {id:'reach', name:"Gus 'SchoolBus' Longreach",   ...ST(4,3,7,6,7,10,6,7,2,2,1,3),  num:71,skin:1,fh:0, club:'Plains Drifters', town:'Fargo, North Dakota', bio:'Former school bus driver. Can poke a puck loose from the next stop.',
    flavor:'He reaches, he teaches. The SchoolBus gets its way.',
    face:{eyes:'small',brow:'flat',mouth:'gap',hair:'#202020',extra:['bald']}},
- {id:'rip',   name:"Rip 'n Dip' Callahan",        ...ST(7,4,6,5,8,5,8,8,4,4,3,4),   num:26,skin:0,fh:1, club:'North Atlantic Gales', town:'South Boston, Massachusetts', bio:'Owes three bookies. Pays every one of them in penalty minutes.',
+ {id:'rip',   name:"Rip 'n Dip' Callahan",        ...ST(7,4,6,5,8,5,9,8,4,4,3,4),   num:26,skin:0,fh:1, club:'North Atlantic Gales', town:'South Boston, Massachusetts', bio:'Owes three bookies. Pays every one of them in penalty minutes.',
    flavor:'Furious hands. Skates and checks to settle his debts.',
    face:{eyes:'narrow',brow:'angry',mouth:'snarl',hair:'#5a3b1e',extra:['blackeye']}},
  {id:'deacon',name:'Deacon Boardwalker',          ...ST(5,3,6,7,7,6,10,7,1,2,2,2),  num:8, skin:2,fh:2, club:'Great Lakes Freighters', town:'Ottawa, Ontario', bio:'Ordained minister. Officiates the wedding, then the fight at the reception.',
@@ -80,7 +80,7 @@ const GOALIES=[
  {id:'zero', name:"Johnny 'No Chance' Zero",      ...ST(2,1,1,3,2,4,2,3,8,9,8,5),  ooType:'clutch',num:1, skin:2,fh:0, club:'Plains Drifters', town:'Flagstaff, Arizona', bio:'Resting heart rate of 31. Took number 1 because 0 felt too flashy.',
    flavor:'Heart rate of a cactus. There when you need him the most.',
    face:{eyes:'lidded',brow:'flat',mouth:'flat',hair:'#111',extra:['toothpick']}},
- {id:'flam', name:"Maxi 'The Wing' Flamingeau",   ...ST(3,1,1,2,1,6,1,2,10,6,7,4),  ooType:'far',   num:30,skin:0,fh:0, club:'St. Lawrence Tide', town:'Halifax, Nova Scotia', bio:'Raised on a flamingo sanctuary. Sleeps standing on one leg, saves the same way.',
+ {id:'flam', name:"Maxi 'The Wing' Flamingeau",   ...ST(3,1,1,2,1,6,1,2,10,7,7,6),  ooType:'far',   num:30,skin:0,fh:0, club:'St. Lawrence Tide', town:'Halifax, Nova Scotia', bio:'Raised on a flamingo sanctuary. Sleeps standing on one leg, saves the same way.',
    flavor:'Naturally chicken winged. Strong poultry signal in DNA test.',
    face:{eyes:'wide',brow:'wing',mouth:'grin',hair:'#d9a24e',nose:'beak',extra:[]}},
 ];
