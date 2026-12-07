@@ -317,7 +317,7 @@ function statGrid(p){
 }
 function openCard(p){
   const body=`<div class="bigCard"><div class="cTop r-${p.role}" id="bigTop">${cardTopHTML(p)}</div>
-    <div class="cname">${p.name}</div><div class="ctown">📍 ${p.town||''}</div><div class="cbio">${p.bio||''}</div>
+    <div class="cname">${p.name}</div><div class="ctown">📍 ${p.town||''}${p.club?` · <span style="color:#9fe3ff">${p.club}</span>`:''}</div><div class="cbio">${p.bio||''}</div>
     <div class="cflav">“${p.flavor}”</div>${statGrid(p)}<div class="tapClose">TAP ANYWHERE TO CLOSE</div></div>`;
   const pr=ask(ROLE_NAME[p.role]+' CARD',body,
     [{label:isSel(p)?'ON YOUR SQUAD':'ADD TO SQUAD',value:'add'}],{dismiss:true});

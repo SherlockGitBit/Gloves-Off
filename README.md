@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.12.2 prototype.
+Current build: v0.12.3 prototype.
+
+v0.12.3: hometowns regrouped into five regional crews (club field in core.js, shown on the full card next to the hometown). Great Lakes Freighters: Tommy (Thunder Bay), Sal (Syracuse, NY), Deacon (Ottawa). Plains Drifters: Bucky (Warroad, MN), Gus (Fargo), Johnny (Flagstaff, AZ). St. Lawrence Tide: Felix (Montréal), Wall (Rimouski), Maxi (Halifax). North Atlantic Gales: Paddy (Dún Laoghaire), Rip (South Boston), Frida (Tromsø). Eastern Bloc: Dash (Kladno), Morty (Trenčín), Octavio (Vladivostok).
 
 v0.12.2: title tagline last line now reads "Mix and match playstyles however you want, but someone has to play in net."
 
