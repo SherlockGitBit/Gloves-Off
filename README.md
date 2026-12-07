@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.13.0 prototype.
+Current build: v0.13.1 prototype.
+
+v0.13.1: MENU button on the squad pick screen (back to the title without starting a match). Goalie ratings spread out: GOALIE now weights READ x1.5 and 1ON1 x1.25 (RFLX and POKE x1), banded 87-94: Ivanov 94, Frostlund 93, Brickhouse 91, Zero 88, Flamingeau 87. Stat changes: Sal REACH 6, FISTS 5, CHIN 4, POKE 4, RFLX 7, 1ON1 8 (10 READ + 8 1ON1 exception); Johnny POKE 4. ICE band now 81-95 (Freighters 81). Crews: Great Lakes 81/96/91/92, Eastern Bloc 83/88/94/90, Plains 90/85/88/89, North Atlantic 95/83/93/89, St. Lawrence 88/78/87/86.
 
 v0.13.0: TURF WAR (red title button): the five regional crews as set teams. Madden style select, your crew on the left, theirs on the right, big arrows cycle each side (a crew can't play itself), headshots open full cards. Ratings: ICE (finisher SPD DEKE SHOT GRIT 60%, enforcer CHECK REACH 40%) banded 84-95, FIGHTS (enforcer FISTS CHIN CHECK plus finisher FISTS CHIN) banded 78-96, GOALIE (RFLX READ 1ON1 POKE) banded 84-95, OVR from the combined raw total banded 86-92. Current: Great Lakes 84/96/84/92, Eastern Bloc 86/88/95/91, North Atlantic 95/83/95/90, Plains 91/85/84/89, St. Lawrence 90/78/84/86. Stat changes: Maxi READ 7 POKE 6, Rip FISTS 9 (now 9-8-8), Paddy SPD 7 GRIT 6. Title screen: the three game modes sit in one flat row of big buttons (stacked on a vertical phone), Tutorial, Practice and Rules in a smaller row under them.
 

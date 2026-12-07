@@ -372,6 +372,7 @@ buildRow($('rowGol'),GOALIES);
 ['rowFin','rowEnf','rowGol'].forEach(id=>addRowArrow($(id)));
 function randomSquad(){sel.picks=[pick(FINISHERS),pick(ENFORCERS),pick(GOALIES)];}
 $('randBtn').onclick=()=>{randomSquad();refreshRoster();};
+$('rosterMenu').onclick=()=>{cupMode=false;show('screen-title');$('record').textContent=recordLine();checkRotate();};
 function cpuSquad(you){
   const avoid=p=>chance(.8)?p:null;
   const f=pick(FINISHERS.filter(p=>p!==avoid(you.fin)));
@@ -447,10 +448,10 @@ $('startBtn').onclick=()=>{
 };
 refreshRoster();
 /* ============ TURF WAR: the five regional crews as set teams. Cycle through them Madden style for your side and theirs.
-   Ratings (scaled across the five crews so the gaps show: ICE 84-95, FIGHTS 78-96, GOALIE 84-95, OVR 86-92 from the combined total):
+   Ratings (scaled across the five crews so the gaps show: ICE 81-95, FIGHTS 78-96, GOALIE 87-94, OVR 86-92 from the combined total):
    ICE = finisher's 4 skating/scoring stats (60%) plus the enforcer's CHECK and REACH (40%)
    FIGHTS = enforcer FISTS, CHIN, CHECK plus the finisher's FISTS and CHIN
-   GOALIE = the goalie's RFLX, READ, 1ON1, POKE
+   GOALIE = the goalie's RFLX, READ (x1.5), 1ON1 (x1.25), POKE
    ============ */
 const CREW_INFO={'Great Lakes Freighters':'THUNDER BAY · OTTAWA · SYRACUSE','Plains Drifters':'WARROAD · FARGO · FLAGSTAFF',
   'St. Lawrence Tide':'MONTRÉAL · RIMOUSKI · HALIFAX','North Atlantic Gales':'DÚN LAOGHAIRE · SOUTH BOSTON · TROMSØ',
@@ -461,10 +462,10 @@ const CREWS=(()=>{const m=new Map();[...FINISHERS,...ENFORCERS,...GOALIES].forEa
   const raw=c=>{const f=c.fin,e=c.enf,g=c.gol;return{
     ice:(f.spd+f.dek+f.sht+f.grt)/4*.6+(e.chk+e.rch)/2*.4,
     fights:(e.fst+e.chn*.8+e.chk*.3+f.fst*.5+f.chn*.4)/3,
-    goalie:(g.rfx+g.red+g.oo+g.pok)/4};};
+    goalie:(g.rfx+g.red*1.5+g.oo*1.25+g.pok)/4.75};}; // READ counts most, then 1ON1
   list.forEach(c=>c.raw=raw(c));
   // each category is scaled across the five crews to its own band; OVR comes from the combined raw total, banded 86 to 92
-  const band={ice:[84,95],fights:[78,96],goalie:[84,95]};
+  const band={ice:[81,95],fights:[78,96],goalie:[87,94]};
   ['ice','fights','goalie'].forEach(k=>{const vs=list.map(c=>c.raw[k]),lo=Math.min(...vs),hi=Math.max(...vs),[a,b]=band[k];
     list.forEach(c=>{c[k]=Math.round(hi>lo?a+(c.raw[k]-lo)/(hi-lo)*(b-a):(a+b)/2);});});
   const tot=c=>c.raw.ice+c.raw.fights+c.raw.goalie,ts=list.map(tot),tlo=Math.min(...ts),thi=Math.max(...ts);
