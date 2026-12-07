@@ -469,7 +469,7 @@ const CREW_SCOUT={
    beat:'Zero barely poke checks. Get in tight on him and he has to make the save the hard way.'},
  'North Atlantic Gales':{style:'Fastest crew on the ice. Hatricks buries anything from the slot and Callahan makes sure nobody touches him.',
    best:'95 ICE and Frostlund in net. Her 10 POKE strips you before you ever get a shot off.',
-   beat:'Hatricks cannot fight. Score on them, send the goon, and take your point back.'},
+   beat:'Hatricks cannot fight, so the challenge looks free. Knock him out, though, and Callahan comes in to answer for him.'},
  'St. Lawrence Tide':{style:'Silk and steel. Silkmitts dangles defenders out of their skates, Vachon hits like a building.',
    best:'The best one on one move in the league with a 10 DEKE, backed by a 10 CHECK on defense.',
    beat:'Flamingeau is all reflexes. Make him guess with a deke and the angle opens up.'},

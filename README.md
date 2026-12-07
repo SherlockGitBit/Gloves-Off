@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.13.4 prototype.
+Current build: v0.13.5 prototype.
+
+v0.13.5: North Atlantic scouting tip now hints at the trap: Hatricks (FISTS 2) looks like a free challenge, but KO him and Callahan (FISTS 9) can come in as the third man.
 
 v0.13.4: on sideways phones the Turf War scouting report moves behind an i button next to each crew name (opens a popup, tap anywhere to close) and the faces and ratings get the space back. Big screens keep the report inline.
 
