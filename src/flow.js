@@ -295,13 +295,13 @@ function signature(p){
   if(nines.length)return{txt:[...nines.map(k=>'9 '+statLbl(k)),...eights.map(k=>'8 '+statLbl(k))].join(' · '),bal:true,top:[...nines,...eights]};
   return{txt:'BALANCED 8 · 8 · 8',bal:true,top:eights};
 }
-function headCanvas(p,w,h){
+function headCanvas(p,w,h,padB){
   const c=document.createElement('canvas');c.className='cHead';
   const dpr=Math.min(2,window.devicePixelRatio||1),Wc=w||208,Hc=h||118;
   c.width=Wc*dpr;c.height=Hc*dpr;
   const x=c.getContext('2d');x.scale(dpr,dpr);
   const k=Hc/74; // chin sits just above the signature banner
-  try{drawPortrait(Wc/2,Hc-22-22*k,p,C.you,C.youDark,k,x);}catch(e){}
+  try{drawPortrait(Wc/2,Hc-(padB==null?22:padB)-22*k,p,C.you,C.youDark,k,x);}catch(e){}
   return c;
 }
 function statRows(p,keys,top){
@@ -446,8 +446,68 @@ $('startBtn').onclick=()=>{
   runMatch().catch(ignoreAbort);
 };
 refreshRoster();
-$('cupBtn').onclick=()=>{ensureAC();cupMode=true;$('rematchBtn').textContent='NEW CUP RUN';$('startBtn').textContent='START THE CUP';startMusic('menu');show('screen-roster');checkRotate();requestAnimationFrame(()=>['rowFin','rowEnf','rowGol'].forEach(id=>$(id)._arrowUpd&&$(id)._arrowUpd()));};
-$('playBtn').onclick=()=>{ensureAC();cupMode=false;$('rematchBtn').textContent='REMATCH';$('startBtn').textContent=startLabel;startMusic('menu');show('screen-roster');checkRotate();requestAnimationFrame(()=>['rowFin','rowEnf','rowGol'].forEach(id=>$(id)._arrowUpd&&$(id)._arrowUpd()));};
+/* ============ CREW CLASH: the five regional crews as set teams. Cycle through them Madden style for your side and theirs.
+   Ratings (scaled across the five crews so the gaps show, 72 to 95):
+   ICE = finisher's 4 skating/scoring stats (60%) plus the enforcer's CHECK and REACH (40%)
+   FIGHTS = enforcer FISTS, CHIN, CHECK plus the finisher's FISTS and CHIN
+   GOALIE = the goalie's RFLX, READ, 1ON1, POKE
+   OVR = the average of the three ============ */
+const CREW_INFO={'Great Lakes Freighters':'THUNDER BAY · OTTAWA · SYRACUSE','Plains Drifters':'WARROAD · FARGO · FLAGSTAFF',
+  'St. Lawrence Tide':'MONTRÉAL · RIMOUSKI · HALIFAX','North Atlantic Gales':'DÚN LAOGHAIRE · SOUTH BOSTON · TROMSØ',
+  'Eastern Bloc':'KLADNO · TRENČÍN · VLADIVOSTOK'};
+const CREWS=(()=>{const m=new Map();[...FINISHERS,...ENFORCERS,...GOALIES].forEach(p=>{if(!p.club)return;
+  if(!m.has(p.club))m.set(p.club,{name:p.club});m.get(p.club)[p.role]=p;});
+  const list=[...m.values()].filter(c=>c.fin&&c.enf&&c.gol);
+  const raw=c=>{const f=c.fin,e=c.enf,g=c.gol;return{
+    ice:(f.spd+f.dek+f.sht+f.grt)/4*.6+(e.chk+e.rch)/2*.4,
+    fights:(e.fst+e.chn*.8+e.chk*.3+f.fst*.5+f.chn*.4)/3,
+    goalie:(g.rfx+g.red+g.oo+g.pok)/4};};
+  list.forEach(c=>c.raw=raw(c));
+  ['ice','fights','goalie'].forEach(k=>{const vs=list.map(c=>c.raw[k]),lo=Math.min(...vs),hi=Math.max(...vs);
+    list.forEach(c=>{c[k]=Math.round(hi>lo?72+(c.raw[k]-lo)/(hi-lo)*23:84);});});
+  list.forEach(c=>c.ovr=Math.round((c.ice+c.fights+c.goalie)/3));
+  return list;})();
+const crewSel={you:0,cpu:1};
+function crewPanelHTML(side){
+  const c=CREWS[crewSel[side]];
+  return `<div class="crewSide">${side==='you'?'YOUR CREW':'THEIR CREW'}</div>
+   <div class="crewTop"><button class="crewArrow" data-s="${side}" data-d="-1">‹</button>
+     <div class="crewName"><b>${c.name}</b><i>${CREW_INFO[c.name]||''}</i></div>
+     <button class="crewArrow" data-s="${side}" data-d="1">›</button></div>
+   <div class="crewMen">${['fin','enf','gol'].map(r=>`<div class="crewMan" data-r="${r}"><em>${ROLE_NAME[r]}</em><div>#${c[r].num} ${lastName(c[r])}</div></div>`).join('')}</div>
+   <div class="crewRates">${[['ICE',c.ice],['FIGHTS',c.fights],['GOALIE',c.goalie],['OVR',c.ovr]].map(([l,v])=>`<div class="crewRate${l==='OVR'?' ovr':''}"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+}
+function renderCrew(side){
+  const el=$(side==='you'?'crewYou':'crewCpu');el.innerHTML=crewPanelHTML(side);
+  const c=CREWS[crewSel[side]];
+  el.querySelectorAll('.crewMan').forEach(m=>{const p=c[m.dataset.r];m.prepend(headCanvas(p,112,64,10));m.onclick=()=>openCrewCard(p);});
+  el.querySelectorAll('.crewArrow').forEach(b=>b.onclick=e=>{e.stopPropagation();ensureAC();sfx.ding();
+    const s=b.dataset.s,n=CREWS.length;let i=(crewSel[s]+(+b.dataset.d)+n)%n;
+    if(i===crewSel[other(s)])i=(i+(+b.dataset.d)+n)%n; // crews can't play themselves
+    crewSel[s]=i;renderCrew(s);});
+}
+function openCrewCard(p){
+  const body=`<div class="bigCard"><div class="cTop r-${p.role}" id="bigTop">${cardTopHTML(p)}</div>
+    <div class="cname">${p.name}</div><div class="ctown">📍 ${p.town||''}${p.club?` · <span style="color:#9fe3ff">${p.club}</span>`:''}</div><div class="cbio">${p.bio||''}</div>
+    <div class="cflav">“${p.flavor}”</div>${statGrid(p)}<div class="tapClose">TAP ANYWHERE TO CLOSE</div></div>`;
+  ask(ROLE_NAME[p.role]+' CARD',body,[],{dismiss:true});
+  const top=$('bigTop');if(top)top.prepend(headCanvas(p,top.clientWidth,top.clientHeight));
+}
+let crewMode=false;
+$('crewBtn').onclick=()=>{ensureAC();startMusic('menu');crewMode=true;
+  if(crewSel.you===crewSel.cpu)crewSel.cpu=(crewSel.you+1)%CREWS.length;
+  show('screen-crew');renderCrew('you');renderCrew('cpu');checkRotate();};
+$('crewBack').onclick=()=>{crewMode=false;show('screen-title');checkRotate();};
+$('crewGo').onclick=()=>{
+  ensureAC();
+  const a=CREWS[crewSel.you],b=CREWS[crewSel.cpu];
+  teams.you={fin:a.fin,enf:a.enf,enf2:null,gol:a.gol,name:a.name};
+  teams.cpu={fin:b.fin,enf:b.enf,enf2:null,gol:b.gol,name:b.name};
+  $('rematchBtn').textContent='REMATCH';
+  runMatch().catch(ignoreAbort);
+};
+$('cupBtn').onclick=()=>{ensureAC();cupMode=true;crewMode=false;$('rematchBtn').textContent='NEW CUP RUN';$('startBtn').textContent='START THE CUP';startMusic('menu');show('screen-roster');checkRotate();requestAnimationFrame(()=>['rowFin','rowEnf','rowGol'].forEach(id=>$(id)._arrowUpd&&$(id)._arrowUpd()));};
+$('playBtn').onclick=()=>{ensureAC();cupMode=false;crewMode=false;$('rematchBtn').textContent='REMATCH';$('startBtn').textContent=startLabel;startMusic('menu');show('screen-roster');checkRotate();requestAnimationFrame(()=>['rowFin','rowEnf','rowGol'].forEach(id=>$(id)._arrowUpd&&$(id)._arrowUpd()));};
 $('practiceBtn').onclick=async()=>{
   ensureAC();startMusic('menu');
   const kind=await ask('PRACTICE RINK','Learn the sticks with no score on the board.',
@@ -466,9 +526,10 @@ function showRules(){return ask('RULES & CONTROLS',RULES_HTML,[{label:'GOT IT',v
 $('rulesBtn').onclick=()=>{startMusic('menu');showRules();};
 $('rematchBtn').onclick=()=>{
   if(cupMode){runCup().catch(ignoreAbort);return;}
+  if(crewMode){runMatch().catch(ignoreAbort);return;}
   teams.cpu=cpuSquad(teams.you);
   runMatch().catch(ignoreAbort);
 };
-$('newBtn').onclick=()=>{show('screen-roster');checkRotate();};
+$('newBtn').onclick=()=>{if(crewMode){show('screen-crew');renderCrew('you');renderCrew('cpu');checkRotate();return;}show('screen-roster');checkRotate();};
 setDiff(diff);
 resize();

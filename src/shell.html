@@ -122,6 +122,33 @@ button{font-family:inherit;cursor:pointer;border:none}
 #rotOv.show{display:flex}
 #rotOv .big{font-size:46px}
 #rotOv .t{font-family:'Russo One';font-size:20px}
+#screen-crew{padding:10px 14px;gap:8px}
+#crewHead{font-family:'Russo One';font-size:22px;color:var(--gold);text-align:center;letter-spacing:1px}
+#crewHead span{display:block;font-family:inherit;font-size:11px;color:var(--dim);letter-spacing:1px;margin-top:2px}
+#crewPanels{display:flex;align-items:stretch;justify-content:center;gap:10px;flex:1;min-height:0}
+#crewVs{align-self:center;font-family:'Russo One';font-size:28px;color:var(--dim)}
+.crewPanel{flex:1;max-width:400px;background:linear-gradient(180deg,#17223b,var(--panel));border:2px solid var(--line);border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;min-height:0}
+.crewPanel.you{border-color:var(--you)}.crewPanel.cpu{border-color:var(--riv)}
+.crewTop{display:flex;align-items:center;gap:6px}
+.crewArrow{width:46px;height:46px;flex:0 0 46px;border-radius:50%;font-family:'Russo One';font-size:30px;line-height:40px;padding:0;color:#04121f;background:var(--you);border:2px solid #fff}
+.cpu .crewArrow{background:var(--riv);color:#fff}
+.crewName{flex:1;text-align:center}
+.crewName b{display:block;font-family:'Russo One';font-size:19px;line-height:1.1}
+.crewName i{font-style:normal;font-size:10.5px;color:var(--dim);letter-spacing:.8px}
+.crewSide{font-family:'Russo One';font-size:10px;letter-spacing:1.4px;text-align:center}
+.you .crewSide{color:var(--you)}.cpu .crewSide{color:var(--riv)}
+.crewMen{display:flex;gap:6px;justify-content:center}
+.crewMan{flex:1;text-align:center;background:#0b1424;border-radius:10px;overflow:hidden;max-width:112px}
+.crewMan canvas{display:block;width:100%;height:64px}
+.crewMan div{font-size:10.5px;padding:2px 2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crewMan em{display:block;font-style:normal;font-size:8.5px;color:var(--gold);letter-spacing:1px}
+.crewRates{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.crewRate{background:#0b1424;border-radius:9px;text-align:center;padding:4px 2px}
+.crewRate b{display:block;font-family:'Russo One';font-size:22px;line-height:1}
+.crewRate span{font-size:9.5px;color:var(--dim);letter-spacing:1px}
+.crewRate.ovr b{color:var(--gold)}
+#crewFoot{display:flex;gap:10px;justify-content:center}
+#crewFoot .btn{min-width:180px}
 #screen-result{align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;max-width:520px}
 #resHead{font-family:'Russo One';font-size:38px}
 #resScore{font-family:'Russo One';font-size:28px;color:var(--gold)}
@@ -169,13 +196,14 @@ button{font-family:inherit;cursor:pointer;border:none}
   <div id="titleBtns">
     <button class="btn" id="playBtn">QUICKPLAY</button>
     <button class="btn gold" id="cupBtn">CODE OF THE CUP</button>
+    <button class="btn red" id="crewBtn">CREW CLASH</button>
     <button class="btn ghost" id="tutBtn">TUTORIAL</button>
     <button class="btn ghost" id="practiceBtn">PRACTICE RINK</button>
     <button class="btn ghost" id="rulesBtn">RULES</button>
   </div>
   <div id="diffRow"><span>CPU:</span><button class="segBtn" id="segRookie">ROOKIE</button><button class="segBtn" id="segPro">PRO</button></div>
   <div id="record"></div>
-  <div id="ver">v0.12.3 prototype</div>
+  <div id="ver">v0.13.0 prototype</div>
 </div>
 
 <div id="screen-roster" class="screen">
@@ -204,6 +232,16 @@ button{font-family:inherit;cursor:pointer;border:none}
     <div id="practicePick"></div>
     <div id="bannerEl"><div id="bMain"></div><div id="bSub"></div></div>
   </div>
+</div>
+
+<div id="screen-crew" class="screen">
+  <div id="crewHead">CREW CLASH <span>pick your crew, pick theirs</span></div>
+  <div id="crewPanels">
+    <div class="crewPanel you" id="crewYou"></div>
+    <div id="crewVs">VS</div>
+    <div class="crewPanel cpu" id="crewCpu"></div>
+  </div>
+  <div id="crewFoot"><button class="btn ghost" id="crewBack">BACK</button><button class="btn" id="crewGo">DROP THE PUCK</button></div>
 </div>
 
 <div id="screen-result" class="screen">
