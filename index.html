@@ -218,7 +218,7 @@ button{font-family:inherit;cursor:pointer;border:none}
   </div>
   <div id="diffRow"><span>CPU:</span><button class="segBtn" id="segRookie">ROOKIE</button><button class="segBtn" id="segPro">PRO</button></div>
   <div id="record"></div>
-  <div id="ver">v0.13.1 prototype</div>
+  <div id="ver">v0.13.2 prototype</div>
 </div>
 
 <div id="screen-roster" class="screen">
@@ -315,7 +315,7 @@ const FINISHERS=[
  {id:'buck',  name:"Bucky 'Buckin' Clapperton",   ...ST(5,4,7,10,6,6,7,7,1,2,1,1),  num:44,skin:1,fh:2, club:'Plains Drifters', town:'Warroad, Minnesota', bio:'Broke 14 panes of glass in one junior season. Was billed for none of them.',
    flavor:"The 'Clapshot' heard round the world.",
    face:{eyes:'narrow',brow:'angry',mouth:'flat',hair:'#3d2a16',extra:['bandage']}},
- {id:'silk',  name:"Felix 'Feline' Silkmitts",    ...ST(6,10,6,5,2,4,3,4,2,3,2,3),   num:13,skin:0,fh:1, club:'St. Lawrence Tide', town:'Montréal, Québec', bio:'Sells signed ankle braces to every goon he has ever dangled. Business is good.',
+ {id:'silk',  name:"Felix 'Feline' Silkmitts",    ...ST(6,10,6,5,2,4,5,5,2,3,2,3),   num:13,skin:0,fh:1, club:'St. Lawrence Tide', town:'Montréal, Québec', bio:'Sells signed ankle braces to every goon he has ever dangled. Business is good.',
    flavor:'Ankles for sale. Inquire within. No refunds.',
    face:{eyes:'lidded',brow:'one',mouth:'smirk',hair:'#1c1612',extra:[]}},
  {id:'tommy', name:"Tommy 'Topshelf' Touffknuks", ...ST(8,6,8,8,3,5,5,5,1,2,1,1),   num:21,skin:2,fh:0, club:'Great Lakes Freighters', town:'Thunder Bay, Ontario', bio:'5-Time Arctic Pipeline Champion and a 4-a-game cookie eater.',
@@ -3117,12 +3117,12 @@ const CREWS=(()=>{const m=new Map();[...FINISHERS,...ENFORCERS,...GOALIES].forEa
     fights:(e.fst+e.chn*.8+e.chk*.3+f.fst*.5+f.chn*.4)/3,
     goalie:(g.rfx+g.red*1.5+g.oo*1.25+g.pok)/4.75};}; // READ counts most, then 1ON1
   list.forEach(c=>c.raw=raw(c));
-  // each category is scaled across the five crews to its own band; OVR comes from the combined raw total, banded 86 to 92
-  const band={ice:[81,95],fights:[78,96],goalie:[87,94]};
-  ['ice','fights','goalie'].forEach(k=>{const vs=list.map(c=>c.raw[k]),lo=Math.min(...vs),hi=Math.max(...vs),[a,b]=band[k];
-    list.forEach(c=>{c[k]=Math.round(hi>lo?a+(c.raw[k]-lo)/(hi-lo)*(b-a):(a+b)/2);});});
-  const tot=c=>c.raw.ice+c.raw.fights+c.raw.goalie,ts=list.map(tot),tlo=Math.min(...ts),thi=Math.max(...ts);
-  list.forEach(c=>c.ovr=Math.round(thi>tlo?86+(tot(c)-tlo)/(thi-tlo)*6:89));
+  // fixed scales (v0.13.2), anchored so the v0.13.1 crews kept their numbers: a stat change now moves only that crew.
+  // rating = lo + (raw - rawLo) / (rawHi - rawLo) * (hi - lo), clamped 60 to 99
+  const SC={ice:[7.10,7.40,81,95],fights:[6.233333,7.40,78,96],goalie:[7.421053,7.684211,87,94],ovr:[20.904386,22.078947,86,92]};
+  const sc=(k,v)=>{const[r0,r1,a,b]=SC[k];return Math.round(clamp(a+(v-r0)/(r1-r0)*(b-a),60,99));};
+  list.forEach(c=>{c.ice=sc('ice',c.raw.ice);c.fights=sc('fights',c.raw.fights);c.goalie=sc('goalie',c.raw.goalie);
+    c.ovr=sc('ovr',c.raw.ice+c.raw.fights+c.raw.goalie);});
   return list;})();
 const crewSel={you:0,cpu:1};
 function crewPanelHTML(side){

@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.13.1 prototype.
+Current build: v0.13.2 prototype.
+
+v0.13.2: Felix FISTS 5 CHIN 5 (were 3 and 4), St. Lawrence FIGHTS 78 -> 85, OVR 86 -> 88. Crew ratings now use fixed scales anchored on the v0.13.1 numbers (SC in flow.js) instead of rescaling across the five every time, so a stat change moves only that crew. Crews: Great Lakes 81/96/91/92, Eastern Bloc 83/88/94/90, Plains 90/85/88/89, North Atlantic 95/83/93/89, St. Lawrence 88/85/87/88.
 
 v0.13.1: MENU button on the squad pick screen (back to the title without starting a match). Goalie ratings spread out: GOALIE now weights READ x1.5 and 1ON1 x1.25 (RFLX and POKE x1), banded 87-94: Ivanov 94, Frostlund 93, Brickhouse 91, Zero 88, Flamingeau 87. Stat changes: Sal REACH 6, FISTS 5, CHIN 4, POKE 4, RFLX 7, 1ON1 8 (10 READ + 8 1ON1 exception); Johnny POKE 4. ICE band now 81-95 (Freighters 81). Crews: Great Lakes 81/96/91/92, Eastern Bloc 83/88/94/90, Plains 90/85/88/89, North Atlantic 95/83/93/89, St. Lawrence 88/78/87/86.
 

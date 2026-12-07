@@ -40,7 +40,7 @@ const FINISHERS=[
  {id:'buck',  name:"Bucky 'Buckin' Clapperton",   ...ST(5,4,7,10,6,6,7,7,1,2,1,1),  num:44,skin:1,fh:2, club:'Plains Drifters', town:'Warroad, Minnesota', bio:'Broke 14 panes of glass in one junior season. Was billed for none of them.',
    flavor:"The 'Clapshot' heard round the world.",
    face:{eyes:'narrow',brow:'angry',mouth:'flat',hair:'#3d2a16',extra:['bandage']}},
- {id:'silk',  name:"Felix 'Feline' Silkmitts",    ...ST(6,10,6,5,2,4,3,4,2,3,2,3),   num:13,skin:0,fh:1, club:'St. Lawrence Tide', town:'Montréal, Québec', bio:'Sells signed ankle braces to every goon he has ever dangled. Business is good.',
+ {id:'silk',  name:"Felix 'Feline' Silkmitts",    ...ST(6,10,6,5,2,4,5,5,2,3,2,3),   num:13,skin:0,fh:1, club:'St. Lawrence Tide', town:'Montréal, Québec', bio:'Sells signed ankle braces to every goon he has ever dangled. Business is good.',
    flavor:'Ankles for sale. Inquire within. No refunds.',
    face:{eyes:'lidded',brow:'one',mouth:'smirk',hair:'#1c1612',extra:[]}},
  {id:'tommy', name:"Tommy 'Topshelf' Touffknuks", ...ST(8,6,8,8,3,5,5,5,1,2,1,1),   num:21,skin:2,fh:0, club:'Great Lakes Freighters', town:'Thunder Bay, Ontario', bio:'5-Time Arctic Pipeline Champion and a 4-a-game cookie eater.',

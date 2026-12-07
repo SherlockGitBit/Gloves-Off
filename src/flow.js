@@ -464,12 +464,12 @@ const CREWS=(()=>{const m=new Map();[...FINISHERS,...ENFORCERS,...GOALIES].forEa
     fights:(e.fst+e.chn*.8+e.chk*.3+f.fst*.5+f.chn*.4)/3,
     goalie:(g.rfx+g.red*1.5+g.oo*1.25+g.pok)/4.75};}; // READ counts most, then 1ON1
   list.forEach(c=>c.raw=raw(c));
-  // each category is scaled across the five crews to its own band; OVR comes from the combined raw total, banded 86 to 92
-  const band={ice:[81,95],fights:[78,96],goalie:[87,94]};
-  ['ice','fights','goalie'].forEach(k=>{const vs=list.map(c=>c.raw[k]),lo=Math.min(...vs),hi=Math.max(...vs),[a,b]=band[k];
-    list.forEach(c=>{c[k]=Math.round(hi>lo?a+(c.raw[k]-lo)/(hi-lo)*(b-a):(a+b)/2);});});
-  const tot=c=>c.raw.ice+c.raw.fights+c.raw.goalie,ts=list.map(tot),tlo=Math.min(...ts),thi=Math.max(...ts);
-  list.forEach(c=>c.ovr=Math.round(thi>tlo?86+(tot(c)-tlo)/(thi-tlo)*6:89));
+  // fixed scales (v0.13.2), anchored so the v0.13.1 crews kept their numbers: a stat change now moves only that crew.
+  // rating = lo + (raw - rawLo) / (rawHi - rawLo) * (hi - lo), clamped 60 to 99
+  const SC={ice:[7.10,7.40,81,95],fights:[6.233333,7.40,78,96],goalie:[7.421053,7.684211,87,94],ovr:[20.904386,22.078947,86,92]};
+  const sc=(k,v)=>{const[r0,r1,a,b]=SC[k];return Math.round(clamp(a+(v-r0)/(r1-r0)*(b-a),60,99));};
+  list.forEach(c=>{c.ice=sc('ice',c.raw.ice);c.fights=sc('fights',c.raw.fights);c.goalie=sc('goalie',c.raw.goalie);
+    c.ovr=sc('ovr',c.raw.ice+c.raw.fights+c.raw.goalie);});
   return list;})();
 const crewSel={you:0,cpu:1};
 function crewPanelHTML(side){
