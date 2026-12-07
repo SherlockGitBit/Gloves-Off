@@ -494,7 +494,7 @@ function crewPanelHTML(side){
   const c=CREWS[crewSel[side]];
   return `<div class="crewSide">${side==='you'?'YOUR CREW':'THEIR CREW'}</div>
    <div class="crewTop"><button class="crewArrow" data-s="${side}" data-d="-1">‹</button>
-     <div class="crewName"><b>${c.name}</b><i>${CREW_INFO[c.name]||''}</i></div>
+     <div class="crewName"><b>${c.name}<button class="crewInfo" data-s="${side}" aria-label="scouting report">i</button></b><i>${CREW_INFO[c.name]||''}</i></div>
      <button class="crewArrow" data-s="${side}" data-d="1">›</button></div>
    <div class="crewMen">${['fin','enf','gol'].map(r=>`<div class="crewMan" data-r="${r}"><em>${ROLE_NAME[r]}</em><div>#${c[r].num} ${lastName(c[r])}</div></div>`).join('')}</div>
    <div class="crewRates">${[['ICE',c.ice],['FIGHTS',c.fights],['GOALIE',c.goalie],['OVR',c.ovr]].map(([l,v])=>`<div class="crewRate${l==='OVR'?' ovr':''}"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
@@ -504,7 +504,10 @@ function crewPanelHTML(side){
 function renderCrew(side){
   const el=$(side==='you'?'crewYou':'crewCpu');el.innerHTML=crewPanelHTML(side);
   const c=CREWS[crewSel[side]];
-  el.querySelectorAll('.crewMan').forEach(m=>{const p=c[m.dataset.r];m.prepend(headCanvas(p,112,64,10));m.onclick=()=>openCrewCard(p);});
+  el.querySelectorAll('.crewMan').forEach(m=>{const p=c[m.dataset.r];m.prepend(headCanvas(p,112,96,12));m.onclick=()=>openCrewCard(p);});
+  const ib=el.querySelector('.crewInfo');
+  if(ib)ib.onclick=e=>{e.stopPropagation();ensureAC();const sc=CREW_SCOUT[c.name];if(!sc)return;
+    ask(c.name.toUpperCase(),`<div class="crewScout pop"><div class="csHead">SCOUTING REPORT · ${c.ice} ICE · ${c.fights} FIGHTS · ${c.goalie} GOALIE</div><p>${sc.style}</p><p><b>BEST AT</b> ${sc.best}</p><p><b>HOW TO BEAT THEM</b> ${sc.beat}</p><div class="tapClose">TAP ANYWHERE TO CLOSE</div></div>`,[],{dismiss:true});};
   el.querySelectorAll('.crewArrow').forEach(b=>b.onclick=e=>{e.stopPropagation();ensureAC();sfx.ding();
     const s=b.dataset.s,n=CREWS.length;let i=(crewSel[s]+(+b.dataset.d)+n)%n;
     if(i===crewSel[other(s)])i=(i+(+b.dataset.d)+n)%n; // crews can't play themselves

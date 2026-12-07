@@ -149,7 +149,7 @@ button{font-family:inherit;cursor:pointer;border:none}
 .you .crewSide{color:var(--you)}.cpu .crewSide{color:var(--riv)}
 .crewMen{display:flex;gap:6px;justify-content:center}
 .crewMan{flex:1;text-align:center;background:#0b1424;border-radius:10px;overflow:hidden;max-width:112px}
-.crewMan canvas{display:block;width:100%;height:64px}
+.crewMan canvas{display:block;width:100%;height:64px;object-fit:contain}
 .crewMan div{font-size:10.5px;padding:2px 2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .crewMan em{display:block;font-style:normal;font-size:8.5px;color:var(--gold);letter-spacing:1px}
 .crewRates{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
@@ -157,6 +157,10 @@ button{font-family:inherit;cursor:pointer;border:none}
 .crewRate b{display:block;font-family:'Russo One';font-size:22px;line-height:1}
 .crewRate span{font-size:9.5px;color:var(--dim);letter-spacing:1px}
 .crewRate.ovr b{color:var(--gold)}
+.crewInfo{display:none;vertical-align:middle;margin-left:7px;width:22px;height:22px;border-radius:50%;padding:0;border:2px solid currentColor;background:transparent;color:#9fe3ff;font-family:Georgia,serif;font-style:italic;font-weight:bold;font-size:13px;line-height:17px}
+.cpu .crewInfo{color:#ff9aa3}
+.crewScout.pop{overflow:visible;background:none;padding:0}
+.crewScout.pop p{font-size:13px}
 .crewScout{flex:1;min-height:0;overflow-y:auto;background:#0b1424;border-radius:10px;padding:7px 10px;text-align:left}
 .crewScout .csHead{font-family:'Russo One';font-size:10px;letter-spacing:1.4px;color:var(--gold);margin-bottom:3px}
 .crewScout p{font-size:11.5px;line-height:1.35;color:#c3d3ee;margin:0 0 5px}
@@ -179,10 +183,12 @@ button{font-family:inherit;cursor:pointer;border:none}
   .crewSide{display:none}
   .crewArrow{width:34px;height:34px;flex:0 0 34px;font-size:22px;line-height:28px}
   .crewName b{font-size:15px}.crewName i{font-size:9px}
-  .crewMan canvas{height:40px}.crewMan div{font-size:9.5px;padding:1px 2px 2px}.crewMan em{font-size:7.5px}
-  .crewRate{padding:2px}.crewRate b{font-size:15px}.crewRate span{font-size:8px}
-  .crewScout{padding:4px 8px}.crewScout p{font-size:10px;line-height:1.3;margin-bottom:3px}.crewScout .csHead{font-size:8.5px;margin-bottom:1px}
-  .crewScout b{font-size:8px}
+  /* phone: the scouting report lives behind the i button so the faces and numbers get the room */
+  .crewScout:not(.pop){display:none}
+  .crewInfo{display:inline-block}
+  .crewPanel{justify-content:space-evenly}
+  .crewMan canvas{height:96px}.crewMan div{font-size:12px;padding:2px 2px 5px}.crewMan em{font-size:9px}
+  .crewRate{padding:5px 2px}.crewRate b{font-size:21px}.crewRate span{font-size:9px}
   #crewFoot .btn{min-width:150px;padding:7px 10px;font-size:13px}
   #crewVs{font-size:18px}
   #screen-title{padding:10px 16px;gap:6px;justify-content:center}
@@ -237,7 +243,7 @@ button{font-family:inherit;cursor:pointer;border:none}
   </div>
   <div id="diffRow"><span>CPU:</span><button class="segBtn" id="segRookie">ROOKIE</button><button class="segBtn" id="segPro">PRO</button></div>
   <div id="record"></div>
-  <div id="ver">v0.13.3 prototype</div>
+  <div id="ver">v0.13.4 prototype</div>
 </div>
 
 <div id="screen-roster" class="screen">
@@ -3166,7 +3172,7 @@ function crewPanelHTML(side){
   const c=CREWS[crewSel[side]];
   return `<div class="crewSide">${side==='you'?'YOUR CREW':'THEIR CREW'}</div>
    <div class="crewTop"><button class="crewArrow" data-s="${side}" data-d="-1">‹</button>
-     <div class="crewName"><b>${c.name}</b><i>${CREW_INFO[c.name]||''}</i></div>
+     <div class="crewName"><b>${c.name}<button class="crewInfo" data-s="${side}" aria-label="scouting report">i</button></b><i>${CREW_INFO[c.name]||''}</i></div>
      <button class="crewArrow" data-s="${side}" data-d="1">›</button></div>
    <div class="crewMen">${['fin','enf','gol'].map(r=>`<div class="crewMan" data-r="${r}"><em>${ROLE_NAME[r]}</em><div>#${c[r].num} ${lastName(c[r])}</div></div>`).join('')}</div>
    <div class="crewRates">${[['ICE',c.ice],['FIGHTS',c.fights],['GOALIE',c.goalie],['OVR',c.ovr]].map(([l,v])=>`<div class="crewRate${l==='OVR'?' ovr':''}"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
@@ -3176,7 +3182,10 @@ function crewPanelHTML(side){
 function renderCrew(side){
   const el=$(side==='you'?'crewYou':'crewCpu');el.innerHTML=crewPanelHTML(side);
   const c=CREWS[crewSel[side]];
-  el.querySelectorAll('.crewMan').forEach(m=>{const p=c[m.dataset.r];m.prepend(headCanvas(p,112,64,10));m.onclick=()=>openCrewCard(p);});
+  el.querySelectorAll('.crewMan').forEach(m=>{const p=c[m.dataset.r];m.prepend(headCanvas(p,112,96,12));m.onclick=()=>openCrewCard(p);});
+  const ib=el.querySelector('.crewInfo');
+  if(ib)ib.onclick=e=>{e.stopPropagation();ensureAC();const sc=CREW_SCOUT[c.name];if(!sc)return;
+    ask(c.name.toUpperCase(),`<div class="crewScout pop"><div class="csHead">SCOUTING REPORT · ${c.ice} ICE · ${c.fights} FIGHTS · ${c.goalie} GOALIE</div><p>${sc.style}</p><p><b>BEST AT</b> ${sc.best}</p><p><b>HOW TO BEAT THEM</b> ${sc.beat}</p><div class="tapClose">TAP ANYWHERE TO CLOSE</div></div>`,[],{dismiss:true});};
   el.querySelectorAll('.crewArrow').forEach(b=>b.onclick=e=>{e.stopPropagation();ensureAC();sfx.ding();
     const s=b.dataset.s,n=CREWS.length;let i=(crewSel[s]+(+b.dataset.d)+n)%n;
     if(i===crewSel[other(s)])i=(i+(+b.dataset.d)+n)%n; // crews can't play themselves

@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.13.3 prototype.
+Current build: v0.13.4 prototype.
+
+v0.13.4: on sideways phones the Turf War scouting report moves behind an i button next to each crew name (opens a popup, tap anywhere to close) and the faces and ratings get the space back. Big screens keep the report inline.
 
 v0.13.3: Turf War panels show a SCOUTING REPORT under the ratings for each crew: how they play, BEST AT, HOW TO BEAT THEM (CREW_SCOUT in flow.js). Compact Turf War layout on sideways phones so the report fits.
 
