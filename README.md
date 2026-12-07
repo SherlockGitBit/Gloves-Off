@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.13.2 prototype.
+Current build: v0.13.3 prototype.
+
+v0.13.3: Turf War panels show a SCOUTING REPORT under the ratings for each crew: how they play, BEST AT, HOW TO BEAT THEM (CREW_SCOUT in flow.js). Compact Turf War layout on sideways phones so the report fits.
 
 v0.13.2: Felix FISTS 5 CHIN 5 (were 3 and 4), St. Lawrence FIGHTS 78 -> 85, OVR 86 -> 88. Crew ratings now use fixed scales anchored on the v0.13.1 numbers (SC in flow.js) instead of rescaling across the five every time, so a stat change moves only that crew. Crews: Great Lakes 81/96/91/92, Eastern Bloc 83/88/94/90, Plains 90/85/88/89, North Atlantic 95/83/93/89, St. Lawrence 88/85/87/88.
 

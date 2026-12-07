@@ -456,6 +456,24 @@ refreshRoster();
 const CREW_INFO={'Great Lakes Freighters':'THUNDER BAY · OTTAWA · SYRACUSE','Plains Drifters':'WARROAD · FARGO · FLAGSTAFF',
   'St. Lawrence Tide':'MONTRÉAL · RIMOUSKI · HALIFAX','North Atlantic Gales':'DÚN LAOGHAIRE · SOUTH BOSTON · TROMSØ',
   'Eastern Bloc':'KLADNO · TRENČÍN · VLADIVOSTOK'};
+/* scouting report shown under each crew's ratings: how they play, what they're best at, where to attack them */
+const CREW_SCOUT={
+ 'Great Lakes Freighters':{style:'Lunch pail crew. Boardwalker drops the gloves with anybody and Brickhouse reads every shooter before he shoots.',
+   best:'Best fighters in the league. Lose a goal to them and you are probably losing the fight too.',
+   beat:'Slowest crew on the ice. Get a step on Touffknuks and the Freighters never catch up.'},
+ 'Eastern Bloc':{style:'Old school and stubborn. Novak opens the ice with pure speed, Crozcek finishes every play twice.',
+   best:'Ivanov in net. Best goalie rating in the league and a 10 in 1ON1, so walking in alone rarely works.',
+   beat:'Scoring is mostly Novak. Take away his lane and they run out of ideas.'},
+ 'Plains Drifters':{style:'Long strides and long sticks. Clapperton grinds through traffic, Longreach pokes pucks loose from the next stop.',
+   best:'Solid everywhere. Good on the ice, hold their own in a fight, and Zero rarely bites on a fake.',
+   beat:'Zero barely poke checks. Get in tight on him and he has to make the save the hard way.'},
+ 'North Atlantic Gales':{style:'Fastest crew on the ice. Hatricks buries anything from the slot and Callahan makes sure nobody touches him.',
+   best:'95 ICE and Frostlund in net. Her 10 POKE strips you before you ever get a shot off.',
+   beat:'Hatricks cannot fight. Score on them, send the goon, and take your point back.'},
+ 'St. Lawrence Tide':{style:'Silk and steel. Silkmitts dangles defenders out of their skates, Vachon hits like a building.',
+   best:'The best one on one move in the league with a 10 DEKE, backed by a 10 CHECK on defense.',
+   beat:'Flamingeau is all reflexes. Make him guess with a deke and the angle opens up.'},
+};
 const CREWS=(()=>{const m=new Map();[...FINISHERS,...ENFORCERS,...GOALIES].forEach(p=>{if(!p.club)return;
   if(!m.has(p.club))m.set(p.club,{name:p.club});m.get(p.club)[p.role]=p;});
   const list=[...m.values()].filter(c=>c.fin&&c.enf&&c.gol);
@@ -479,7 +497,9 @@ function crewPanelHTML(side){
      <div class="crewName"><b>${c.name}</b><i>${CREW_INFO[c.name]||''}</i></div>
      <button class="crewArrow" data-s="${side}" data-d="1">›</button></div>
    <div class="crewMen">${['fin','enf','gol'].map(r=>`<div class="crewMan" data-r="${r}"><em>${ROLE_NAME[r]}</em><div>#${c[r].num} ${lastName(c[r])}</div></div>`).join('')}</div>
-   <div class="crewRates">${[['ICE',c.ice],['FIGHTS',c.fights],['GOALIE',c.goalie],['OVR',c.ovr]].map(([l,v])=>`<div class="crewRate${l==='OVR'?' ovr':''}"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+   <div class="crewRates">${[['ICE',c.ice],['FIGHTS',c.fights],['GOALIE',c.goalie],['OVR',c.ovr]].map(([l,v])=>`<div class="crewRate${l==='OVR'?' ovr':''}"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+   ${CREW_SCOUT[c.name]?`<div class="crewScout"><div class="csHead">SCOUTING REPORT</div><p>${CREW_SCOUT[c.name].style}</p>
+     <p><b>BEST AT</b> ${CREW_SCOUT[c.name].best}</p><p><b>HOW TO BEAT THEM</b> ${CREW_SCOUT[c.name].beat}</p></div>`:''}`;
 }
 function renderCrew(side){
   const el=$(side==='you'?'crewYou':'crewCpu');el.innerHTML=crewPanelHTML(side);
