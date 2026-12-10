@@ -243,7 +243,7 @@ button{font-family:inherit;cursor:pointer;border:none}
   </div>
   <div id="diffRow"><span>CPU:</span><button class="segBtn" id="segRookie">ROOKIE</button><button class="segBtn" id="segPro">PRO</button></div>
   <div id="record"></div>
-  <div id="ver">v0.15.1 prototype</div>
+  <div id="ver">v0.15.2 prototype</div>
 </div>
 
 <div id="screen-roster" class="screen">
@@ -3231,7 +3231,7 @@ $('startBtn').onclick=()=>{
 };
 refreshRoster();
 /* ============ TURF WAR: the eight regional crews as set teams. Cycle through them Madden style for your side and theirs.
-   Ratings (scaled across the five crews so the gaps show: ICE 81-95, FIGHTS 78-96, GOALIE 87-94, OVR 86-92 from the combined total):
+   Ratings (scaled across the five crews so the gaps show: ICE 81-95, FIGHTS 78-96, GOALIE 87-94, OVR 86-92 from the average of the three):
    ICE = finisher's 4 skating/scoring stats (60%) plus the enforcer's CHECK and REACH (40%)
    FIGHTS = enforcer FISTS, CHIN, CHECK plus the finisher's FISTS and CHIN
    GOALIE = the goalie's RFLX, READ (x1.5), 1ON1 (x1.25), POKE
@@ -3279,8 +3279,9 @@ const CREWS=(()=>{const m=new Map();[...FINISHERS,...ENFORCERS,...GOALIES].forEa
   // rating = lo + (raw - rawLo) / (rawHi - rawLo) * (hi - lo), clamped 60 to 99
   const SC={ice:[7.10,7.40,81,95],fights:[6.233333,7.40,78,96],goalie:[7.421053,7.684211,87,94],ovr:[20.904386,22.078947,86,92]};
   const sc=(k,v)=>{const[r0,r1,a,b]=SC[k];return Math.round(clamp(a+(v-r0)/(r1-r0)*(b-a),60,99));};
+  // OVR (v0.15.2) = the average of the three ratings you see, on a fixed 86-92 band, so it always matches the numbers shown
   list.forEach(c=>{c.ice=sc('ice',c.raw.ice);c.fights=sc('fights',c.raw.fights);c.goalie=sc('goalie',c.raw.goalie);
-    c.ovr=sc('ovr',c.raw.ice+c.raw.fights+c.raw.goalie);});
+    const avg=(c.ice+c.fights+c.goalie)/3;c.ovr=Math.round(clamp(86+(avg-84.667)/(90.333-84.667)*6,60,99));});
   return list;})();
 const crewSel={you:0,cpu:1};
 function crewPanelHTML(side){

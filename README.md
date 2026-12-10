@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.15.1 prototype.
+Current build: v0.15.2 prototype.
+
+v0.15.2: crew OVR is now the average of ICE, FIGHTS and GOALIE on a fixed 86-92 band (it used to come from raw stat totals, which overweighted the wide FIGHTS spread). Gales 92, Freighters 91, Via Ferrata 91, Eastern Bloc 90, Plains 89, St. Lawrence 88, Lackeys 87, Swamprats 86.
 
 v0.15.1: CODE OF THE CUP IS A GAUNTLET. The 7 random squads built from your leftovers get color names (Team Crimson, Cobalt, Emerald, Gold, Violet, Orange, Silver) and are power ranked (PWR from teamPower). You start at #7 and climb to #1. Every game saves progress (localStorage go_gauntlet: your picks, the squads, rung, losses); SAVE & QUIT on each rung card, and the Code of the Cup button offers CONTINUE or NEW RUN when a run is saved. A loss means you run that rung back. Clearing #1 ends with CUP CHAMPIONS and clears the save. Turf War Playoffs keeps the 8-crew bracket.
 
