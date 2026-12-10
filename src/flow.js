@@ -647,6 +647,42 @@ const CREW_SCOUT={
    best:'Vogt is elite on reflexes and in tight, and nobody hits harder than Braznuccio.',
    beat:'Braznuccio has an ordinary chin. Drag him into a long fight.'},
 };
+/* crew badges (v0.17.1): ring color, inner color, a simple emblem drawn in a 100x100 box, and a short tag on the ring */
+const CREW_LOGO={
+ 'Great Lakes Freighters':{ring:'#1d3c78',fill:'#0d1a33',ink:'#ff8a3d',tag:'GLF',
+   art:'<circle cx="50" cy="28" r="7" fill="none" stroke="INK" stroke-width="5"/><line x1="50" y1="35" x2="50" y2="74" stroke="INK" stroke-width="6" stroke-linecap="round"/><line x1="36" y1="44" x2="64" y2="44" stroke="INK" stroke-width="5" stroke-linecap="round"/><path d="M28 60 Q32 78 50 78 Q68 78 72 60" fill="none" stroke="INK" stroke-width="6" stroke-linecap="round"/><path d="M24 62 l6 -8 l4 9z M76 62 l-6 -8 l-4 9z" fill="INK"/>'},
+ 'Eastern Bloc':{ring:'#8e1f2c',fill:'#2a0d12',ink:'#f2c03a',tag:'EBL',
+   art:'<path d="M32 76 h36 v-6 h-4 v-24 h4 v-14 h-7 v6 h-5 v-6 h-8 v6 h-5 v-6 h-7 v14 h4 v24 h-4z" fill="INK"/><rect x="45" y="58" width="10" height="12" rx="5" fill="FILL"/>'},
+ 'Plains Drifters':{ring:'#b5872f',fill:'#2b2012',ink:'#f6deaa',tag:'PLD',
+   art:'<line x1="50" y1="80" x2="50" y2="30" stroke="INK" stroke-width="4" stroke-linecap="round"/><g fill="INK"><ellipse cx="44" cy="40" rx="5" ry="9" transform="rotate(-25 44 40)"/><ellipse cx="56" cy="40" rx="5" ry="9" transform="rotate(25 56 40)"/><ellipse cx="44" cy="54" rx="5" ry="9" transform="rotate(-25 44 54)"/><ellipse cx="56" cy="54" rx="5" ry="9" transform="rotate(25 56 54)"/><ellipse cx="50" cy="27" rx="4" ry="8"/></g>'},
+ 'North Atlantic Gales':{ring:'#0f7d86',fill:'#08262b',ink:'#e8fbff',tag:'NAG',
+   art:'<path d="M20 66 Q32 54 44 62 Q54 70 64 58 Q72 48 66 38 Q60 30 50 34 Q58 38 56 46 Q52 56 42 50 Q30 42 20 56z" fill="INK"/><path d="M22 76 Q36 68 50 76 Q64 84 78 74" fill="none" stroke="INK" stroke-width="4" stroke-linecap="round"/>'},
+ 'St. Lawrence Tide':{ring:'#2a5fd0',fill:'#0b1838',ink:'#ffffff',tag:'SLT',
+   art:'<path d="M48 22 L48 66 L24 66z" fill="INK"/><path d="M53 30 L53 66 L72 66z" fill="INK" opacity=".8"/><path d="M22 70 h56 l-8 9 h-40z" fill="INK"/>'},
+ 'Left Coast Lackeys':{ring:'#2e7d4f',fill:'#0b2416',ink:'#d7e6dd',tag:'LCL',
+   art:'<path d="M58 22 v36 a12 12 0 1 1 -24 0 v-6" fill="none" stroke="INK" stroke-width="6" stroke-linecap="round"/><path d="M34 46 l-6 10 h12z" fill="INK"/><circle cx="58" cy="22" r="5" fill="none" stroke="INK" stroke-width="4"/>'},
+ 'Low Country Swamprats':{ring:'#5f6b2a',fill:'#1c200c',ink:'#d9e08a',tag:'LCS',
+   art:'<path d="M18 46 Q50 30 82 46 L82 52 Q50 44 18 52z" fill="INK"/><path d="M18 56 Q50 70 82 56 L82 62 Q50 78 18 62z" fill="INK"/><path d="M24 50 l4 6 l4 -6 l4 6 l4 -6 l4 6 l4 -6 l4 6 l4 -6 l4 6 l4 -6 l4 6 l4 -6" fill="none" stroke="INK" stroke-width="2.5"/><circle cx="68" cy="40" r="3" fill="FILL"/>'},
+ 'Via Ferrata':{ring:'#6b7280',fill:'#1a1d23',ink:'#ff9a3c',tag:'VFR',
+   art:'<path d="M14 74 L38 34 L50 52 L62 30 L86 74z" fill="INK"/><path d="M33 42 L38 34 L43 42z M57 38 L62 30 L67 38z" fill="#ffffff"/>'},
+};
+function crewLogoSVG(name){
+  const L=CREW_LOGO[name];if(!L)return '';
+  const art=L.art.replace(/INK/g,L.ink).replace(/FILL/g,L.fill);
+  const id='cl'+L.tag;
+  return `<svg viewBox="0 0 100 100" aria-label="${name}"><defs><path id="${id}" d="M16 50 A34 34 0 0 0 84 50"/></defs>
+    <circle cx="50" cy="50" r="48" fill="${L.ring}"/><circle cx="50" cy="50" r="48" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="2.5"/>
+    <circle cx="50" cy="50" r="37" fill="${L.fill}"/><g transform="translate(50 46) scale(.8) translate(-50 -50)">${art}</g>
+    <text font-family="'Russo One',Impact,sans-serif" font-size="10" letter-spacing="2" fill="#fff" text-anchor="middle"><textPath href="#${id}" startOffset="50%">${L.tag}</textPath></text></svg>`;
+}
+function renderCrewLogos(){
+  const el=$('crewLogos');if(!el)return;
+  const names=Object.keys(CREW_LOGO);
+  el.innerHTML=names.slice(0,4).map(n=>`<button data-n="${n}">${crewLogoSVG(n)}</button>`).join('')+'<span class="mid"></span>'+
+               names.slice(4).map(n=>`<button data-n="${n}">${crewLogoSVG(n)}</button>`).join('');
+  el.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();ensureAC();const n=b.dataset.n,sc=CREW_SCOUT[n],c=CREWS.find(x=>x.name===n);if(!sc||!c)return;
+    ask(n.toUpperCase(),`<div style="width:84px;height:84px;margin:0 auto 6px">${crewLogoSVG(n)}</div><div class="crewScout pop"><div class="csHead">${CREW_INFO[n]||''} · ${c.ice} ICE · ${c.fights} FIGHTS · ${c.goalie} GOALIE · ${c.ovr} OVR</div><p>${sc.style}</p><p><b>BEST AT</b> ${sc.best}</p><p><b>HOW TO BEAT THEM</b> ${sc.beat}</p><div class="tapClose">TAP ANYWHERE TO CLOSE</div></div>`,[],{dismiss:true});});
+}
 const CREWS=(()=>{const m=new Map();[...FINISHERS,...ENFORCERS,...GOALIES].forEach(p=>{if(!p.club)return;
   if(!m.has(p.club))m.set(p.club,{name:p.club});m.get(p.club)[p.role]=p;});
   const list=[...m.values()].filter(c=>c.fin&&c.enf&&c.gol);
@@ -761,4 +797,5 @@ $('rematchBtn').onclick=()=>{
 };
 $('newBtn').onclick=()=>{if(crewMode){show('screen-crew');renderCrew('you');renderCrew('cpu');checkRotate();return;}show('screen-roster');checkRotate();};
 setDiff(diff);
+renderCrewLogos();
 resize();
