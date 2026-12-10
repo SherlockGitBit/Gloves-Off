@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.18.0 prototype.
+Current build: v0.18.1 prototype.
+
+v0.18.1: Turf War playoffs drawn as a real bracket (quarterfinals, semis, final, champion box) with crew badges, scores and connector lines, in a wider modal. Every team row now has the name on top and the roster on the line below as G- F- E- (goalie first), each player kept whole so names and numbers never split across lines. Code of the Cup ladder shows your three players' faceshots down the side (in their Cup kit) against the list of squads.
 
 v0.18.0: jerseys, helmets and visors. Every crew has a kit (CREW_KIT in players.js: main, trim, number color), drawn home (main color) or away (white with the main color as trim). Every player always wears his crew helmet, so in Quickplay, practice and the tutorial (still blue v red jerseys) the helmet and number tell you who is who. Turf War: you in home, the CPU crew in away. Code of the Cup: your guys in their own crews' away whites, ladder teams in black, the #1 team in gold. Clear the Cup and the Golds unlock: a KIT row on the title screen (TEAM / GOLD HOME / GOLD AWAY) puts your side in gold in any mode (go_golds, go_gold). Visors: Paddy dark, Dash clear, Rocco dark, Frida clear, Johnny dark (goalies with a visor wear a helmet, visor and half cage). Roster cards show each player in his crew's home sweater. Crew logos unchanged. sideKit(p,side) is the one place that decides what anyone wears.
 

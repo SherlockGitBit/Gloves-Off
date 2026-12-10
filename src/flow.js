@@ -464,14 +464,25 @@ function simGame(a,b){
   const lo=pick([1,2,3]);const hi=Math.max(5,lo+2);
   return {a,b,winner:aw?a:b,loser:aw?b:a,score:aw?[hi,lo]:[lo,hi]};
 }
-function teamLine(t){return `${t.color?`<i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${t.color};margin-right:5px"></i>`:''}${t.name} <span style="color:var(--dim);font-size:11px">#${t.fin.num} ${lastName(t.fin)} · #${t.enf.num} ${lastName(t.enf)} · #${t.gol.num} ${lastName(t.gol)}</span>`;}
-/* bracket: rounds = [[{a,b,res}x4],[{a,b,res}x2],[{a,b,res}]] */
+/* team rows (v0.18.1): name on top, then G- F- E- on the line below, each player kept whole on one line */
+function rosterLine(t){const c=(k,p)=>`<span style="white-space:nowrap">${k}-#${p.num} ${lastName(p)}</span>`;
+  return `<div class="rLine">${c('G',t.gol)}${c('F',t.fin)}${c('E',t.enf)}</div>`;}
+function teamLine(t){return `<div class="tName">${t.color?`<i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${t.color};margin-right:5px"></i>`:''}${t.name}</div>${rosterLine(t)}`;}
+/* bracket: rounds = [[{a,b,res}x4],[{a,b,res}x2],[{a,b,res}]]. Drawn as a real bracket: QF -> SF -> FINAL -> champion */
 function bracketHTML(you,rounds){
-  const row=(t,res)=>{const mark=res?(res.winner===t?'w':'l'):'';
-    return `<div style="padding:3px 8px;margin:2px 0;border-radius:8px;background:${t===you?'rgba(45,212,255,.15)':'rgba(255,255,255,.04)'};border:1px solid ${mark==='w'?'var(--gold)':'var(--line)'};${mark==='l'?'opacity:.45;':''}font-size:12px">${t===you?`<b>${t.name==='Your Squad'?'YOUR SQUAD':'YOU · '+t.name}</b>`:teamLine(t)}</div>`;};
-  const game=g=>`<div style="margin-bottom:7px">${row(g.a,g.res)}${row(g.b,g.res)}${g.res&&g.res.score?`<div style="font-size:10.5px;color:var(--dim)">${g.res.score[0]} : ${g.res.score[1]}</div>`:''}</div>`;
-  const names=['QUARTERFINALS','SEMIFINALS','THE FINAL'];
-  return `<div style="text-align:left">${rounds.map((r,i)=>r.length?`<div style="font-family:'Russo One';font-size:11px;color:var(--gold);letter-spacing:1px;margin:6px 0 3px">${names[i]}</div>${r.map(game).join('')}`:'').join('')}</div>`;
+  const logo=t=>CREW_LOGO[t.name]?`<span class="bkL">${crewLogoSVG(t.name)}</span>`:'';
+  const slot=(t,g,full)=>{
+    if(!t)return `<div class="bkT tbd"><div class="bkN">TBD</div></div>`;
+    const res=g&&g.res,mark=res?(res.winner===t?' w':' l'):'',sc=res&&res.score?(g.a===t?res.score[0]:res.score[1]):'';
+    const nm=t===you?`YOU · ${t.name}`:t.name;
+    return `<div class="bkT${full?' full':''}${t===you?' you':''}${mark}">${logo(t)}<div class="bkN"><div class="tName">${nm}</div>${full?rosterLine(t):''}</div>${sc!==''?`<b class="bkS">${sc}</b>`:''}</div>`;};
+  const names=['QUARTERFINALS','SEMIS','FINAL'];
+  const cols=[4,2,1].map((n,i)=>{let gs='';for(let k=0;k<n;k++){const g=rounds[i][k];
+      gs+=`<div class="bkG"><div class="bkP">${slot(g&&g.a,g,i===0)}${slot(g&&g.b,g,i===0)}${i<2?'<i class="bkJ"></i>':''}</div></div>`;}
+    return `<div class="bkC"><div class="bkH">${names[i]}</div><div class="bkGs">${gs}</div></div>`;}).join('');
+  const f=rounds[2][0],champ=f&&f.res?f.res.winner:null;
+  const cup=`<div class="bkC"><div class="bkH">CHAMPS</div><div class="bkGs"><div class="bkG"><div class="bkCup${champ?' on':''}">🏆${champ?`${logo(champ)}<div class="tName">${champ===you?'YOU':champ.name}</div>`:'<div class="tName">?</div>'}</div></div></div></div>`;
+  return `<div class="bk">${cols}${cup}</div>`;
 }
 const cupState={stage:null};
 /* ============ CODE OF THE CUP: THE GAUNTLET. The 7 squads built from your leftovers are power ranked and you climb
@@ -488,15 +499,25 @@ function gauntletSave(G){try{localStorage.setItem('go_gauntlet',JSON.stringify({
   rivals:G.rivals.map(t=>({name:t.name,color:t.color,ids:[t.fin.id,t.enf.id,t.gol.id]})),rung:G.rung,losses:G.losses,pot:G.pot|0}));}catch(e){}}
 function gauntletClear(){try{localStorage.removeItem('go_gauntlet');}catch(e){}}
 function powerRating(t){return Math.round(clamp(80+(teamPower(t)-96)*1.3,65,99));}
+function cupFace(p){ // little headshot in the Cup kit (away whites, or the Golds)
+  const c=document.createElement('canvas'),d=2,w=84,h=74;c.width=w*d;c.height=h*d;const x=c.getContext('2d');x.scale(d,d);
+  const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#24365e');g.addColorStop(1,'#0c1428');x.fillStyle=g;x.fillRect(0,0,w,h);
+  const gp=goldPick(),kit=Object.assign(gp?(gp==='away'?KIT_GOLD_AWAY:KIT_GOLD_HOME):awayKit(crewKit(p)),gp?{visor:p.visor||null}:helmOf(p));
+  drawPortraitOn.noNum=true;try{drawPortrait(w/2,h-36,p,kit,null,1,x);}catch(e){}drawPortraitOn.noNum=false;
+  return c.toDataURL();
+}
 function ladderHTML(G){
   // rivals are stored strongest first: rank 1 is the top of the ladder, you start at the bottom
   const rows=G.rivals.map((t,i)=>{const rank=i+1,idx=G.rivals.length-1-G.rung,done=i>idx,cur=i===idx;
-    return `<div style="display:flex;align-items:center;gap:8px;padding:4px 8px;margin:2px 0;border-radius:8px;font-size:12px;
-      background:${cur?'rgba(45,212,255,.15)':'rgba(255,255,255,.04)'};border:1px solid ${cur?'var(--you)':done?'var(--gold)':'var(--line)'};${done?'opacity:.5;':''}">
-      <b style="font-family:'Russo One';width:26px;color:${cur?'var(--you)':'var(--dim)'}">#${rank}</b>
-      <span style="flex:1">${teamLine(t)}</span><b style="font-family:'Russo One';font-size:11px;color:var(--gold)">PWR ${powerRating(t)}</b>
-      <span style="width:58px;text-align:right;font-size:10px;letter-spacing:1px;color:${done?'var(--gold)':cur?'var(--you)':'var(--dim)'}">${done?'BEATEN':cur?'NEXT UP':''}</span></div>`;}).join('');
-  return `<div style="text-align:left">${rows}<div style="font-family:'Russo One';font-size:12px;color:var(--gold);margin-top:6px">POT ${G.pot|0} CREDS · beat #1 for +50 more</div><div style="font-size:11px;color:var(--dim);margin-top:2px">Your squad: ${G.picks.map(p=>'#'+p.num+' '+lastName(p)).join(' · ')}${G.losses?` · ${G.losses} loss${G.losses>1?'es':''} so far`:''}</div></div>`;
+    return `<div class="ladR${cur?' cur':''}${done?' done':''}">
+      <b class="ladK">#${rank}</b>
+      <div style="flex:1;min-width:0">${teamLine(t)}</div><b class="ladP">PWR ${powerRating(t)}</b>
+      <span class="ladS">${done?'BEATEN':cur?'NEXT UP':''}</span></div>`;}).join('');
+  const me=lineup(G.picks);
+  const side=`<div class="cupSide"><div class="bkH">YOUR SQUAD</div>${[['G',me.gol],['F',me.fin],['E',me.enf]].map(([k,p])=>
+    `<div class="cupFace"><img src="${cupFace(p)}" alt=""><div>${k}-#${p.num}<br>${lastName(p)}</div></div>`).join('')}
+    <div class="cupVs">VS</div></div>`;
+  return `<div class="cupWrap">${side}<div style="flex:1;min-width:0;text-align:left">${rows}<div style="font-family:'Russo One';font-size:12px;color:var(--gold);margin-top:6px">POT ${G.pot|0} CREDS · beat #1 for +50 more</div>${G.losses?`<div style="font-size:11px;color:var(--dim);margin-top:2px">${G.losses} loss${G.losses>1?'es':''} so far</div>`:''}</div></div>`;
 }
 let gauntlet=null;
 const CUP_ENTRY=25,CUP_RUNG=10,CUP_CLEAR=50,CUP_RETRY=10;
@@ -522,7 +543,7 @@ async function gauntletLoop(){
     const btns=[{label:'DROP THE PUCK',value:'go'},{label:'SAVE & QUIT',value:'quit',cls:'ghost'}];
     if(G.pot>0)btns.push({label:`CASH OUT ${G.pot}`,value:'cash',cls:'ghost'});
     const go=await ask(first&&G.rung===0?'CODE OF THE CUP':`RUNG ${G.rung+1} OF ${N}`,
-      `<div style="text-align:center;margin-bottom:6px">${first&&G.rung===0?`Seven squads, power ranked. Start at the bottom and fight your way to #1. Each win adds ${CUP_RUNG} to the pot.`:`Next up: <b>${opp.name}</b>, ranked #${rank}.`}</div>`+ladderHTML(G),btns);
+      `<div style="text-align:center;margin-bottom:6px">${first&&G.rung===0?`Seven squads, power ranked. Start at the bottom and fight your way to #1. Each win adds ${CUP_RUNG} to the pot.`:`Next up: <b>${opp.name}</b>, ranked #${rank}.`}</div>`+ladderHTML(G),btns,{wide:true});
     first=false;
     if(go==='cash'){cupCashOut(G,`Walked away at rung ${G.rung+1}.`);return;}
     if(go!=='go'){gauntletSave(G);show('screen-title');$('record').textContent=recordLine();checkRotate();startMusic('menu');return;}
@@ -570,7 +591,7 @@ async function runBracket(you,rivals,title,sub,kind){
   bracketKind=kind;
   const field=[you,...shuffle(rivals)];
   const R=[[0,1,2,3].map(i=>({a:field[i*2],b:field[i*2+1],res:null})),[],[]];
-  await ask(title,`<div style="text-align:center;margin-bottom:6px">${sub}</div>`+bracketHTML(you,R),[{label:'DROP THE PUCK',value:true}]);
+  await ask(title,`<div style="text-align:center;margin-bottom:6px">${sub}</div>`+bracketHTML(you,R),[{label:'DROP THE PUCK',value:true}],{wide:true});
   const labels=['QUARTERFINAL','SEMIFINAL','THE FINAL'];
   for(let r=0;r<3;r++){
     const mine=R[r][0];                           // your game is always the first slot
@@ -585,7 +606,7 @@ async function runBracket(you,rivals,title,sub,kind){
       let alive=R[r].map(g=>g.res.winner);
       for(let k=r+1;k<3;k++){const pairs=[];for(let i=0;i<alive.length;i+=2){const g={a:alive[i],b:alive[i+1]};g.res=simGame(g.a,g.b);pairs.push(g);}R[k]=pairs;alive=pairs.map(g=>g.res.winner);}
       const champ=alive[0];
-      await ask('KNOCKED OUT',`<div style="text-align:center;margin-bottom:6px">${mine.b.name} ends your run ${res.cpu} to ${res.you}.<br>${champ.name} ${bracketKind==='Turf'?'takes the turf':'lifts the Cup'}.</div>`+bracketHTML(you,R),[{label:'OK',value:true}]);
+      await ask('KNOCKED OUT',`<div style="text-align:center;margin-bottom:6px">${mine.b.name} ends your run ${res.cpu} to ${res.you}.<br>${champ.name} ${bracketKind==='Turf'?'takes the turf':'lifts the Cup'}.</div>`+bracketHTML(you,R),[{label:'OK',value:true}],{wide:true});
       cupResult(r===2?'final':r===1?'semi':'qf',(r===2?`Lost the final to ${mine.b.name} ${res.cpu} to ${res.you}.`:`Out in the ${r===0?'quarterfinals':'semifinals'} to ${mine.b.name}. ${champ.name} ${bracketKind==='Turf'?'won the playoffs':'won the Cup'}.`)+playoffPay(r));
       return;
     }
@@ -593,7 +614,7 @@ async function runBracket(you,rivals,title,sub,kind){
     const winners=R[r].map(g=>g.res.winner);
     R[r+1]=[];for(let i=0;i<winners.length;i+=2)R[r+1].push({a:winners[i],b:winners[i+1],res:null});
     const others=R[r].slice(1).map(g=>`${g.res.winner.name} beat ${g.res.loser.name} ${g.res.score[0]} to ${g.res.score[1]}`).join('<br>');
-    await ask(r===0?'ON TO THE SEMIS':'ON TO THE FINAL',`<div style="text-align:center;margin-bottom:6px">${others}</div>`+bracketHTML(you,R),[{label:r===0?'PLAY THE SEMIFINAL':'PLAY THE FINAL',value:true}]);
+    await ask(r===0?'ON TO THE SEMIS':'ON TO THE FINAL',`<div style="text-align:center;margin-bottom:6px">${others}</div>`+bracketHTML(you,R),[{label:r===0?'PLAY THE SEMIFINAL':'PLAY THE FINAL',value:true}],{wide:true});
   }
 }
 function cupResult(stage,note){
@@ -761,7 +782,7 @@ $('crewGo').onclick=async()=>{
 $('cupBtn').onclick=async()=>{ensureAC();
   const saved=gauntletLoad();
   if(saved){const c=await ask('CODE OF THE CUP',`<div style="text-align:center;margin-bottom:6px">You have a gauntlet in progress: rung ${saved.rung+1} of ${saved.rivals.length}.</div>`+ladderHTML(saved),
-      [{label:'CONTINUE',value:'go'},{label:'NEW RUN',value:'new',cls:'ghost'}]);
+      [{label:'CONTINUE',value:'go'},{label:'NEW RUN',value:'new',cls:'ghost'}],{wide:true});
     if(c==='go'){cupMode=true;crewMode=false;gauntlet=saved;sel.picks=saved.picks.slice();$('rematchBtn').textContent='NEW CUP RUN';gauntletLoop().catch(ignoreAbort);return;}
     if(c!=='new')return;gauntletClear();}
   openCupRoster();};

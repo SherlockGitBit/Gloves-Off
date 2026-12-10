@@ -173,6 +173,7 @@ function ask(title,bodyHTML,buttons,opts){
   return new Promise(res=>{
     let done=false;const close=v=>{if(done)return;done=true;$('modal').classList.remove('show');$('modal').onclick=null;res(v);};
     $('mTitle').textContent=title;$('mBody').innerHTML=bodyHTML;
+    $('mBox').classList.toggle('wide',!!(opts&&opts.wide));
     const bb=$('mBtns');bb.innerHTML='';
     buttons.forEach(b=>{
       const el=document.createElement('button');el.className='btn '+(b.cls||'');el.textContent=b.label;
