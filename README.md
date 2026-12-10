@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.15.3 prototype.
+Current build: v0.15.4 prototype.
+
+v0.15.4: roster arrow circles redrawn: the solid offset drop shadow (which looked like the color leaking out under the outline) is replaced by a soft dark shadow, fill clipped inside the white border, arrow glyph centered with flexbox.
 
 v0.15.3: roster rows show both arrows: a blue › on the right while there is more to see, and a gold ‹ on the left as soon as you have scrolled, so you can page back from anywhere.
 
