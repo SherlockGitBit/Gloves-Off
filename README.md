@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.14.2 prototype.
+Current build: v0.14.3 prototype.
+
+v0.14.3: new card lines from Aidan for Gristle, Luca, Goldy (Fort Knox Battle Royale), Hank, Rocco and Anneliese (chicken farm eggs, Medusa stare). Rocco gets an olive complexion, dark hair and heavy lidded eyes.
 
 v0.14.2: Low Country Swamprats are the dominant fighters (99 FIGHTS) and pay for it on the ice (76) and in net (79), OVR 91. Hank Steelhanger CHIN 7 REACH 5, Lonnie Pike 1ON1 5. Scouting report updated.
 

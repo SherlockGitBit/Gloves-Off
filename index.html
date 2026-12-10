@@ -243,7 +243,7 @@ button{font-family:inherit;cursor:pointer;border:none}
   </div>
   <div id="diffRow"><span>CPU:</span><button class="segBtn" id="segRookie">ROOKIE</button><button class="segBtn" id="segPro">PRO</button></div>
   <div id="record"></div>
-  <div id="ver">v0.14.2 prototype</div>
+  <div id="ver">v0.14.3 prototype</div>
 </div>
 
 <div id="screen-roster" class="screen">
@@ -354,9 +354,9 @@ const FINISHERS=[
    flavor:'Hooks the puck like a halibut and never lets go.',
    face:{eyes:'intense',brow:'flat',mouth:'smirk',hair:'#111',extra:[]}},
  {id:'ricky', name:"Gristle 'Tweaks' McGee",  ...ST(7,9,7,9,3,3,7,6,1,1,1,2),  num:11,skin:1,fh:1, club:'Low Country Swamprats', town:'Charleston, South Carolina', bio:'Learned the game on rollerblades in a mall parking lot, eating scraps from strangers.',
-   flavor:'Small, mean and always last to let go.',
+   flavor:'Small, mean and never quits.',
    face:{eyes:'wide',brow:'raised',mouth:'grin',hair:'#2a1a10',extra:['eyeblack']}},
- {id:'luca',  name:"Luca 'The Chalet' Brunner",    ...ST(8,8,8,6,3,4,4,4,1,2,1,1),  num:23,skin:0,fh:0, club:'Via Ferrata', town:'Davos, Switzerland', bio:'Swiss precision on skates. Arrives at the crease exactly on time, every time.',
+ {id:'luca',  name:"Luca 'The Chalet' Brunner",    ...ST(8,8,8,6,3,4,4,4,1,2,1,1),  num:23,skin:0,fh:0, club:'Via Ferrata', town:'Davos, Switzerland', bio:"Swiss precision on skates. A pro's pro.",
    flavor:'Never early, never late, never misses.',
    face:{eyes:'small',brow:'flat',mouth:'smirk',hair:'#3a2a1a',extra:[]}},
 ];
@@ -376,15 +376,15 @@ const ENFORCERS=[
  {id:'mort',  name:"Morty 'The Mortician' Crozcek",...ST(5,2,7,6,7,7,6,10,4,3,4,4),  num:55,skin:0,fh:1, club:'Eastern Bloc', town:'Trenčín, Slovakia', bio:'Runs the family funeral home in the offseason. Measures opponents on sight.',
    flavor:'No expression. He finishes every play, twice.',
    face:{eyes:'lidded',brow:'flat',mouth:'flat',hair:'#2a2a2a',extra:['darkcircles','pale']}},
- {id:'bo',    name:"Goldy 'Cleaver' Hackerson",      ...ST(1,1,2,2,7,4,9,9,4,2,4,5),  num:6, skin:0,fh:2, club:'Left Coast Lackeys', town:'Juneau, Alaska', bio:'Son of a gold miner. Won gold in the Dungeon, an underground boxing league nobody admits exists.',
-   flavor:'Swings like he is still working the claim.',
+ {id:'bo',    name:"Goldy 'Cleaver' Hackerson",      ...ST(1,1,2,2,7,4,9,9,4,2,4,5),  num:6, skin:0,fh:2, club:'Left Coast Lackeys', town:'Juneau, Alaska', bio:'Son of a gold miner who won the famous Fort Knox Battle Royale boxing event.',
+   flavor:'Swings the stick like his father swung the axe.',
    face:{eyes:'small',brow:'uni',mouth:'snarl',hair:'#8a4a22',extra:['scar']}},
  {id:'hank',  name:"Hank Steelhanger",     ...ST(5,3,5,6,6,5,10,7,1,1,1,1), num:92,skin:0,fh:2, club:'Low Country Swamprats', town:'Houston, Texas', bio:'Hung steel on Houston high rises before he started hanging guys on the boards.',
-   flavor:'Grip like a crane hook.',
+   flavor:'Ever been punched by an industrial port crane?',
    face:{eyes:'narrow',brow:'angry',mouth:'gap',hair:'#6b4a2a',extra:['stubble','blackeye']}},
- {id:'fritz', name:"Rocco Braznuccio",      ...ST(4,2,4,6,7,7,10,6,1,1,1,1), num:77,skin:0,fh:1, club:'Via Ferrata', town:"Cortina d'Ampezzo, Italy", bio:'Generations of rock climbers in his little alpine village bred him a pair of natural brass knuckles.',
-   flavor:'Climbs the cliff, then climbs you.',
-   face:{eyes:'wide',brow:'raised',mouth:'gap',hair:'#c2602a',extra:[]}},
+ {id:'fritz', name:"Rocco Braznuccio",      ...ST(4,2,4,6,7,7,10,6,1,1,1,1), num:77,skin:1,fh:1, club:'Via Ferrata', town:"Cortina d'Ampezzo, Italy", bio:'Generations of rock climbers in his little alpine village bred him a pair of natural brass knuckles.',
+   flavor:"If you score somethin', you better not say nothin'.",
+   face:{eyes:'lidded',brow:'angry',mouth:'flat',hair:'#140e0a',extra:['stubble']}},
 ];
 const GOALIES=[
  {id:'octo', name:"Octavio 'OcNova' Ivanov",      ...ST(2,1,1,3,2,4,2,3,9,6,10,6), ooType:'all',   num:31,skin:1,fh:1, club:'Eastern Bloc', town:'Vladivostok, Russia', bio:'Built a sub-level into his house for the octopus pools.',
@@ -408,8 +408,8 @@ const GOALIES=[
  {id:'lonnie',name:"Lonnie 'Gator' Pike",          ...ST(3,2,3,5,4,5,4,6,7,7,5,10), num:40,skin:0,fh:0, club:'Low Country Swamprats', town:'Tampa, Florida', bio:'Spent summers wrestling alligators on the Gulf. Pucks bite less.',
    flavor:'Poke check like a gator snap.',
    face:{eyes:'wide',brow:'flat',mouth:'grin',hair:'#d9a24e',extra:['freckles']}},
- {id:'anne',  name:"Anneliese Vogt", ...ST(2,3,2,4,3,4,3,4,9,7,9,5), num:33,skin:0,fh:0, club:'Via Ferrata', town:'Garmisch, Germany', bio:'Her mother made cuckoo clocks. She makes shooters wait.',
-   flavor:'Makes shooters wait, then makes them leave.',
+ {id:'anne',  name:"Anneliese Vogt", ...ST(2,3,2,4,3,4,3,4,9,7,9,5), num:33,skin:0,fh:0, club:'Via Ferrata', town:'Garmisch, Germany', bio:'Daughter of a chicken farmer. Her mother would throw eggs at her. She learned to catch them.',
+   flavor:'Stare compared to Medusa. Players report paralysis, even hypnosis, when trying to place the puck.',
    face:{eyes:'intense',brow:'wing',mouth:'flat',hair:'#f0d58a',extra:['lashes','braids']}},
 ];
 const ALLSTARS=[...FINISHERS,...ENFORCERS,...GOALIES];
