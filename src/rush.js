@@ -32,6 +32,8 @@ function playRush(att,useEnf,which,tut){
     const DT=teams[other(att)], noG=!DT.gol;
     const E=DT.enf, G=DT.gol||DT.enf2;
     const A=useEnf?(teams[att][which||'enf']||teams[att].enf):teams[att].fin;  // every superstar has real SPD/DEKE/SHOT/GRIT now
+    // slapper finishers (Bucky): the SHOT rating is his clapper. Hang back and wind up = full power; wristers in tight are only so-so.
+    const slapper=!useEnf&&!!A.slapper, bigShot=useEnf||slapper, cpuBig=useEnf||(slapper&&chance(.7));
     const fire=onFire[att]?1:0;
     // ON FIRE: all four offensive stats double, 10 is still the max. Goons become Finishers with poor hands.
     const fm=fire?2:1;
@@ -55,9 +57,9 @@ function playRush(att,useEnf,which,tut){
       const R={curl:[[110,250],[95,180],[-35,125]],drive:[[60,215],[40,150]],delay:[[105,275],[15,300],[-90,235],[-40,155]],
                cut:[[-85,235],[55,160]],direct:[]};
       let keys=Object.keys(R).filter(k=>k!==lastCpuRoute);
-      if(useEnf)keys=keys.filter(k=>k!=='delay');
+      if(cpuBig)keys=keys.filter(k=>k!=='delay');
       const k=pick(keys);lastCpuRoute=k;
-      st.aiRoute=R[k].map(w=>[w[0],useEnf?Math.max(w[1],170):w[1]]);st.aiWp=0;st.aiSide=chance(.5)?1:-1;st.aVx=0;st.aVy=0;
+      st.aiRoute=R[k].map(w=>[w[0],cpuBig?Math.max(w[1],170):w[1]]);st.aiWp=0;st.aiSide=chance(.5)?1:-1;st.aVx=0;st.aVy=0;
       if(st.aiPlanWrap)st.aiRoute=R.drive;
     }
     st.halfD=Math.abs(st.ay-netY)*.5;st.gBite=0;st.gloveT=-1e9;st.gloveCD=0;st.btnFlashG=0;st.aiHoldShot=0;
@@ -156,12 +158,13 @@ function playRush(att,useEnf,which,tut){
     function shotMods(kind){
       const mods={shotD:0,readD:0,tags:[]};
       // controller goon rounds: a loaded slapper (pull back, snap up) earns the clapper bonus; an unloaded flick from range is a muffin
-      const noWind=useEnf&&kind==='weak';
+      const noWind=bigShot&&kind==='weak';
       if(noWind){mods.shotD-=3;mods.readD+=2;mods.tags.push('NO WINDUP');}
       const d=dist2(st.ax,st.ay,RX.cx,netY);
       if(d<110){mods.shotD+=useEnf?-1:1;mods.tags.push(useEnf?'HEAVY HANDS':'IN TIGHT');}
-      if(d>240){if(useEnf){if(!noWind){mods.shotD+=2+Math.max(0,aRch-5)*.3;mods.readD-=1;mods.tags.push(kind==='slap'?'LOADED CLAPPER!':'CLAPPER!');}}
+      if(d>240){if(bigShot){if(!noWind){mods.shotD+=2+Math.max(0,aRch-5)*.3;mods.readD-=1;mods.tags.push(slapper?(kind==='slap'?'LOADED CANNON!':'BUCKIN CLAPPER!'):(kind==='slap'?'LOADED CLAPPER!':'CLAPPER!'));}}
         else{mods.shotD-=2;mods.readD+=1;mods.tags.push('FROM RANGE');}}
+      else if(slapper){mods.shotD-=3;mods.tags.push('JUST A WRISTER');}
       const across=Math.abs(st.ax-RX.cx), depth=Math.max(26,frontDepth());
       if(across/depth>1.5+aRch*.05){mods.shotD-=2;mods.tags.push('BAD ANGLE');}
       if(st.wrapT>0){mods.readD-=4;mods.shotD-=1;mods.tags.push('WRAPAROUND!');}
@@ -183,7 +186,7 @@ function playRush(att,useEnf,which,tut){
         latRatio+=pull*(.18+dek*.025)*fresh;
       }
       let targetX=clamp(RX.cx+latRatio*120,RX.cx-MOUTH_HALF+6,RX.cx+MOUTH_HALF-6);
-      const effShot=clamp(sht+mods.shotD+(power-1)*(useEnf?6:4),1,12);
+      const effShot=clamp(sht+mods.shotD+(power-1)*(bigShot?6:4),1,12);
       const edge=Math.abs(targetX-RX.cx)/MOUTH_HALF;
       const missP=clamp(.03+edge*.09+(power>1.15?.05:0)-effShot*.008,.02,.28);
       let outcome,bardown=false,comboKey=null,readIt=false;
@@ -356,7 +359,7 @@ function playRush(att,useEnf,which,tut){
         if(dist2(st.ax,st.ay,tx,ty)<46)st.aiWp++;
       }else{
         const weaveX=RX.cx+Math.sin(st.clockT*.0022+st.aiWeavePhase)*(40+dek*5)*(st.aiWideBias?2:1);
-        tx=weaveX;ty=netY-dirY*(st.aiPlanWrap?-26:(useEnf?150:84));
+        tx=weaveX;ty=netY-dirY*(st.aiPlanWrap?-26:(cpuBig?150:84));
       }
       if(enfD<85&&fd>45){
         evading=true;
@@ -402,8 +405,8 @@ function playRush(att,useEnf,which,tut){
       else if(st.aiShootT<=0){
         st.aiShootT=300;
         const routeDone=!st.aiRoute||st.aiWp>=st.aiRoute.length;
-        const inZone=useEnf?(fd>110&&fd<280):(fd>40&&fd<190);
-        const goodAngle=angRatio<=(useEnf?1.3:1.0);
+        const inZone=cpuBig?(fd>110&&fd<280):(fd>40&&fd<190);
+        const goodAngle=angRatio<=(cpuBig?1.3:1.0);
         const open=enfD>70;
         if(inZone&&goodAngle&&(routeDone||st.clock<3500)&&(st.clock<2200||(open&&chance((.1+sht*.022)*DF.smart))||chance(.02))){cpuShoot(1);}
       }
@@ -458,7 +461,7 @@ function playRush(att,useEnf,which,tut){
     }
     scene={
       rBase(){return youAtt?STICK_R:STICK_D;},
-      slapMode(){return youAtt&&useEnf;},
+      slapMode(){return youAtt&&bigShot;},
       hitStickMode(){return !youAtt&&st.controlled==='enf';},
       buttons(){
         if(youAtt)return null;
@@ -681,7 +684,7 @@ function playRush(att,useEnf,which,tut){
         if(st.phase==='live'||st.phase==='ready'){
           drawWell(STICK_L,sticks.L,youAtt?'SKATE':'MOVE',C.you);
           drawBurst();
-          if(youAtt)drawWell(STICK_R,sticks.R,(useEnf&&padOn?(padShot.loadT&&Date.now()-padShot.loadT<380?'LOADED! SNAP UP':'PULL BACK, SNAP UP = CLAPPER'):'DEKE · FLICK UP = SHOOT'),C.gold);
+          if(youAtt)drawWell(STICK_R,sticks.R,(bigShot&&padOn?(padShot.loadT&&Date.now()-padShot.loadT<380?'LOADED! SNAP UP':'PULL BACK, SNAP UP = CLAPPER'):'DEKE · FLICK UP = SHOOT'),C.gold);
           else{
             drawPanelBtn(BTN_SWITCH,padLabel('SWITCH','B'),'#3a9bff',st.btnFlashS,15);
             drawWell(STICK_D,sticks.R,padOn?'PULL BACK, SNAP THROUGH':'BODY CHECK · FLICK',C.gold);
@@ -707,13 +710,13 @@ function playRush(att,useEnf,which,tut){
           ctx.fillStyle='#fff';ctx.textAlign='center';
           ctx.font="13px system-ui";ctx.fillStyle='#cfe4ff';
           if(youAtt){
-            ctx.fillText(useEnf?(padOn?'GOON ROUND. Hang back, pull the right stick all the way DOWN to wind up, then snap it UP for the clapper.':'GOON ROUND. Hang back and rip a HARD flick from distance: the clapper is your weapon.'):'Their net is at the top. Beat the goon, then flick the right stick UP to shoot.',W/2,H/2-16);
+            ctx.fillText(slapper?(padOn?shortName(A).toUpperCase()+' HAS A CANNON. Hang back, pull the right stick DOWN to wind up, snap it UP. His wrister in tight is just okay.':shortName(A).toUpperCase()+' HAS A CANNON. Hang back and rip a HARD flick from distance. His wrister in tight is just okay.'):useEnf?(padOn?'GOON ROUND. Hang back, pull the right stick all the way DOWN to wind up, then snap it UP for the clapper.':'GOON ROUND. Hang back and rip a HARD flick from distance: the clapper is your weapon.'):'Their net is at the top. Beat the goon, then flick the right stick UP to shoot.',W/2,H/2-16);
             ctx.fillText('Hold a direction to build speed. Skate behind the cage for a wraparound.',W/2,H/2+4);
           }else{
             ctx.fillText('Your net is at the bottom. BODY CHECK is a flick, right read or you whiff. POKE is the safe jab.',W/2,H/2-16);
             ctx.fillText('Tap SWITCH to guard the net yourself. The red dotted line is where he is aiming.',W/2,H/2+4);
           }
-          if(youAtt){drawWell(STICK_L,sticks.L,'SKATE',C.you);drawBurst();drawWell(STICK_R,sticks.R,(useEnf&&padOn?(padShot.loadT&&Date.now()-padShot.loadT<380?'LOADED! SNAP UP':'PULL BACK, SNAP UP = CLAPPER'):'DEKE · FLICK UP = SHOOT'),C.gold);}
+          if(youAtt){drawWell(STICK_L,sticks.L,'SKATE',C.you);drawBurst();drawWell(STICK_R,sticks.R,(bigShot&&padOn?(padShot.loadT&&Date.now()-padShot.loadT<380?'LOADED! SNAP UP':'PULL BACK, SNAP UP = CLAPPER'):'DEKE · FLICK UP = SHOOT'),C.gold);}
         }
         if(st.phase==='ready'||st.goFlash>0){
           // attacking: tree sits on the far glass behind their cage. defending: on the back of your own cage

@@ -38,7 +38,7 @@ const FINISHERS=[
  {id:'dash',  name:"Dash Novak",          ...ST(10,7,6,6,3,5,5,5,1,2,1,2),  num:9, skin:0,fh:0, club:'Eastern Bloc', town:'Kladno, Czechia', bio:'They used to call him the Flash, but because he blew up a Soviet munitions depot. He did escape quickly though.',
    flavor:'First three strides are criminal.',
    face:{eyes:'wide',brow:'raised',mouth:'grin',hair:'#e3c063',extra:['eyeblack']}},
- {id:'buck',  name:"Bucky 'Buckin' Clapperton",   ...ST(5,4,7,10,6,6,7,7,1,2,1,1),  num:44,skin:1,fh:2, club:'Plains Stallions', town:'Warroad, Minnesota', bio:'Broke 14 panes of glass in one junior season. Was billed for none of them.',
+ {id:'buck',  name:"Bucky 'Buckin' Clapperton",   ...ST(5,4,9,10,5,5,7,7,1,2,1,1),  slapper:true, num:44,skin:1,fh:2, club:'Plains Stallions', town:'Warroad, Minnesota', bio:'His shooting practice always attracts Revolutionary War reenactors bringing him cannon balls.',
    flavor:"The 'Clapshot' heard round the world.",
    face:{eyes:'narrow',brow:'angry',mouth:'flat',hair:'#3d2a16',extra:['bandage']}},
  {id:'silk',  name:"Felix 'Feline' Silkmitts",    ...ST(6,10,6,5,2,4,5,5,2,3,2,3),   num:13,skin:0,fh:1, club:'St. Lawrence Tide', town:'Montréal, Québec', bio:'Sells signed ankle braces to every goon he has ever dangled. Business is good.',

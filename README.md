@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.17.8 prototype.
+Current build: v0.17.9 prototype.
+
+v0.17.9: Bucky Clapperton is a slapper. SHOT 9 (was 7), CHECK 5 and REACH 5 (were 6), new bio (Revolutionary War reenactors, cannon balls). New slapper:true flag: his SHOT rating is his clapper. From range (past the slot) he gets the goon clapper bonus (LOADED CANNON / BUCKIN CLAPPER) and the controller windup; anything closer is JUST A WRISTER at -3. CPU Bucky hangs back and fires from distance about 70% of the time. Grit stays 10, so he now breaks the signature stat rule like Paddy and co.
 
 v0.17.8: new Dash Novak bio (the Flash, the Soviet munitions depot).
 
