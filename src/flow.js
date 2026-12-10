@@ -394,15 +394,17 @@ function cupTeams(){
   pools.forEach(pl=>{for(let i=0;i<7&&pl.length;i++)teams[i].push(pl.shift());});
   const rest=shuffle([].concat(...pools));
   teams.forEach(t=>{while(t.length<3&&rest.length)t.push(rest.shift());});
-  return teams.map(ps=>{const t=lineup(ps);t.name='Team '+lastName(t.fin);return t;});
+  const cols=shuffle(TEAM_COLORS.slice());
+  return teams.map((ps,i)=>{const t=lineup(ps);t.color=cols[i][1];t.name='Team '+cols[i][0];return t;});
 }
+const TEAM_COLORS=[['Crimson','#e04a5a'],['Cobalt','#3a7bff'],['Emerald','#2fbf71'],['Gold','#f2c03a'],['Violet','#a066f5'],['Orange','#f2873a'],['Silver','#b8c4d6']];
 function teamPower(t){const f=t.fin,e=t.enf,g=t.gol;return f.spd+f.dek+f.sht+f.grt+e.chk+e.fst+e.chn+(g.rfx+g.red+g.oo+g.pok)*1.4;}
 function simGame(a,b){
   const pa=teamPower(a)+rnd()*30,pb=teamPower(b)+rnd()*30, aw=pa>=pb;
   const lo=pick([1,2,3]);const hi=Math.max(5,lo+2);
   return {a,b,winner:aw?a:b,loser:aw?b:a,score:aw?[hi,lo]:[lo,hi]};
 }
-function teamLine(t){return `${t.name} <span style="color:var(--dim);font-size:11px">#${t.fin.num} ${lastName(t.fin)} · #${t.enf.num} ${lastName(t.enf)} · #${t.gol.num} ${lastName(t.gol)}</span>`;}
+function teamLine(t){return `${t.color?`<i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${t.color};margin-right:5px"></i>`:''}${t.name} <span style="color:var(--dim);font-size:11px">#${t.fin.num} ${lastName(t.fin)} · #${t.enf.num} ${lastName(t.enf)} · #${t.gol.num} ${lastName(t.gol)}</span>`;}
 /* bracket: rounds = [[{a,b,res}x4],[{a,b,res}x2],[{a,b,res}]] */
 function bracketHTML(you,rounds){
   const row=(t,res)=>{const mark=res?(res.winner===t?'w':'l'):'';
@@ -412,9 +414,59 @@ function bracketHTML(you,rounds){
   return `<div style="text-align:left">${rounds.map((r,i)=>r.length?`<div style="font-family:'Russo One';font-size:11px;color:var(--gold);letter-spacing:1px;margin:6px 0 3px">${names[i]}</div>${r.map(game).join('')}`:'').join('')}</div>`;
 }
 const cupState={stage:null};
-async function runCup(){
-  const you=squadTeam();you.name='Your Squad';
-  return runBracket(you,cupTeams(),'CODE OF THE CUP','Eight squads. Three rounds. Lose once and you are out.','Cup');
+/* ============ CODE OF THE CUP: THE GAUNTLET. The 7 squads built from your leftovers are power ranked and you climb
+   from #7 to #1. Progress saves after every game (localStorage go_gauntlet). A loss means you run that rung back. ============ */
+const ALLP=()=>[...FINISHERS,...ENFORCERS,...GOALIES];
+const byId=id=>ALLP().find(p=>p.id===id);
+function gauntletLoad(){try{const g=JSON.parse(localStorage.getItem('go_gauntlet'));
+  if(!g||!g.picks||!g.rivals)return null;
+  const picks=g.picks.map(byId);if(picks.some(x=>!x))return null;
+  const rivals=g.rivals.map(r=>{const t=lineup(r.ids.map(byId));t.name=r.name;t.color=r.color;return t;});
+  if(rivals.some(t=>!t.fin||!t.enf||!t.gol))return null;
+  return {picks,rivals,rung:g.rung|0,losses:g.losses|0};}catch(e){return null;}}
+function gauntletSave(G){try{localStorage.setItem('go_gauntlet',JSON.stringify({picks:G.picks.map(p=>p.id),
+  rivals:G.rivals.map(t=>({name:t.name,color:t.color,ids:[t.fin.id,t.enf.id,t.gol.id]})),rung:G.rung,losses:G.losses}));}catch(e){}}
+function gauntletClear(){try{localStorage.removeItem('go_gauntlet');}catch(e){}}
+function powerRating(t){return Math.round(clamp(80+(teamPower(t)-96)*1.3,65,99));}
+function ladderHTML(G){
+  // rivals are stored strongest first: rank 1 is the top of the ladder, you start at the bottom
+  const rows=G.rivals.map((t,i)=>{const rank=i+1,idx=G.rivals.length-1-G.rung,done=i>idx,cur=i===idx;
+    return `<div style="display:flex;align-items:center;gap:8px;padding:4px 8px;margin:2px 0;border-radius:8px;font-size:12px;
+      background:${cur?'rgba(45,212,255,.15)':'rgba(255,255,255,.04)'};border:1px solid ${cur?'var(--you)':done?'var(--gold)':'var(--line)'};${done?'opacity:.5;':''}">
+      <b style="font-family:'Russo One';width:26px;color:${cur?'var(--you)':'var(--dim)'}">#${rank}</b>
+      <span style="flex:1">${teamLine(t)}</span><b style="font-family:'Russo One';font-size:11px;color:var(--gold)">PWR ${powerRating(t)}</b>
+      <span style="width:58px;text-align:right;font-size:10px;letter-spacing:1px;color:${done?'var(--gold)':cur?'var(--you)':'var(--dim)'}">${done?'BEATEN':cur?'NEXT UP':''}</span></div>`;}).join('');
+  return `<div style="text-align:left">${rows}<div style="font-size:11px;color:var(--dim);margin-top:6px">Your squad: ${G.picks.map(p=>'#'+p.num+' '+lastName(p)).join(' · ')}${G.losses?` · ${G.losses} loss${G.losses>1?'es':''} so far`:''}</div></div>`;
+}
+let gauntlet=null;
+async function runCup(){   // new run from the squad screen
+  const used=sel.picks.slice();
+  const rivals=cupTeams().sort((a,b)=>teamPower(b)-teamPower(a));
+  gauntlet={picks:used,rivals,rung:0,losses:0};gauntletSave(gauntlet);
+  return gauntletLoop();
+}
+async function gauntletLoop(){
+  bracketKind='Cup';
+  const G=gauntlet,N=G.rivals.length;
+  const you=lineup(G.picks);you.name='Your Squad';
+  let first=true;
+  while(G.rung<N){
+    const opp=G.rivals[N-1-G.rung], rank=N-G.rung;
+    const go=await ask(first&&G.rung===0?'CODE OF THE CUP':`RUNG ${G.rung+1} OF ${N}`,
+      `<div style="text-align:center;margin-bottom:6px">${first&&G.rung===0?'Seven squads, power ranked. Start at the bottom and fight your way to #1.':`Next up: <b>${opp.name}</b>, ranked #${rank}.`}</div>`+ladderHTML(G),
+      [{label:'DROP THE PUCK',value:'go'},{label:'SAVE & QUIT',value:'quit',cls:'ghost'}]);
+    first=false;
+    if(go!=='go'){gauntletSave(G);show('screen-title');$('record').textContent=recordLine();checkRotate();startMusic('menu');return;}
+    teams.you=you;teams.cpu=opp;
+    const res=await runMatch({cup:`GAUNTLET · #${rank}`,oppName:opp.name});
+    if(!res){gauntletSave(G);return;}
+    show('screen-match');
+    if(res.won){G.rung++;gauntletSave(G);
+      if(G.rung<N)await banner(`#${rank} DOWN`,`${N-G.rung} to go · progress saved`,1500);}
+    else{G.losses++;gauntletSave(G);await banner('RUN IT BACK',`${opp.name} holds #${rank} · progress saved`,1500);}
+  }
+  gauntletClear();
+  cupResult('champ',`Gauntlet cleared. All seven squads beaten${G.losses?` with ${G.losses} loss${G.losses>1?'es':''} along the way`:' without a single loss'}. The code was kept.`);
 }
 /* Turf War playoffs: your crew against the other seven, same bracket */
 async function runTurfPlayoffs(){
@@ -569,7 +621,14 @@ $('crewGo').onclick=()=>{
   $('rematchBtn').textContent='REMATCH';
   runMatch().catch(ignoreAbort);
 };
-$('cupBtn').onclick=()=>{ensureAC();cupMode=true;crewMode=false;$('rematchBtn').textContent='NEW CUP RUN';$('startBtn').textContent='START THE CUP';startMusic('menu');show('screen-roster');checkRotate();requestAnimationFrame(()=>['rowFin','rowEnf','rowGol'].forEach(id=>$(id)._arrowUpd&&$(id)._arrowUpd()));};
+$('cupBtn').onclick=async()=>{ensureAC();
+  const saved=gauntletLoad();
+  if(saved){const c=await ask('CODE OF THE CUP',`<div style="text-align:center;margin-bottom:6px">You have a gauntlet in progress: rung ${saved.rung+1} of ${saved.rivals.length}.</div>`+ladderHTML(saved),
+      [{label:'CONTINUE',value:'go'},{label:'NEW RUN',value:'new',cls:'ghost'}]);
+    if(c==='go'){cupMode=true;crewMode=false;gauntlet=saved;sel.picks=saved.picks.slice();$('rematchBtn').textContent='NEW CUP RUN';gauntletLoop().catch(ignoreAbort);return;}
+    if(c!=='new')return;gauntletClear();}
+  openCupRoster();};
+function openCupRoster(){cupMode=true;crewMode=false;$('rematchBtn').textContent='NEW CUP RUN';$('startBtn').textContent='START THE CUP';startMusic('menu');show('screen-roster');checkRotate();requestAnimationFrame(()=>['rowFin','rowEnf','rowGol'].forEach(id=>$(id)._arrowUpd&&$(id)._arrowUpd()));};
 $('playBtn').onclick=()=>{ensureAC();cupMode=false;crewMode=false;$('rematchBtn').textContent='REMATCH';$('startBtn').textContent=startLabel;startMusic('menu');show('screen-roster');checkRotate();requestAnimationFrame(()=>['rowFin','rowEnf','rowGol'].forEach(id=>$(id)._arrowUpd&&$(id)._arrowUpd()));};
 $('practiceBtn').onclick=async()=>{
   ensureAC();startMusic('menu');
@@ -583,7 +642,7 @@ const RULES_HTML=`<div style="text-align:left">
     <b>Attacking:</b> left stick skates. Hold one direction and you hit a <b>BURST</b> (on a controller, squeeze a trigger to burst any time). The meter above the stick is your gas: it refills when you ease off. Right stick dekes, <b>flick it up to shoot</b>. Good dekers make goons bite, dangle mid-hit, and slip stick checks. Get past the goon and the goalie's <b>1ON1</b> aura starts working on you.<br><br>
     <b>Defending:</b> your net is at the bottom. <b>SWITCH</b> swaps goon and goalie. <b>BODY CHECK</b> is a flick at the man: right read lays him out. On a controller, pull the right stick all the way back until it says LOADED, then snap it through at him. <b>POKE</b> is the safe jab up close.<br><br>
     <b>Fighting:</b> left stick moves you. DODGE is safe and sets up a counter. PARRY at the last instant of his windup pulls his jersey over his head. Finishers hit softer but punch faster. Mashing punch on a big man gets shrugged off.<br><br>
-    <b>Code of the Cup:</b> pick your 3, and seven rival squads are built from everyone left. Quarterfinal, semifinal, final. Lose once and you're out.<br><br>
+    <b>Code of the Cup:</b> pick your 3, and the other 21 players become seven color-coded squads, power ranked. Start at #7 and fight your way up to #1. A loss means you run that rung back, and your progress saves after every game.<br><br>
     <b>Turf War:</b> the eight regional crews as set teams. Flip through them for your side and theirs and drop the puck, or hit PLAYOFFS to take your crew through a quarterfinal, semifinal and final against the other seven.<br><br>
     <b>Cards:</b> double tap any superstar for all 12 stats. <b>CPU difficulty</b> is on the title screen.</div>`;
 function showRules(){return ask('RULES & CONTROLS',RULES_HTML,[{label:'GOT IT',value:true}]);}

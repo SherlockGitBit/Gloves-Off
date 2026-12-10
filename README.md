@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.15.0 prototype.
+Current build: v0.15.1 prototype.
+
+v0.15.1: CODE OF THE CUP IS A GAUNTLET. The 7 random squads built from your leftovers get color names (Team Crimson, Cobalt, Emerald, Gold, Violet, Orange, Silver) and are power ranked (PWR from teamPower). You start at #7 and climb to #1. Every game saves progress (localStorage go_gauntlet: your picks, the squads, rung, losses); SAVE & QUIT on each rung card, and the Code of the Cup button offers CONTINUE or NEW RUN when a run is saved. A loss means you run that rung back. Clearing #1 ends with CUP CHAMPIONS and clears the save. Turf War Playoffs keeps the 8-crew bracket.
 
 v0.15.0: 8-TEAM BRACKETS. Code of the Cup is now quarterfinal, semifinal, final: your 3 picks vs 7 random squads built from the other 21 players (cupTeams deals a finisher, enforcer and goalie to each where the pool allows, leftovers fill gaps, lineup() slots roles). Turf War adds a red PLAYOFFS button: your crew vs the other 7 crews in the same bracket. Shared engine runBracket(you, rivals, title, sub, kind): your game is always slot 1, the other games are simmed by teamPower, a loss sims the rest so you see the champion. Result screen: Cup Champions / Turf War Champions, Runners Up, Out in the Semis, Out in the Quarters; NEW CUP RUN / NEW PLAYOFF RUN replays.
 
