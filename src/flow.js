@@ -455,7 +455,8 @@ refreshRoster();
    ============ */
 const CREW_INFO={'Great Lakes Freighters':'THUNDER BAY · OTTAWA · SYRACUSE','Plains Drifters':'WARROAD · FARGO · FLAGSTAFF',
   'St. Lawrence Tide':'MONTRÉAL · RIMOUSKI · HALIFAX','North Atlantic Gales':'DÚN LAOGHAIRE · SOUTH BOSTON · TROMSØ',
-  'Eastern Bloc':'KLADNO · TRENČÍN · VLADIVOSTOK'};
+  'Eastern Bloc':'KLADNO · TRENČÍN · VLADIVOSTOK','Cascade Tidebreakers':'VANCOUVER · KODIAK · SEATTLE',
+  'Sun Belt Scorchers':'DALLAS · NASHVILLE · TAMPA','Alpenglow':'DAVOS · INNSBRUCK · GARMISCH'};
 /* scouting report shown under each crew's ratings: how they play, what they're best at, where to attack them */
 const CREW_SCOUT={
  'Great Lakes Freighters':{style:'Lunch pail crew. Boardwalker drops the gloves with anybody and Brickhouse reads every shooter before he shoots.',
@@ -473,6 +474,15 @@ const CREW_SCOUT={
  'St. Lawrence Tide':{style:'Silk and steel. Silkmitts dangles defenders out of their skates, Vachon hits like a building.',
    best:'The best one on one move in the league with a 10 DEKE, backed by a 10 CHECK on defense.',
    beat:'Flamingeau is all reflexes. Make him guess with a deke and the angle opens up.'},
+ 'Cascade Tidebreakers':{style:'Rain city grit. Nakamura snipes from anywhere and Halvorsen makes sure nobody gets a clean look at him.',
+   best:'A 10 SHOT up front and Reyes in net, who reads plays before they happen.',
+   beat:'Halvorsen has no reach. Skate wide around him instead of through him.'},
+ 'Sun Belt Scorchers':{style:'Warm weather and hot heads. Delgado dangles at full speed, Pruitt fights like the band is still playing.',
+   best:'Speed and hands up front, with a 10 FISTS goon who makes every goal expensive.',
+   beat:'Pike lives for the poke check. Hold the puck wide, make him reach, then cut back.'},
+ 'Alpenglow':{style:'Swiss watch hockey. Brunner does everything well, Hofbauer eats punches and keeps smiling.',
+   best:'Nothing rattles them. Vogt is elite on reflexes and in tight, and Hofbauer will not go down.',
+   beat:'Hofbauer cannot hit very hard. Skate right at him and make him come to you.'},
 };
 const CREWS=(()=>{const m=new Map();[...FINISHERS,...ENFORCERS,...GOALIES].forEach(p=>{if(!p.club)return;
   if(!m.has(p.club))m.set(p.club,{name:p.club});m.get(p.club)[p.role]=p;});

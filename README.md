@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.13.5 prototype.
+Current build: v0.14.0 prototype.
+
+v0.14.0: THREE NEW CREWS, 24 superstars total. Cascade Tidebreakers: Kai 'Riptide' Nakamura #18 (Vancouver, 10 SHOT), Bo 'Crab Pot' Halvorsen #6 (Kodiak, 9 FISTS 9 CHIN), Marisol 'The Fog' Reyes #39 (Seattle, 10 READ). Sun Belt Scorchers: Ricky 'Rattlesnake' Delgado #11 (Dallas, 9 SPD 9 DEKE), Hank 'Honky Tonk' Pruitt #92 (Nashville, 10 FISTS), Lonnie 'Gator' Pike #40 (Tampa, 10 POKE). Alpenglow: Luca 'The Chalet' Brunner #23 (Davos, 8-8-8), Fritz 'Cuckoo' Hofbauer #77 (Innsbruck, 10 CHIN), Anneliese 'Swiss Clock' Vogt #33 (Garmisch, 9 RFLX 9 1ON1). All in the roster, Turf War (with scouting reports) and Code of the Cup. Crew ratings: Great Lakes 92, Cascade 91, Eastern Bloc 90, Sun Belt 90, Alpenglow 90, Plains 89, North Atlantic 89, St. Lawrence 88.
 
 v0.13.5: North Atlantic scouting tip now hints at the trap: Hatricks (FISTS 2) looks like a free challenge, but KO him and Callahan (FISTS 9) can come in as the third man.
 

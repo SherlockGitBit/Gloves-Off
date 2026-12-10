@@ -32,7 +32,8 @@ const ST=(spd,dek,sht,grt,chk,rch,fst,chn,rfx,red,oo,pok)=>({spd,dek,sht,grt,chk
    town + bio: hometown and blurb on the player cards
    club: regional crew (v0.12.3), one finisher, enforcer and goalie each: Eastern Bloc (Novak, Crozcek, Ivanov),
    North Atlantic Gales (Hatricks, Callahan, Frostlund), St. Lawrence Tide (Silkmitts, Vachon, Flamingeau),
-   Great Lakes Freighters (Touffknuks, Brickhouse, Boardwalker), Plains Drifters (Clapperton, Longreach, Zero) */
+   Great Lakes Freighters (Touffknuks, Brickhouse, Boardwalker), Plains Drifters (Clapperton, Longreach, Zero),
+   Cascade Tidebreakers (Nakamura, Halvorsen, Reyes), Sun Belt Scorchers (Delgado, Pruitt, Pike), Alpenglow (Brunner, Hofbauer, Vogt) (v0.14.0) */
 const FINISHERS=[
  {id:'dash',  name:"Dash 'Flash' Novak",          ...ST(10,7,6,6,3,5,5,5,1,2,1,2),  num:9, skin:0,fh:0, club:'Eastern Bloc', town:'Kladno, Czechia', bio:'Once lapped a Zamboni. The Zamboni was also racing.',
    flavor:'First three strides are criminal.',
@@ -49,6 +50,15 @@ const FINISHERS=[
  {id:'paddy', name:"Paddy 'Thrice' Hatricks",     ...ST(7,9,10,6,1,3,2,2,1,1,1,1), num:19,skin:0,fh:0, club:'North Atlantic Gales', town:'Dún Laoghaire, Ireland', bio:'Learned to shoot on a frozen bog. Scored three in a game three games running, so everyone calls him Thrice.',
    flavor:'The Puck goeth where Patrick sayeth.',
    face:{eyes:'wink',brow:'one',mouth:'smirk',hair:'#c2602a',extra:['freckles','stubble']}},
+ {id:'kai',   name:"Kai 'Riptide' Nakamura",      ...ST(7,7,10,6,3,5,3,4,1,2,1,1),  num:18,skin:0,fh:0, club:'Cascade Tidebreakers', town:'Vancouver, British Columbia', bio:'Learned to shoot off a floating dock. Has not missed the net since the dock sank.',
+   flavor:'Shoots it like it owes him money.',
+   face:{eyes:'intense',brow:'flat',mouth:'smirk',hair:'#111',extra:[]}},
+ {id:'ricky', name:"Ricky 'Rattlesnake' Delgado",  ...ST(9,9,7,6,3,4,4,4,1,1,1,2),  num:11,skin:1,fh:1, club:'Sun Belt Scorchers', town:'Dallas, Texas', bio:'Learned the game on rollerblades in a mall parking lot. Has never seen a pond freeze.',
+   flavor:'Hot feet, cold blood.',
+   face:{eyes:'wide',brow:'raised',mouth:'grin',hair:'#2a1a10',extra:['eyeblack']}},
+ {id:'luca',  name:"Luca 'The Chalet' Brunner",    ...ST(8,8,8,6,3,4,4,4,1,2,1,1),  num:23,skin:0,fh:0, club:'Alpenglow', town:'Davos, Switzerland', bio:'Swiss precision on skates. Arrives at the crease exactly on time, every time.',
+   flavor:'Never early, never late, never misses.',
+   face:{eyes:'small',brow:'flat',mouth:'smirk',hair:'#3a2a1a',extra:[]}},
 ];
 const ENFORCERS=[
  {id:'wall',  name:"Wallace 'WallMan' Vachon",    ...ST(4,2,5,6,10,6,7,7,1,2,1,2), num:4, skin:0,fh:2, club:'St. Lawrence Tide', town:'Rimouski, Québec', bio:'The local zoning board officially classifies him as a structure.',
@@ -66,6 +76,15 @@ const ENFORCERS=[
  {id:'mort',  name:"Morty 'The Mortician' Crozcek",...ST(5,2,7,6,7,7,6,10,4,3,4,4),  num:55,skin:0,fh:1, club:'Eastern Bloc', town:'Trenčín, Slovakia', bio:'Runs the family funeral home in the offseason. Measures opponents on sight.',
    flavor:'No expression. He finishes every play, twice.',
    face:{eyes:'lidded',brow:'flat',mouth:'flat',hair:'#2a2a2a',extra:['darkcircles','pale']}},
+ {id:'bo',    name:"Bo 'Crab Pot' Halvorsen",      ...ST(4,2,4,6,7,7,9,9,1,1,1,2),  num:6, skin:0,fh:2, club:'Cascade Tidebreakers', town:'Kodiak, Alaska', bio:'Hauls crab pots on the Bering Sea. Hockey fights are his vacation.',
+   flavor:'Has been punched by the Bering Sea. You are not scarier.',
+   face:{eyes:'small',brow:'uni',mouth:'snarl',hair:'#8a4a22',extra:['scar']}},
+ {id:'hank',  name:"Hank 'Honky Tonk' Pruitt",     ...ST(5,3,5,6,7,6,10,7,1,1,1,1), num:92,skin:0,fh:2, club:'Sun Belt Scorchers', town:'Nashville, Tennessee', bio:'Plays bass in a honky tonk on Broadway. Fights in 4/4 time.',
+   flavor:'Hits on the downbeat.',
+   face:{eyes:'narrow',brow:'angry',mouth:'gap',hair:'#6b4a2a',extra:['stubble','blackeye']}},
+ {id:'fritz', name:"Fritz 'Cuckoo' Hofbauer",      ...ST(4,2,4,6,7,7,7,10,1,1,1,1), num:77,skin:0,fh:1, club:'Alpenglow', town:'Innsbruck, Austria', bio:'Pops out of nowhere every 15 minutes and hits somebody.',
+   flavor:'Takes a punch like a mountain takes snow.',
+   face:{eyes:'wide',brow:'raised',mouth:'gap',hair:'#c2602a',extra:[]}},
 ];
 const GOALIES=[
  {id:'octo', name:"Octavio 'OcNova' Ivanov",      ...ST(2,1,1,3,2,4,2,3,9,6,10,6), ooType:'all',   num:31,skin:1,fh:1, club:'Eastern Bloc', town:'Vladivostok, Russia', bio:'Built a sub-level into his house for the octopus pools.',
@@ -83,6 +102,15 @@ const GOALIES=[
  {id:'flam', name:"Maxi 'The Wing' Flamingeau",   ...ST(3,1,1,2,1,6,1,2,10,7,7,6),  ooType:'far',   num:30,skin:0,fh:0, club:'St. Lawrence Tide', town:'Halifax, Nova Scotia', bio:'Raised on a flamingo sanctuary. Sleeps standing on one leg, saves the same way.',
    flavor:'Naturally chicken winged. Strong poultry signal in DNA test.',
    face:{eyes:'wide',brow:'wing',mouth:'grin',hair:'#d9a24e',nose:'beak',extra:[]}},
+ {id:'mari',  name:"Marisol 'The Fog' Reyes",      ...ST(2,3,2,4,3,4,3,5,6,10,7,6), num:39,skin:1,fh:0, club:'Cascade Tidebreakers', town:'Seattle, Washington', bio:'You never see her move. The puck just is not in the net.',
+   flavor:'Reads the shot before you have thought of it.',
+   face:{eyes:'lidded',brow:'wing',mouth:'serene',hair:'#1a1010',extra:['lashes','braids']}},
+ {id:'lonnie',name:"Lonnie 'Gator' Pike",          ...ST(3,2,3,5,4,5,4,6,7,7,6,10), num:40,skin:0,fh:0, club:'Sun Belt Scorchers', town:'Tampa, Florida', bio:'Spent summers wrestling alligators on the Gulf. Pucks bite less.',
+   flavor:'Poke check like a gator snap.',
+   face:{eyes:'wide',brow:'flat',mouth:'grin',hair:'#d9a24e',extra:['freckles']}},
+ {id:'anne',  name:"Anneliese 'Swiss Clock' Vogt", ...ST(2,3,2,4,3,4,3,4,9,7,9,5), num:33,skin:0,fh:0, club:'Alpenglow', town:'Garmisch, Germany', bio:'Her mother made cuckoo clocks. She makes shooters wait.',
+   flavor:'Makes shooters wait, then makes them leave.',
+   face:{eyes:'intense',brow:'wing',mouth:'flat',hair:'#f0d58a',extra:['lashes','braids']}},
 ];
 const ALLSTARS=[...FINISHERS,...ENFORCERS,...GOALIES];
 FINISHERS.forEach(p=>p.role='fin');ENFORCERS.forEach(p=>p.role='enf');GOALIES.forEach(p=>p.role='gol');
