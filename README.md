@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.15.2 prototype.
+Current build: v0.15.3 prototype.
+
+v0.15.3: roster rows show both arrows: a blue › on the right while there is more to see, and a gold ‹ on the left as soon as you have scrolled, so you can page back from anywhere.
 
 v0.15.2: crew OVR is now the average of ICE, FIGHTS and GOALIE on a fixed 86-92 band (it used to come from raw stat totals, which overweighted the wide FIGHTS spread). Gales 92, Freighters 91, Via Ferrata 91, Eastern Bloc 90, Plains 89, St. Lawrence 88, Lackeys 87, Swamprats 86.
 

@@ -354,15 +354,14 @@ function refreshRoster(){
 }
 /* big arrow on the far side of each row: pages the row over; at the end it flips to the other side and points back */
 function addRowArrow(rowEl){
+  // two arrows: › on the right pages forward, ‹ on the left appears as soon as you've scrolled and pages back
   const wrap=document.createElement('div');wrap.className='rowWrap';
   rowEl.parentNode.insertBefore(wrap,rowEl);wrap.appendChild(rowEl);
-  const b=document.createElement('button');b.className='rowArrow';b.setAttribute('aria-label','scroll');wrap.appendChild(b);
-  const atEnd=()=>rowEl.scrollLeft+rowEl.clientWidth>=rowEl.scrollWidth-8;
-  const upd=()=>{const end=atEnd(),fits=rowEl.scrollWidth<=rowEl.clientWidth+8;
-    b.classList.toggle('back',end&&!fits);b.style.display=fits?'none':'';b.textContent=end?'‹':'›';};
-  b.onclick=e=>{e.stopPropagation();ensureAC();
-    if(atEnd())rowEl.scrollTo({left:0,behavior:'smooth'});
-    else rowEl.scrollBy({left:Math.max(200,rowEl.clientWidth*.8),behavior:'smooth'});};
+  const mk=(cls,txt,dir)=>{const b=document.createElement('button');b.className='rowArrow '+cls;b.textContent=txt;b.setAttribute('aria-label',dir>0?'scroll right':'scroll left');
+    b.onclick=e=>{e.stopPropagation();ensureAC();rowEl.scrollBy({left:dir*Math.max(200,rowEl.clientWidth*.8),behavior:'smooth'});};wrap.appendChild(b);return b;};
+  const fwd=mk('','›',1),back=mk('back','‹',-1);
+  const upd=()=>{const max=rowEl.scrollWidth-rowEl.clientWidth;
+    fwd.style.display=rowEl.scrollLeft<max-8?'':'none';back.style.display=rowEl.scrollLeft>8?'':'none';};
   rowEl.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);
   rowEl._arrowUpd=upd;
 }
