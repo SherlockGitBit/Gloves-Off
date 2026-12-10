@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.14.4 prototype.
+Current build: v0.15.0 prototype.
+
+v0.15.0: 8-TEAM BRACKETS. Code of the Cup is now quarterfinal, semifinal, final: your 3 picks vs 7 random squads built from the other 21 players (cupTeams deals a finisher, enforcer and goalie to each where the pool allows, leftovers fill gaps, lineup() slots roles). Turf War adds a red PLAYOFFS button: your crew vs the other 7 crews in the same bracket. Shared engine runBracket(you, rivals, title, sub, kind): your game is always slot 1, the other games are simmed by teamPower, a loss sims the rest so you see the champion. Result screen: Cup Champions / Turf War Champions, Runners Up, Out in the Semis, Out in the Quarters; NEW CUP RUN / NEW PLAYOFF RUN replays.
 
 v0.14.4: Goldy line now says pickaxe.
 
