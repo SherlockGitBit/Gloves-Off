@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.14.0 prototype.
+Current build: v0.14.1 prototype.
+
+v0.14.1: crews renamed and recast. LEFT COAST LACKEYS: Kai 'Gaffer' Puktuk (Vancouver, fisherman, 9 DEKE 9 GRIT, SPD/SHOT 7, CHECK 6 REACH 7 for a finisher who can defend), Goldy 'Cleaver' Hackerson (Juneau, gold miner's son, Dungeon boxing champ: 9 FISTS 9 CHIN, CHECK 7, REACH 4, no offense, best enforcer in net so far: RFLX 4 READ 2 1ON1 4 POKE 5), Marisol 'Arisol' Valcárcel (Seattle, 10 READ, "she knows your thoughts"). LOW COUNTRY SWAMPRATS: Gristle 'Tweaks' McGee (Charleston, 9 DEKE 9 GRIT, SPD 7, FISTS 7 CHIN 6, low CHECK/REACH), Hank Steelhanger (Houston, 10 FISTS, CHIN 5), Lonnie 'Gator' Pike. VIA FERRATA: Luca 'The Chalet' Brunner, Rocco Braznuccio (Cortina d'Ampezzo, 10 FISTS), Anneliese Vogt. Nicknames dropped: Dash Novak, Frida Frostlund, Sally Brickhouse, Anneliese Vogt. Crews: Great Lakes 92, Swamprats 91, Eastern Bloc 90, Lackeys 90, Via Ferrata 90, Plains 89, North Atlantic 89, St. Lawrence 88.
 
 v0.14.0: THREE NEW CREWS, 24 superstars total. Cascade Tidebreakers: Kai 'Riptide' Nakamura #18 (Vancouver, 10 SHOT), Bo 'Crab Pot' Halvorsen #6 (Kodiak, 9 FISTS 9 CHIN), Marisol 'The Fog' Reyes #39 (Seattle, 10 READ). Sun Belt Scorchers: Ricky 'Rattlesnake' Delgado #11 (Dallas, 9 SPD 9 DEKE), Hank 'Honky Tonk' Pruitt #92 (Nashville, 10 FISTS), Lonnie 'Gator' Pike #40 (Tampa, 10 POKE). Alpenglow: Luca 'The Chalet' Brunner #23 (Davos, 8-8-8), Fritz 'Cuckoo' Hofbauer #77 (Innsbruck, 10 CHIN), Anneliese 'Swiss Clock' Vogt #33 (Garmisch, 9 RFLX 9 1ON1). All in the roster, Turf War (with scouting reports) and Code of the Cup. Crew ratings: Great Lakes 92, Cascade 91, Eastern Bloc 90, Sun Belt 90, Alpenglow 90, Plains 89, North Atlantic 89, St. Lawrence 88.
 

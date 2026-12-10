@@ -455,8 +455,8 @@ refreshRoster();
    ============ */
 const CREW_INFO={'Great Lakes Freighters':'THUNDER BAY · OTTAWA · SYRACUSE','Plains Drifters':'WARROAD · FARGO · FLAGSTAFF',
   'St. Lawrence Tide':'MONTRÉAL · RIMOUSKI · HALIFAX','North Atlantic Gales':'DÚN LAOGHAIRE · SOUTH BOSTON · TROMSØ',
-  'Eastern Bloc':'KLADNO · TRENČÍN · VLADIVOSTOK','Cascade Tidebreakers':'VANCOUVER · KODIAK · SEATTLE',
-  'Sun Belt Scorchers':'DALLAS · NASHVILLE · TAMPA','Alpenglow':'DAVOS · INNSBRUCK · GARMISCH'};
+  'Eastern Bloc':'KLADNO · TRENČÍN · VLADIVOSTOK','Left Coast Lackeys':'VANCOUVER · JUNEAU · SEATTLE',
+  'Low Country Swamprats':'CHARLESTON · HOUSTON · TAMPA','Via Ferrata':"DAVOS · CORTINA D'AMPEZZO · GARMISCH"};
 /* scouting report shown under each crew's ratings: how they play, what they're best at, where to attack them */
 const CREW_SCOUT={
  'Great Lakes Freighters':{style:'Lunch pail crew. Boardwalker drops the gloves with anybody and Brickhouse reads every shooter before he shoots.',
@@ -474,15 +474,15 @@ const CREW_SCOUT={
  'St. Lawrence Tide':{style:'Silk and steel. Silkmitts dangles defenders out of their skates, Vachon hits like a building.',
    best:'The best one on one move in the league with a 10 DEKE, backed by a 10 CHECK on defense.',
    beat:'Flamingeau is all reflexes. Make him guess with a deke and the angle opens up.'},
- 'Cascade Tidebreakers':{style:'Rain city grit. Nakamura snipes from anywhere and Halvorsen makes sure nobody gets a clean look at him.',
-   best:'A 10 SHOT up front and Reyes in net, who reads plays before they happen.',
-   beat:'Halvorsen has no reach. Skate wide around him instead of through him.'},
- 'Sun Belt Scorchers':{style:'Warm weather and hot heads. Delgado dangles at full speed, Pruitt fights like the band is still playing.',
-   best:'Speed and hands up front, with a 10 FISTS goon who makes every goal expensive.',
+ 'Left Coast Lackeys':{style:'Workhorses from the wet side. Puktuk grinds and dangles, Hackerson swings like he is still working the claim.',
+   best:'A finisher who can play the body, a 9-9 goon in a fight, and Valcárcel reading every play before it happens.',
+   beat:'Hackerson has no reach. Skate wide around him instead of through him.'},
+ 'Low Country Swamprats':{style:'Scrappers out of the swamp. McGee fights for every inch and Steelhanger hangs people on the boards.',
+   best:'Grit everywhere. Even their finisher throws hands, and Steelhanger has 10 FISTS.',
    beat:'Pike lives for the poke check. Hold the puck wide, make him reach, then cut back.'},
- 'Alpenglow':{style:'Swiss watch hockey. Brunner does everything well, Hofbauer eats punches and keeps smiling.',
-   best:'Nothing rattles them. Vogt is elite on reflexes and in tight, and Hofbauer will not go down.',
-   beat:'Hofbauer cannot hit very hard. Skate right at him and make him come to you.'},
+ 'Via Ferrata':{style:'Mountain people. Brunner does everything well and Braznuccio was born with brass knuckles.',
+   best:'Vogt is elite on reflexes and in tight, and nobody hits harder than Braznuccio.',
+   beat:'Braznuccio has an ordinary chin. Drag him into a long fight.'},
 };
 const CREWS=(()=>{const m=new Map();[...FINISHERS,...ENFORCERS,...GOALIES].forEach(p=>{if(!p.club)return;
   if(!m.has(p.club))m.set(p.club,{name:p.club});m.get(p.club)[p.role]=p;});
