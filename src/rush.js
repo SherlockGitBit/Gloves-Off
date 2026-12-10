@@ -40,6 +40,8 @@ function playRush(att,useEnf,which,tut){
     const spd=clamp(A.spd*fm,1,10),dek=clamp(A.dek*fm,1,10),sht=clamp(A.sht*fm,1,10),grt=clamp(A.grt*fm,1,10);
     const atkCol=youAtt?C.you:C.riv, atkDark=youAtt?C.youDark:C.rivDark;
     const defCol=youAtt?C.riv:C.you, defDark=youAtt?C.rivDark:C.youDark;
+    // kits (v0.18.0): jerseys by mode, helmets and visors by player
+    const KA=sideKit(A,att),KE=sideKit(E,other(att)),KG=sideKit(G,other(att));
     const st={
       phase:'ready',clock:12000,clockT:0,cdT:0,litN:0,goFlash:0,
       ax:RX.cx,ay:youAtt?RB.b-34:RB.t+34,avx:0,avy:0,axPrev:RX.cx,axVel:0,holdT:0,lastAng:null,stam:1,bursting:false,burstLock:false,
@@ -659,13 +661,13 @@ function playRush(att,useEnf,which,tut){
         const ents=[
           {y:netY,draw:()=>drawNet3D(netY,!youAtt)},
           {y:st.gy,draw:()=>{
-            if(noG)drawSkater3D(st.gx,st.gy,{col:defCol,dark:defDark,skin:G.skin,fh:G.fh,num:G.num,view:youAtt?'front':'back',flip:st.ax>st.gx?1:-1,vx:0,ph:0});
+            if(noG)drawSkater3D(st.gx,st.gy,{...KG,skin:G.skin,fh:G.fh,num:G.num,view:youAtt?'front':'back',flip:st.ax>st.gx?1:-1,vx:0,ph:0});
             else{if(st.auraOn){const q=proj(st.gx,st.gy,30);ctx.save();ctx.globalAlpha=.25+.15*Math.sin(Date.now()/120);ctx.fillStyle='#b48cff';ctx.beginPath();ctx.ellipse(q.x,q.y+22*q.s,44*q.s,14*q.s,0,0,7);ctx.fill();ctx.restore();}
-              drawGoalie3D(st.gx,st.gy,{col:defCol,dark:defDark,skin:G.skin,num:G.num,braid:G.braid,view:youAtt?'front':'back'});}}},
-          {y:st.ey,draw:()=>(!youAtt&&st.controlled==='enf'&&burstStreaks(st.ex,st.ey),0)||drawSkater3D(st.ex,st.ey,{col:defCol,dark:defDark,skin:E.skin,fh:E.fh,num:E.num,view:youAtt?'front':'back',flip:st.ax>st.ex?1:-1,flash:st.eState==='tele',spin:st.eStumble>0?.5:0,ring:(!youAtt&&st.controlled==='enf')?'#9fe3ff':null,vx:0,ph:st.ePh||0})},
+              drawGoalie3D(st.gx,st.gy,{...KG,skin:G.skin,num:G.num,braid:G.braid,view:youAtt?'front':'back'});}}},
+          {y:st.ey,draw:()=>(!youAtt&&st.controlled==='enf'&&burstStreaks(st.ex,st.ey),0)||drawSkater3D(st.ex,st.ey,{...KE,skin:E.skin,fh:E.fh,num:E.num,view:youAtt?'front':'back',flip:st.ax>st.ex?1:-1,flash:st.eState==='tele',spin:st.eStumble>0?.5:0,ring:(!youAtt&&st.controlled==='enf')?'#9fe3ff':null,vx:0,ph:st.ePh||0})},
         ];
         if(st.out!=='flat'||st.endT>400)
-          ents.push({y:st.ay,draw:()=>(youAtt&&burstStreaks(st.ax,st.ay),0)||drawSkater3D(st.ax,st.ay,{col:atkCol,dark:atkDark,skin:A.skin,fh:A.fh,num:A.num,view:youAtt?'back':'front',flip:flipA,fire:fire>0,spin:st.out==='flat'?(900-st.endT)/90:0,vx:youAtt?st.avx:0,lean:dekeLean,ph:st.aPh||0})});
+          ents.push({y:st.ay,draw:()=>(youAtt&&burstStreaks(st.ax,st.ay),0)||drawSkater3D(st.ax,st.ay,{...KA,skin:A.skin,fh:A.fh,num:A.num,view:youAtt?'back':'front',flip:flipA,fire:fire>0,spin:st.out==='flat'?(900-st.endT)/90:0,vx:youAtt?st.avx:0,lean:dekeLean,ph:st.aPh||0})});
         if(st.phase==='shot'&&st.shot){
           const k=clamp(st.shot.fly/st.shot.dur,0,1);
           const z=Math.sin(Math.PI*k)*10+(st.shot.pending==='goal'&&st.shot.bardown?k*26:k*8);

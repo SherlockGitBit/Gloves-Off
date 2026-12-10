@@ -65,7 +65,9 @@ button{font-family:inherit;cursor:pointer;border:none}
 }
 #ver{position:fixed;bottom:10px;right:14px;color:#3a4a6e;font-size:11px}
 #diffRow{display:flex;align-items:center;gap:8px}
-#diffRow span{color:var(--dim);font-size:12px;letter-spacing:1px}
+#diffRow span,#kitRow span{color:var(--dim);font-size:12px;letter-spacing:1px}
+#kitRow{display:flex;align-items:center;gap:8px}
+#kitRow .segBtn.on.gold{background:linear-gradient(180deg,#ffe07a,var(--gold));border-color:var(--gold)}
 .segBtn{background:transparent;color:var(--dim);border:2px solid var(--line);border-radius:10px;padding:8px 16px;font-family:'Russo One';font-size:13px}
 .segBtn.on{background:var(--you);color:#04121c;border-color:var(--you)}
 #screen-roster{padding-top:12px;overflow:hidden;max-width:980px;width:100%}
@@ -292,9 +294,10 @@ body[data-screen="screen-crew"] #walletChip{right:auto;left:12px}
     </div>
   </div>
   <div id="diffRow"><span>CPU:</span><button class="segBtn" id="segRookie">ROOKIE</button><button class="segBtn" id="segPro">PRO</button></div>
+  <div id="kitRow" style="display:none"><span>KIT:</span><button class="segBtn" data-kit="">TEAM</button><button class="segBtn gold" data-kit="home">GOLD HOME</button><button class="segBtn gold" data-kit="away">GOLD AWAY</button></div>
   <div id="record"></div>
   <div id="crewLogos"></div>
-  <div id="ver">v0.17.9 prototype</div>
+  <div id="ver">v0.18.0 prototype</div>
 </div>
 
 <div id="screen-roster" class="screen">
@@ -387,7 +390,7 @@ const ST=(spd,dek,sht,grt,chk,rch,fst,chn,rfx,red,oo,pok)=>({spd,dek,sht,grt,chk
    Great Lakes Freighters (Touffknuks, Brickhouse, Boardwalker), Plains Stallions (Clapperton, Longreach, Zero),
    Left Coast Lackeys (Puktuk, Hackerson, Valcárcel), Low Country Swamprats (McGee, Steelhanger, Pike), Via Ferrata (Brunner, Braznuccio, Vogt) (v0.14.1) */
 const FINISHERS=[
- {id:'dash',  name:"Dash Novak",          ...ST(10,7,6,6,3,5,5,5,1,2,1,2),  num:9, skin:0,fh:0, club:'Eastern Bloc', town:'Kladno, Czechia', bio:'They used to call him the Flash, but because he blew up a Soviet munitions depot. He did escape quickly though.',
+ {id:'dash',  name:"Dash Novak",          ...ST(10,7,6,6,3,5,5,5,1,2,1,2),  visor:'clear', num:9, skin:0,fh:0, club:'Eastern Bloc', town:'Kladno, Czechia', bio:'They used to call him the Flash, but because he blew up a Soviet munitions depot. He did escape quickly though.',
    flavor:'First three strides are criminal.',
    face:{eyes:'wide',brow:'raised',mouth:'grin',hair:'#e3c063',extra:['eyeblack']}},
  {id:'buck',  name:"Bucky 'Buckin' Clapperton",   ...ST(5,4,9,10,5,5,7,7,1,2,1,1),  slapper:true, num:44,skin:1,fh:2, club:'Plains Stallions', town:'Warroad, Minnesota', bio:'His shooting practice always attracts Revolutionary War reenactors bringing him cannon balls.',
@@ -399,7 +402,7 @@ const FINISHERS=[
  {id:'tommy', name:"Tommy 'Topshelf' Touffknuks", ...ST(8,6,8,8,3,5,5,5,1,2,1,1),   num:21,skin:2,fh:0, club:'Great Lakes Freighters', town:'Thunder Bay, Ontario', bio:'5-Time Arctic Pipeline Champion and a 4-a-game cookie eater.',
    flavor:'Lives where mama hides the cookies.',
    face:{eyes:'wide',brow:'raised',mouth:'gap',hair:'#141010',extra:['freckles']}},
- {id:'paddy', name:"Paddy 'Thrice' Hatricks",     ...ST(7,9,10,6,1,3,2,2,1,1,1,1), num:19,skin:0,fh:0, club:'North Atlantic Gales', town:'Dún Laoghaire, Ireland', bio:'Learned to shoot on a frozen bog. Scored three in a game three games running, so everyone calls him Thrice.',
+ {id:'paddy', name:"Paddy 'Thrice' Hatricks",     ...ST(7,9,10,6,1,3,2,2,1,1,1,1), visor:'dark', num:19,skin:0,fh:0, club:'North Atlantic Gales', town:'Dún Laoghaire, Ireland', bio:'Learned to shoot on a frozen bog. Scored three in a game three games running, so everyone calls him Thrice.',
    flavor:'The Puck goeth where Patrick sayeth.',
    face:{eyes:'wink',brow:'one',mouth:'smirk',hair:'#c2602a',extra:['freckles','stubble']}},
  {id:'kai',   name:"Kai 'Gaffer' Puktuk",      ...ST(7,9,7,9,6,7,3,4,1,2,1,1),  num:18,skin:0,fh:0, club:'Left Coast Lackeys', town:'Vancouver, British Columbia', bio:'Commercial fisherman. Works a gaff hook all summer and works defensemen all winter.',
@@ -434,7 +437,7 @@ const ENFORCERS=[
  {id:'hank',  name:"Hank Steelhanger",     ...ST(5,3,5,6,6,5,10,7,1,1,1,1), num:92,skin:0,fh:2, club:'Low Country Swamprats', town:'Houston, Texas', bio:'Hung steel on Houston high rises before he started hanging guys on the boards.',
    flavor:'Ever been punched by an industrial port crane?',
    face:{eyes:'narrow',brow:'angry',mouth:'gap',hair:'#6b4a2a',extra:['stubble','blackeye']}},
- {id:'fritz', name:"Rocco Braznuccio",      ...ST(4,2,4,6,7,7,10,6,1,1,1,1), num:77,skin:1,fh:1, club:'Via Ferrata', town:"Cortina d'Ampezzo, Italy", bio:'Generations of rock climbers in his little alpine village bred him a pair of natural brass knuckles.',
+ {id:'fritz', name:"Rocco Braznuccio",      ...ST(4,2,4,6,7,7,10,6,1,1,1,1), visor:'dark', num:77,skin:1,fh:1, club:'Via Ferrata', town:"Cortina d'Ampezzo, Italy", bio:'Generations of rock climbers in his little alpine village bred him a pair of natural brass knuckles.',
    flavor:"If you score somethin', you better not say nothin'.",
    face:{eyes:'lidded',brow:'angry',mouth:'flat',hair:'#140e0a',extra:['stubble']}},
 ];
@@ -445,10 +448,10 @@ const GOALIES=[
  {id:'brick',name:"Sally Brickhouse",       ...ST(2,1,2,6,5,6,5,4,7,10,8,4),  ooType:'close', num:35,skin:0,fh:2, club:'Great Lakes Freighters', town:'Syracuse, New York', bio:'Stonemason by trade. Has never once been late to the crease.',
    flavor:'Already there before you shoot. Brick wall up close.',
    face:{eyes:'narrow',brow:'flat',mouth:'smirk',hair:'#3a2a1a',extra:['gum']}},
- {id:'frida',name:"Frida Frostlund", ...ST(3,2,1,3,1,4,1,2,7,7,7,10), ooType:'all',   num:29,skin:0,fh:0, braid:'#eef3ff', club:'North Atlantic Gales', town:'Tromsø, Norway', bio:'Mother of 7 decorated Olympians. None of them have ever scored on her.',
+ {id:'frida',name:"Frida Frostlund", ...ST(3,2,1,3,1,4,1,2,7,7,7,10), ooType:'all',   visor:'clear', num:29,skin:0,fh:0, braid:'#eef3ff', club:'North Atlantic Gales', town:'Tromsø, Norway', bio:'Mother of 7 decorated Olympians. None of them have ever scored on her.',
    flavor:'Lone Mother Wolf. Icy poker from Niflheim.',
    face:{eyes:'icy',brow:'angry',mouth:'flat',hair:'#eef3ff',extra:['warpaint','braids','lashes']}},
- {id:'zero', name:"Johnny 'No Chance' Zero",      ...ST(2,1,1,3,2,4,2,3,8,9,8,4),  ooType:'clutch',num:1, skin:2,fh:0, club:'Plains Stallions', town:'Flagstaff, Arizona', bio:'Resting heart rate of 31. Took number 1 because 0 felt too flashy.',
+ {id:'zero', name:"Johnny 'No Chance' Zero",      ...ST(2,1,1,3,2,4,2,3,8,9,8,4),  ooType:'clutch',visor:'dark', num:1, skin:2,fh:0, club:'Plains Stallions', town:'Flagstaff, Arizona', bio:'Resting heart rate of 31. Took number 1 because 0 felt too flashy.',
    flavor:'Heart rate of a cactus. There when you need him the most.',
    face:{eyes:'lidded',brow:'flat',mouth:'flat',hair:'#111',extra:['toothpick']}},
  {id:'flam', name:"Maxi 'The Wing' Flamingeau",   ...ST(3,1,1,2,1,6,1,2,10,7,7,6),  ooType:'far',   num:30,skin:0,fh:0, club:'St. Lawrence Tide', town:'Halifax, Nova Scotia', bio:'Raised on a flamingo sanctuary. Sleeps standing on one leg, saves the same way.',
@@ -1022,6 +1025,50 @@ function drawCrowd(x0,y0,w,h,rowH,seed){
 }
 
 /* ============ drawing: big-head hockey players ============ */
+/* ============ kits (v0.18.0): crew jerseys, helmets, visors ============
+   Every player always wears his crew helmet (and visor if he has one), so in blue v red modes the helmet and number tell you who is who.
+   Turf War: crews in real jerseys (you home, CPU away). Code of the Cup: your guys in their crews' away whites, the ladder in black, #1 in gold.
+   Win the Cup and you can wear the Golds, home or away, in any mode. Crew logos never change. */
+const CREW_KIT={
+ 'Great Lakes Freighters':{main:'#1d3c78',trim:'#ff8a3d',num:'#ffffff'},
+ 'Eastern Bloc':         {main:'#a3202f',trim:'#f2c03a',num:'#f2c03a'},
+ 'Plains Stallions':     {main:'#9a6b22',trim:'#2b2012',num:'#f6deaa'},
+ 'North Atlantic Gales': {main:'#0f7d86',trim:'#e8fbff',num:'#ffffff'},
+ 'St. Lawrence Tide':    {main:'#2a5fd0',trim:'#ffffff',num:'#ffffff'},
+ 'Left Coast Lackeys':   {main:'#2e7d4f',trim:'#d7e6dd',num:'#ffffff'},
+ 'Low Country Swamprats':{main:'#5f6b2a',trim:'#d9e08a',num:'#d9e08a'},
+ 'Via Ferrata':          {main:'#5b616d',trim:'#ff9a3c',num:'#ff9a3c'}};
+const KIT_WHITE='#eef2f7';
+function crewKit(p){return CREW_KIT[p&&p.club]||{main:'#4a5468',trim:'#cfd8e6',num:'#fff'};}
+function helmOf(p){const c=crewKit(p);return {helm:c.main,helm2:c.trim,visor:p&&p.visor||null};}
+function homeKit(c){return {col:c.main,dark:c.trim,stripe:c.trim,numCol:c.num,pants:c.main};}
+function awayKit(c){return {col:KIT_WHITE,dark:c.main,stripe:c.main,numCol:c.main,pants:c.main};}
+const KIT_BLACK={col:'#1c1f27',dark:'#4a505e',stripe:'#c9d1dd',numCol:'#ffffff',pants:'#1c1f27',helm:'#1c1f27',helm2:'#c9d1dd'};
+const KIT_GOLD_HOME={col:'#f2c03a',dark:'#1a1408',stripe:'#1a1408',numCol:'#1a1408',pants:'#1a1408',helm:'#f2c03a',helm2:'#1a1408'};
+const KIT_GOLD_AWAY={col:'#f6f1e2',dark:'#d9a520',stripe:'#d9a520',numCol:'#b8860b',pants:'#d9a520',helm:'#f2c03a',helm2:'#fff6d8'};
+function goldsUnlocked(){try{return (career&&career.cups>0)||localStorage.getItem('go_golds')==='1';}catch(e){return false;}}
+function goldPick(){try{const v=localStorage.getItem('go_gold')||'';return goldsUnlocked()?v:'';}catch(e){return '';}}
+/* the kit a player wears on the ice right now. side: 'you' or 'cpu' */
+function sideKit(p,side){
+  const h=helmOf(p),g=side==='you'?goldPick():'',classic=typeof practice!=='undefined'&&practice||typeof tutorialOn!=='undefined'&&tutorialOn;
+  if(g)return Object.assign({},g==='away'?KIT_GOLD_AWAY:KIT_GOLD_HOME,{visor:h.visor});
+  if(!classic&&typeof cupMode!=='undefined'&&cupMode){
+    if(side==='you')return Object.assign(awayKit(crewKit(p)),h);
+    const top=teams&&teams.cpu&&teams.cpu.rank===1&&goldPick()==='';
+    return Object.assign({},top?KIT_GOLD_HOME:KIT_BLACK,{visor:h.visor});
+  }
+  if(!classic&&typeof crewMode!=='undefined'&&crewMode)return Object.assign(side==='you'?homeKit(crewKit(p)):awayKit(crewKit(p)),h);
+  return Object.assign(side==='you'?{col:C.you,dark:C.youDark}:{col:C.riv,dark:C.rivDark},h);
+}
+/* visor band over the eyes, drawn in head space: cx,cy centre, w,h size */
+function drawVisor(c,type,cx,cy,w,h){
+  if(!type)return;
+  c.save();c.fillStyle=type==='dark'?'rgba(18,22,34,.88)':'rgba(185,228,255,.30)';
+  c.beginPath();c.moveTo(cx-w/2,cy-h/2);c.lineTo(cx+w/2,cy-h/2);c.quadraticCurveTo(cx+w/2+1,cy+h/2,cx+w/2-2,cy+h/2);c.lineTo(cx-w/2+2,cy+h/2);c.quadraticCurveTo(cx-w/2-1,cy+h/2,cx-w/2,cy-h/2);c.closePath();c.fill();
+  c.strokeStyle=type==='dark'?'rgba(120,140,170,.7)':'rgba(230,245,255,.75)';c.lineWidth=Math.max(.8,h*.12);c.stroke();
+  c.fillStyle='rgba(255,255,255,'+(type==='dark'?.35:.55)+')';c.fillRect(cx-w*.32,cy-h*.28,w*.22,h*.18);
+  c.restore();
+}
 function drawChibiSkater(x,y,o){
   ctx.save();ctx.translate(x,y);
   ctx.fillStyle='rgba(20,40,70,.2)';ctx.beginPath();ctx.ellipse(0,2,17,7,0,0,7);ctx.fill();
@@ -1033,7 +1080,7 @@ function drawChibiSkater(x,y,o){
   ctx.fillStyle='#1a1a22';rr2(-11+l1*.4,-6,9,7,2);rr2(2+l2*.4,-6,9,7,2);
   ctx.strokeStyle='#cfd9e6';ctx.lineWidth=1.5;
   ctx.beginPath();ctx.moveTo(-11+l1*.4,2);ctx.lineTo(-2+l1*.4,2);ctx.moveTo(2+l2*.4,2);ctx.lineTo(11+l2*.4,2);ctx.stroke();
-  ctx.fillStyle=o.col;rr2(-9+l1*.5,-17,7,12,2);rr2(2+l2*.5,-17,7,12,2);
+  ctx.fillStyle=o.pants||o.col;rr2(-9+l1*.5,-17,7,12,2);rr2(2+l2*.5,-17,7,12,2);
   ctx.fillStyle='#fff';ctx.fillRect(-9+l1*.5,-13,7,2.5);ctx.fillRect(2+l2*.5,-13,7,2.5);
   ctx.fillStyle='#141a2e';rr2(-12,-28,24,13,5);
   ctx.fillStyle=o.col;
@@ -1041,7 +1088,7 @@ function drawChibiSkater(x,y,o){
   ctx.beginPath();ctx.arc(-15,-44,5,0,7);ctx.fill();
   ctx.beginPath();ctx.arc(15,-44,5,0,7);ctx.fill();
   ctx.fillStyle=o.dark;ctx.fillRect(-17,-46,34,5);
-  ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(-13.5,-30,27,3);
+  ctx.fillStyle=o.stripe||'rgba(255,255,255,.9)';ctx.fillRect(-13.5,-30,27,3);
   if(o.stick!==false){
     ctx.strokeStyle='#7a5a2b';ctx.lineWidth=3;
     ctx.beginPath();ctx.moveTo(-14*flip,-30);ctx.lineTo(26*flip,-10);ctx.lineTo(38*flip,-2);ctx.stroke();
@@ -1056,12 +1103,13 @@ function drawChibiSkater(x,y,o){
   ctx.fillStyle=skin;ctx.fillRect(-3,-49,6,5);
   ctx.beginPath();ctx.arc(0,hy,12.5,0,7);ctx.fill();
   rr2(-6,hy+8,12,6,3);
-  ctx.fillStyle=o.dark;ctx.beginPath();ctx.arc(0,hy-2,13,Math.PI,0);ctx.fill();
+  const hm=o.helm||o.dark,hm2=o.helm2||o.col;
+  ctx.fillStyle=hm;ctx.beginPath();ctx.arc(0,hy-2,13,Math.PI,0);ctx.fill();
   ctx.fillRect(-13,hy-3,26,3);
-  ctx.fillStyle=o.col;ctx.fillRect(-13,hy-5,26,2.5);
+  ctx.fillStyle=hm2;ctx.fillRect(-13,hy-5,26,2.5);
   if(o.view==='back'){
-    ctx.fillStyle=o.dark;ctx.beginPath();ctx.arc(0,hy+1,12,0,Math.PI);ctx.fill();
-    ctx.fillStyle='#fff';ctx.font="bold 11px 'Russo One'";ctx.textAlign='center';
+    ctx.fillStyle=hm;ctx.beginPath();ctx.arc(0,hy+1,12,0,Math.PI);ctx.fill();
+    ctx.fillStyle=o.numCol||'#fff';ctx.font="bold 11px 'Russo One'";ctx.textAlign='center';
     ctx.fillText(o.num!=null?o.num:'',0,-32);
   }else{
     ctx.fillStyle='#17202e';
@@ -1073,6 +1121,7 @@ function drawChibiSkater(x,y,o){
     ctx.beginPath();ctx.moveTo(-3+flip,hy+10);ctx.lineTo(3+flip,hy+10);ctx.stroke();
     if(o.fh===1){ctx.fillStyle='#3d2a16';rr2(-5+flip,hy+5.5,10,2.6,1.3);}
     if(o.fh===2){ctx.fillStyle='#3d2a16';ctx.beginPath();ctx.arc(flip,hy+8,7,0,Math.PI);ctx.fill();}
+    drawVisor(ctx,o.visor,flip,hy-1,22,6.5);
   }
   if(o.flash){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.globalAlpha=.5+.5*Math.sin(Date.now()/50);ctx.beginPath();ctx.arc(0,-30,26,0,7);ctx.stroke();ctx.globalAlpha=1;
     ctx.fillStyle='#ffd34d';ctx.font='bold 16px system-ui';ctx.textAlign='center';ctx.fillText('!',0,-78);}
@@ -1093,7 +1142,7 @@ function drawChibiGoalie(x,y,o){
   // chest
   ctx.fillStyle=o.col;rr2(-16,-50,32,20,8);
   ctx.fillStyle=o.dark;ctx.fillRect(-16,-50,32,5);
-  ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(-16,-33,32,3);
+  ctx.fillStyle=o.stripe||'rgba(255,255,255,.9)';ctx.fillRect(-16,-33,32,3);
   // trapper + blocker
   ctx.fillStyle='#8a5a2b';ctx.beginPath();ctx.arc(-22,-38,7.5,0,7);ctx.fill();
   ctx.fillStyle='#cfd4de';rr2(16,-44,10,12,3);
@@ -1106,15 +1155,23 @@ function drawChibiGoalie(x,y,o){
       ctx.fillStyle='#7fb8ff';ctx.beginPath();ctx.arc(sd*12,hy+27,2.4,0,7);ctx.fill();});ctx.lineCap='butt';}
   ctx.fillStyle=SKINS[o.skin||0];ctx.beginPath();ctx.arc(0,hy,13,0,7);ctx.fill();
   if(o.view==='back'){
-    ctx.fillStyle='#e9edf4';ctx.beginPath();ctx.arc(0,hy,13,0,7);ctx.fill();
-    ctx.fillStyle=o.col;ctx.fillRect(-13,hy-3,26,4);
-    ctx.fillStyle='#fff';ctx.font="bold 11px 'Russo One'";ctx.textAlign='center';ctx.fillText(o.num!=null?o.num:'',0,-37);
+    ctx.fillStyle=o.helm||'#e9edf4';ctx.beginPath();ctx.arc(0,hy,13,0,7);ctx.fill();
+    ctx.fillStyle=o.helm2||o.col;ctx.fillRect(-13,hy-3,26,4);
+    ctx.fillStyle=o.numCol||'#fff';ctx.font="bold 11px 'Russo One'";ctx.textAlign='center';ctx.fillText(o.num!=null?o.num:'',0,-37);
   }else{
-    ctx.fillStyle='#e9edf4';ctx.beginPath();ctx.arc(0,hy-1,13.2,Math.PI*.95,Math.PI*2.05);ctx.fill();
-    ctx.fillStyle=o.col;ctx.fillRect(-13,hy-6,26,3);
+    ctx.fillStyle=o.helm||'#e9edf4';ctx.beginPath();ctx.arc(0,hy-1,13.2,Math.PI*.95,Math.PI*2.05);ctx.fill();
+    ctx.fillStyle=o.helm2||o.col;ctx.fillRect(-13,hy-6,26,3);
+    if(o.visor){
+      // helmet and visor with a half cage under it (Frida, Johnny)
+      ctx.fillStyle='#17202e';ctx.beginPath();ctx.arc(-4.5,hy,1.8,0,7);ctx.arc(4.5,hy,1.8,0,7);ctx.fill();
+      drawVisor(ctx,o.visor,0,hy-.5,22,6.5);
+      ctx.strokeStyle='#9aa7ba';ctx.lineWidth=1.2;
+      for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(i*5,hy+3);ctx.lineTo(i*5,hy+9);ctx.stroke();}
+      ctx.beginPath();ctx.moveTo(-8,hy+5.5);ctx.lineTo(8,hy+5.5);ctx.stroke();
+    }else{
     ctx.strokeStyle='#9aa7ba';ctx.lineWidth=1.2;
     for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(i*5,hy-1);ctx.lineTo(i*5,hy+8);ctx.stroke();}
-    ctx.beginPath();ctx.moveTo(-8,hy+3);ctx.lineTo(8,hy+3);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-8,hy+3);ctx.lineTo(8,hy+3);ctx.stroke();}
   }
   ctx.restore();
 }
@@ -1192,8 +1249,10 @@ function drawClock(msLeft){
 function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=(n>>8)&255,b=n&255;
   r=clamp(Math.round(r*f),0,255);g=clamp(Math.round(g*f),0,255);b=clamp(Math.round(b*f),0,255);return '#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1);}
 function drawPortrait(cx,cy,p,col,dark,k,c){return drawPortraitOn(c||ctx,cx,cy,p,col,dark,k);}
+/* col can be a kit object (sideKit / homeKit): then dark is ignored and helmet, stripe and number come from the kit */
 /* draws on any 2D context (the roster cards render their headshots on their own small canvases) */
 function drawPortraitOn(ctx,cx,cy,p,col,dark,k){
+  const KT=Object.assign(helmOf(p),typeof col==='object'&&col?col:{col,dark});col=KT.col;dark=KT.dark;
   const rr2=(x,y,w,h,r)=>{ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();ctx.fill();};
   const F=p.face||{eyes:'wide',brow:'flat',mouth:'flat',hair:'#2a1a10',extra:[]}, X=F.extra||[], has=e=>X.includes(e);
   let skin=SKINS[p.skin||0];if(has('pale'))skin=shade(skin,1.08);
@@ -1202,8 +1261,8 @@ function drawPortraitOn(ctx,cx,cy,p,col,dark,k){
   // shoulders + jersey
   ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(-40,48);ctx.quadraticCurveTo(-38,22,-14,18);ctx.lineTo(14,18);ctx.quadraticCurveTo(38,22,40,48);ctx.closePath();ctx.fill();
   ctx.fillStyle=dark;ctx.beginPath();ctx.moveTo(-14,18);ctx.lineTo(0,30);ctx.lineTo(14,18);ctx.closePath();ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(-36,38,72,3);
-  if(!drawPortraitOn.noNum){ctx.fillStyle='#fff';ctx.font="bold 10px 'Russo One'";ctx.textAlign='center';ctx.fillText(p.num,-25,28);}
+  ctx.fillStyle=KT.stripe||'rgba(255,255,255,.85)';ctx.fillRect(-36,38,72,3);
+  if(!drawPortraitOn.noNum){ctx.fillStyle=KT.numCol||'#fff';ctx.font="bold 10px 'Russo One'";ctx.textAlign='center';ctx.fillText(p.num,-25,28);}
   // braids behind
   if(has('braids')){ctx.strokeStyle=F.hair;ctx.lineWidth=7;ctx.lineCap='round';
     [-1,1].forEach(sd=>{ctx.beginPath();ctx.moveTo(sd*16,-2);ctx.quadraticCurveTo(sd*25,16,sd*20,36);ctx.stroke();
@@ -1278,18 +1337,20 @@ function drawPortraitOn(ctx,cx,cy,p,col,dark,k){
   if(has('scar')){ctx.strokeStyle='#b0574e';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(-14,-13);ctx.lineTo(-9,-3);ctx.stroke();
     for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(-14+i*1.8,-10+i*3);ctx.lineTo(-10.5+i*1.8,-11+i*3);ctx.stroke();}}
   // headgear
-  if(p.role==='gol'){
+  if(p.role==='gol'&&!KT.visor){
     // mask pushed up on the forehead
-    ctx.fillStyle='#eef2f8';ctx.beginPath();ctx.ellipse(0,-17,R*1.02,11,0,Math.PI,0);ctx.lineTo(R*1.02,-15);ctx.quadraticCurveTo(0,-9,-R*1.02,-15);ctx.closePath();ctx.fill();
-    ctx.fillStyle=col;ctx.fillRect(-R*.95,-22,R*1.9,3);
+    ctx.fillStyle=KT.helm||'#eef2f8';ctx.beginPath();ctx.ellipse(0,-17,R*1.02,11,0,Math.PI,0);ctx.lineTo(R*1.02,-15);ctx.quadraticCurveTo(0,-9,-R*1.02,-15);ctx.closePath();ctx.fill();
+    ctx.fillStyle=KT.helm2||col;ctx.fillRect(-R*.95,-22,R*1.9,3);
     ctx.strokeStyle='#9aa7ba';ctx.lineWidth=1.5;for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(i*5,-14);ctx.lineTo(i*5.4,-25);ctx.stroke();}
     if(has('braids')){ctx.fillStyle=F.hair;[-1,1].forEach(sd=>{ctx.beginPath();ctx.moveTo(sd*R*.98,-14);ctx.quadraticCurveTo(sd*R*1.1,-4,sd*R*.85,0);ctx.lineTo(sd*R*.7,-12);ctx.closePath();ctx.fill();});}
   }else{
     if(has('bald')){ctx.fillStyle='rgba(255,255,255,.18)';ctx.beginPath();ctx.ellipse(-6,-16,6,3,-.4,0,7);ctx.fill();}
-    ctx.fillStyle=dark;ctx.beginPath();ctx.arc(0,-6,R*1.06,Math.PI*1.02,Math.PI*1.98);ctx.closePath();ctx.fill();
+    ctx.fillStyle=KT.helm||dark;ctx.beginPath();ctx.arc(0,-6,R*1.06,Math.PI*1.02,Math.PI*1.98);ctx.closePath();ctx.fill();
     ctx.fillRect(-R*1.06,-9,R*2.12,4);
-    ctx.fillStyle=col;ctx.fillRect(-R*1.04,-12,R*2.08,3);
+    ctx.fillStyle=KT.helm2||col;ctx.fillRect(-R*1.04,-12,R*2.08,3);
     ctx.fillStyle='rgba(255,255,255,.2)';ctx.beginPath();ctx.ellipse(-8,-21,7,3,-.3,0,7);ctx.fill();
+    if(p.role==='gol'&&has('braids')){ctx.fillStyle=F.hair;[-1,1].forEach(sd=>{ctx.beginPath();ctx.moveTo(sd*R*.98,-8);ctx.quadraticCurveTo(sd*R*1.1,0,sd*R*.85,4);ctx.lineTo(sd*R*.7,-6);ctx.closePath();ctx.fill();});}
+    drawVisor(ctx,KT.visor,0,-1,R*1.75,9);
   }
   ctx.restore();
 }
@@ -1471,6 +1532,8 @@ function playRush(att,useEnf,which,tut){
     const spd=clamp(A.spd*fm,1,10),dek=clamp(A.dek*fm,1,10),sht=clamp(A.sht*fm,1,10),grt=clamp(A.grt*fm,1,10);
     const atkCol=youAtt?C.you:C.riv, atkDark=youAtt?C.youDark:C.rivDark;
     const defCol=youAtt?C.riv:C.you, defDark=youAtt?C.rivDark:C.youDark;
+    // kits (v0.18.0): jerseys by mode, helmets and visors by player
+    const KA=sideKit(A,att),KE=sideKit(E,other(att)),KG=sideKit(G,other(att));
     const st={
       phase:'ready',clock:12000,clockT:0,cdT:0,litN:0,goFlash:0,
       ax:RX.cx,ay:youAtt?RB.b-34:RB.t+34,avx:0,avy:0,axPrev:RX.cx,axVel:0,holdT:0,lastAng:null,stam:1,bursting:false,burstLock:false,
@@ -2090,13 +2153,13 @@ function playRush(att,useEnf,which,tut){
         const ents=[
           {y:netY,draw:()=>drawNet3D(netY,!youAtt)},
           {y:st.gy,draw:()=>{
-            if(noG)drawSkater3D(st.gx,st.gy,{col:defCol,dark:defDark,skin:G.skin,fh:G.fh,num:G.num,view:youAtt?'front':'back',flip:st.ax>st.gx?1:-1,vx:0,ph:0});
+            if(noG)drawSkater3D(st.gx,st.gy,{...KG,skin:G.skin,fh:G.fh,num:G.num,view:youAtt?'front':'back',flip:st.ax>st.gx?1:-1,vx:0,ph:0});
             else{if(st.auraOn){const q=proj(st.gx,st.gy,30);ctx.save();ctx.globalAlpha=.25+.15*Math.sin(Date.now()/120);ctx.fillStyle='#b48cff';ctx.beginPath();ctx.ellipse(q.x,q.y+22*q.s,44*q.s,14*q.s,0,0,7);ctx.fill();ctx.restore();}
-              drawGoalie3D(st.gx,st.gy,{col:defCol,dark:defDark,skin:G.skin,num:G.num,braid:G.braid,view:youAtt?'front':'back'});}}},
-          {y:st.ey,draw:()=>(!youAtt&&st.controlled==='enf'&&burstStreaks(st.ex,st.ey),0)||drawSkater3D(st.ex,st.ey,{col:defCol,dark:defDark,skin:E.skin,fh:E.fh,num:E.num,view:youAtt?'front':'back',flip:st.ax>st.ex?1:-1,flash:st.eState==='tele',spin:st.eStumble>0?.5:0,ring:(!youAtt&&st.controlled==='enf')?'#9fe3ff':null,vx:0,ph:st.ePh||0})},
+              drawGoalie3D(st.gx,st.gy,{...KG,skin:G.skin,num:G.num,braid:G.braid,view:youAtt?'front':'back'});}}},
+          {y:st.ey,draw:()=>(!youAtt&&st.controlled==='enf'&&burstStreaks(st.ex,st.ey),0)||drawSkater3D(st.ex,st.ey,{...KE,skin:E.skin,fh:E.fh,num:E.num,view:youAtt?'front':'back',flip:st.ax>st.ex?1:-1,flash:st.eState==='tele',spin:st.eStumble>0?.5:0,ring:(!youAtt&&st.controlled==='enf')?'#9fe3ff':null,vx:0,ph:st.ePh||0})},
         ];
         if(st.out!=='flat'||st.endT>400)
-          ents.push({y:st.ay,draw:()=>(youAtt&&burstStreaks(st.ax,st.ay),0)||drawSkater3D(st.ax,st.ay,{col:atkCol,dark:atkDark,skin:A.skin,fh:A.fh,num:A.num,view:youAtt?'back':'front',flip:flipA,fire:fire>0,spin:st.out==='flat'?(900-st.endT)/90:0,vx:youAtt?st.avx:0,lean:dekeLean,ph:st.aPh||0})});
+          ents.push({y:st.ay,draw:()=>(youAtt&&burstStreaks(st.ax,st.ay),0)||drawSkater3D(st.ax,st.ay,{...KA,skin:A.skin,fh:A.fh,num:A.num,view:youAtt?'back':'front',flip:flipA,fire:fire>0,spin:st.out==='flat'?(900-st.endT)/90:0,vx:youAtt?st.avx:0,lean:dekeLean,ph:st.aPh||0})});
         if(st.phase==='shot'&&st.shot){
           const k=clamp(st.shot.fly/st.shot.dur,0,1);
           const z=Math.sin(Math.PI*k)*10+(st.shot.pending==='goal'&&st.shot.bardown?k*26:k*8);
@@ -2368,8 +2431,8 @@ function playFight(opts){
         ctx.fillStyle='#7a4e22';rr2(FC.x-82,FC.y+70,24,14,5);rr2(FC.x+58,FC.y+78,24,14,5);
         const pObj={x:st.px,y:st.py},cObj={x:st.cx,y:st.cy};
         const list=[
-          {y:st.py,fn:()=>drawFightChibi(pObj,cObj,opts.pColor,opts.pLook,{ext:st.pExt,hurt:st.pHurt,down:st.pDown,wind:false,jersey:0})},
-          {y:st.cy,fn:()=>drawFightChibi(cObj,pObj,opts.cColor,opts.cLook,{ext:st.cExt,hurt:st.cHurt,down:st.cDown,wind:st.oppState==='wind',jersey:st.cJersey>0?1:0})},
+          {y:st.py,fn:()=>drawFightChibi(pObj,cObj,opts.pJersey||opts.pColor,opts.pLook,{ext:st.pExt,hurt:st.pHurt,down:st.pDown,wind:false,jersey:0})},
+          {y:st.cy,fn:()=>drawFightChibi(cObj,pObj,opts.cJersey||opts.cColor,opts.cLook,{ext:st.cExt,hurt:st.cHurt,down:st.cDown,wind:st.oppState==='wind',jersey:st.cJersey>0?1:0})},
         ];
         list.sort((a,b)=>a.y-b.y).forEach(e=>e.fn());
         barUI(26,30,220,st.hpP/st.maxP,opts.pColor,opts.pName,true);
@@ -2414,9 +2477,9 @@ function playFight(opts){
       ctx.beginPath();ctx.arc(-29,-88,9,0,7);ctx.fill();
       ctx.beginPath();ctx.arc(29,-88,9,0,7);ctx.fill();
       ctx.fillStyle=look.dark;ctx.fillRect(-32,-92,64,9);
-      ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(-26,-60,52,5);
+      ctx.fillStyle=look.stripe||'rgba(255,255,255,.9)';ctx.fillRect(-26,-60,52,5);
       if(!(pose.jersey>0)){
-        ctx.fillStyle='#fff';ctx.font="bold 17px 'Russo One'";ctx.textAlign='center';
+        ctx.fillStyle=look.numCol||'#fff';ctx.font="bold 17px 'Russo One'";ctx.textAlign='center';
         ctx.fillText(look.num!=null?look.num:'',0,-66);
       }
       if(pose.jersey>0){
@@ -2601,7 +2664,7 @@ function drawTossArena(cy,t){
   ctx.fillStyle='rgba(60,120,220,.6)';ctx.beginPath();ctx.ellipse(W/2,IN_DOT-cy,7,3,0,0,7);ctx.fill();
   // rival Finisher across the dot, facing you
   if(teams.cpu.fin){const p=teams.cpu.fin;ctx.save();ctx.translate(W/2+180,IN_DOT-8-cy);ctx.scale(.9,.9);
-    drawChibiSkater(0,0,{col:C.riv,dark:C.rivDark,skin:p.skin,fh:p.fh,num:p.num,view:'front',flip:-1,vx:0,ph:0});ctx.restore();}
+    drawChibiSkater(0,0,{...sideKit(p,'cpu'),skin:p.skin,fh:p.fh,num:p.num,view:'front',flip:-1,vx:0,ph:0});ctx.restore();}
   // jumbotron
   drawJumbotron(W/2,30-cy,t);
 }
@@ -2612,7 +2675,7 @@ function drawHeadshot(x,y,p,tag,col,dark,right){
   ctx.fillStyle='rgba(8,12,24,.9)';rr2(x,y,w,h+16,9);
   ctx.save();ctx.beginPath();ctx.rect(x+3,y+3,w-6,h-3);ctx.clip();
   const g=ctx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#24365e');g.addColorStop(1,'#0c1428');ctx.fillStyle=g;ctx.fillRect(x+3,y+3,w-6,h-3);
-  drawPortrait(x+w/2,y+32,p,col,dark,1.05);
+  drawPortrait(x+w/2,y+32,p,sideKit(p,right?'cpu':'you'),null,1.05);
   ctx.restore();
   ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+9,y);ctx.arcTo(x+w,y,x+w,y+h+16,9);ctx.arcTo(x+w,y+h+16,x,y+h+16,9);ctx.arcTo(x,y+h+16,x,y,9);ctx.arcTo(x,y,x+w,y,9);ctx.closePath();ctx.stroke();
   ctx.fillStyle='rgba(8,12,24,.8)';rr2(x+4,y+4,tag.length*5.6+8,12,4);
@@ -2742,7 +2805,7 @@ function playCoinToss(){
         }
         // your Finisher, from behind, right in front of the camera
         if(teams.you.fin){const p=teams.you.fin;ctx.save();ctx.translate(W/2-130,IN_CAM_END+H-cy);ctx.scale(1.7,1.7);
-          drawChibiSkater(0,0,{col:C.you,dark:C.youDark,skin:p.skin,fh:p.fh,num:p.num,view:'back',flip:1,vx:0,ph:0});ctx.restore();}
+          drawChibiSkater(0,0,{...sideKit(p,'you'),skin:p.skin,fh:p.fh,num:p.num,view:'back',flip:1,vx:0,ph:0});ctx.restore();}
         drawParts(st.parts);
         drawSquads(1);
         // text
@@ -2795,7 +2858,8 @@ async function pickGoon(title,body,side,yesLabel,noLabel){
 function fightOpts(pP,pIsYou,cP,label,pBuff,cBuff){
   const pk=fightKit(pP),ck=fightKit(cP);
   if(pBuff)pk.fast*=1.1;if(cBuff)ck.fast*=1.1;  // an enforcer fighting twice in a row is warmed up: 1.1x punch speed
-  return {pName:shortName(pP),pKit:pk,pColor:C.you,pLook:look(pP,C.youDark),cName:shortName(cP),cKit:ck,cColor:C.riv,cLook:look(cP,C.rivDark),label};
+  const pj=sideKit(pP,'you'),cj=sideKit(cP,'cpu');
+  return {pName:shortName(pP),pKit:pk,pColor:C.you,pJersey:pj.col,pLook:Object.assign(look(pP,pj.dark),{numCol:pj.numCol,stripe:pj.stripe}),cName:shortName(cP),cKit:ck,cColor:C.riv,cJersey:cj.col,cLook:Object.assign(look(cP,cj.dark),{numCol:cj.numCol,stripe:cj.stripe}),label};
 }
 async function runAttempt(att,goon,which){
   const def=other(att);
@@ -3134,7 +3198,8 @@ function headCanvas(p,w,h,padB){
   const x=c.getContext('2d');x.scale(dpr,dpr);
   const k=Hc/74; // chin sits just above the signature banner
   drawPortraitOn.noNum=true; // the card already shows the number big in the corner
-  try{drawPortrait(Wc/2,Hc-(padB==null?22:padB)-22*k,p,C.you,C.youDark,k,x);}catch(e){}
+  // cards show each guy in his crew's home sweater
+  try{drawPortrait(Wc/2,Hc-(padB==null?22:padB)-22*k,p,homeKit(crewKit(p)),null,k,x);}catch(e){}
   drawPortraitOn.noNum=false;
   return c;
 }
@@ -3300,7 +3365,7 @@ async function gauntletLoop(){
     first=false;
     if(go==='cash'){cupCashOut(G,`Walked away at rung ${G.rung+1}.`);return;}
     if(go!=='go'){gauntletSave(G);show('screen-title');$('record').textContent=recordLine();checkRotate();startMusic('menu');return;}
-    teams.you=you;teams.cpu=opp;
+    teams.you=you;teams.cpu=opp;opp.rank=rank; // #1 wears gold, the rest of the ladder wears black
     const res=await runMatch({cup:`GAUNTLET · #${rank}`,oppName:opp.name});
     if(!res){gauntletSave(G);return;}
     show('screen-match');
@@ -3372,6 +3437,8 @@ async function runBracket(you,rivals,title,sub,kind){
 }
 function cupResult(stage,note){
   startMusic('menu');
+  if(stage==='champ'&&bracketKind==='Cup'){let first=true;try{first=localStorage.getItem('go_golds')!=='1';localStorage.setItem('go_golds','1');}catch(e){}renderKitRow();
+    if(first)note+=' You earned the Golds: wear them home or away in any mode (KIT on the title screen).';}
   $('resHead').textContent=stage==='champ'?(bracketKind==='Turf'?'TURF WAR CHAMPIONS':'CUP CHAMPIONS'):stage==='cash'?'CASHED OUT':stage==='final'?'RUNNERS UP':'KNOCKED OUT';
   $('resHead').style.color=stage==='champ'||stage==='cash'?C.gold:C.riv;
   $('resScore').textContent=stage==='champ'?'🏆':stage==='cash'?'POT BANKED':stage==='final'?'LOST THE FINAL':stage==='semi'?'OUT IN THE SEMIS':'OUT IN THE QUARTERS';
@@ -3510,7 +3577,7 @@ function openCrewCard(p){
   const top=$('bigTop');if(top)top.prepend(headCanvas(p,top.clientWidth,top.clientHeight));
 }
 let crewMode=false;
-$('crewBtn').onclick=()=>{ensureAC();startMusic('menu');crewMode=true;
+$('crewBtn').onclick=()=>{ensureAC();startMusic('menu');crewMode=true;cupMode=false;
   if(crewSel.you===crewSel.cpu)crewSel.cpu=(crewSel.you+1)%CREWS.length;
   show('screen-crew');renderCrew('you');renderCrew('cpu');checkRotate();};
 $('crewBack').onclick=()=>{crewMode=false;show('screen-title');checkRotate();};
@@ -3574,6 +3641,13 @@ $('rematchBtn').onclick=()=>{
   runMatch().catch(ignoreAbort);
 };
 $('newBtn').onclick=()=>{if(crewMode){show('screen-crew');renderCrew('you');renderCrew('cpu');checkRotate();return;}show('screen-roster');checkRotate();};
+/* Golds (v0.18.0): unlocked by clearing the Code of the Cup, picked on the title screen */
+function renderKitRow(){
+  const row=$('kitRow');if(!row)return;row.style.display=goldsUnlocked()?'flex':'none';
+  const v=goldPick();row.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.kit===v));
+}
+$('kitRow').querySelectorAll('button').forEach(b=>b.onclick=()=>{try{localStorage.setItem('go_gold',b.dataset.kit);}catch(e){}renderKitRow();});
+renderKitRow();
 setDiff(diff);
 renderCrewLogos();
 resize();
@@ -3604,13 +3678,13 @@ function heroFrame(t){
     drawArena3D();drawBoards3D();drawIce3D(netY,false);
     const ents=[
       {y:netY,d:()=>drawNet3D(netY,false)},
-      {y:netY+16,d:()=>drawGoalie3D(RX.cx+Math.sin(t/900-.3)*10,netY+16,{col:C.riv,dark:C.rivDark,skin:fri.skin,num:fri.num,braid:fri.braid,view:'front'})},
-      {y:dy,d:()=>drawSkater3D(dx,dy,{col:C.riv,dark:C.rivDark,skin:dea.skin,fh:dea.fh,num:dea.num,view:'front',flip:px>dx?1:-1,vx:0,ph:ph2*.5})},
+      {y:netY+16,d:()=>drawGoalie3D(RX.cx+Math.sin(t/900-.3)*10,netY+16,{col:C.riv,dark:C.rivDark,...helmOf(fri),skin:fri.skin,num:fri.num,braid:fri.braid,view:'front'})},
+      {y:dy,d:()=>drawSkater3D(dx,dy,{col:C.riv,dark:C.rivDark,...helmOf(dea),skin:dea.skin,fh:dea.fh,num:dea.num,view:'front',flip:px>dx?1:-1,vx:0,ph:ph2*.5})},
       {y:py,d:()=>{
         // speed streaks behind him
         const q=proj(px,py);hc.strokeStyle='rgba(255,255,255,.55)';hc.lineCap='round';
         for(let i=0;i<4;i++){const o=(i-1.5)*9*q.s,len=(26+((t/40+i*13)%18))*q.s;hc.lineWidth=2.2*q.s;hc.beginPath();hc.moveTo(q.x+o,q.y+6*q.s);hc.lineTo(q.x+o*1.3,q.y+6*q.s+len);hc.stroke();}
-        drawSkater3D(px,py,{col:C.you,dark:C.youDark,skin:pad.skin,fh:pad.fh,num:pad.num,view:'back',flip:Math.cos(t/900)>0?1:-1,vx:Math.cos(t/900)*120,ph:ph2,lean:Math.cos(t/900)*.5});}},
+        drawSkater3D(px,py,{col:C.you,dark:C.youDark,...helmOf(pad),skin:pad.skin,fh:pad.fh,num:pad.num,view:'back',flip:Math.cos(t/900)>0?1:-1,vx:Math.cos(t/900)*120,ph:ph2,lean:Math.cos(t/900)*.5});}},
       {y:py+3,d:()=>drawPuck3D(px+(Math.cos(t/900)>0?30:-30),py+3,0)},
     ];
     ents.sort((a,b)=>a.y-b.y).forEach(e=>e.d());

@@ -65,7 +65,9 @@ button{font-family:inherit;cursor:pointer;border:none}
 }
 #ver{position:fixed;bottom:10px;right:14px;color:#3a4a6e;font-size:11px}
 #diffRow{display:flex;align-items:center;gap:8px}
-#diffRow span{color:var(--dim);font-size:12px;letter-spacing:1px}
+#diffRow span,#kitRow span{color:var(--dim);font-size:12px;letter-spacing:1px}
+#kitRow{display:flex;align-items:center;gap:8px}
+#kitRow .segBtn.on.gold{background:linear-gradient(180deg,#ffe07a,var(--gold));border-color:var(--gold)}
 .segBtn{background:transparent;color:var(--dim);border:2px solid var(--line);border-radius:10px;padding:8px 16px;font-family:'Russo One';font-size:13px}
 .segBtn.on{background:var(--you);color:#04121c;border-color:var(--you)}
 #screen-roster{padding-top:12px;overflow:hidden;max-width:980px;width:100%}
@@ -292,9 +294,10 @@ body[data-screen="screen-crew"] #walletChip{right:auto;left:12px}
     </div>
   </div>
   <div id="diffRow"><span>CPU:</span><button class="segBtn" id="segRookie">ROOKIE</button><button class="segBtn" id="segPro">PRO</button></div>
+  <div id="kitRow" style="display:none"><span>KIT:</span><button class="segBtn" data-kit="">TEAM</button><button class="segBtn gold" data-kit="home">GOLD HOME</button><button class="segBtn gold" data-kit="away">GOLD AWAY</button></div>
   <div id="record"></div>
   <div id="crewLogos"></div>
-  <div id="ver">v0.17.9 prototype</div>
+  <div id="ver">v0.18.0 prototype</div>
 </div>
 
 <div id="screen-roster" class="screen">

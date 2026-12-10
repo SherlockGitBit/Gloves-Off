@@ -124,7 +124,7 @@ function drawTossArena(cy,t){
   ctx.fillStyle='rgba(60,120,220,.6)';ctx.beginPath();ctx.ellipse(W/2,IN_DOT-cy,7,3,0,0,7);ctx.fill();
   // rival Finisher across the dot, facing you
   if(teams.cpu.fin){const p=teams.cpu.fin;ctx.save();ctx.translate(W/2+180,IN_DOT-8-cy);ctx.scale(.9,.9);
-    drawChibiSkater(0,0,{col:C.riv,dark:C.rivDark,skin:p.skin,fh:p.fh,num:p.num,view:'front',flip:-1,vx:0,ph:0});ctx.restore();}
+    drawChibiSkater(0,0,{...sideKit(p,'cpu'),skin:p.skin,fh:p.fh,num:p.num,view:'front',flip:-1,vx:0,ph:0});ctx.restore();}
   // jumbotron
   drawJumbotron(W/2,30-cy,t);
 }
@@ -135,7 +135,7 @@ function drawHeadshot(x,y,p,tag,col,dark,right){
   ctx.fillStyle='rgba(8,12,24,.9)';rr2(x,y,w,h+16,9);
   ctx.save();ctx.beginPath();ctx.rect(x+3,y+3,w-6,h-3);ctx.clip();
   const g=ctx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#24365e');g.addColorStop(1,'#0c1428');ctx.fillStyle=g;ctx.fillRect(x+3,y+3,w-6,h-3);
-  drawPortrait(x+w/2,y+32,p,col,dark,1.05);
+  drawPortrait(x+w/2,y+32,p,sideKit(p,right?'cpu':'you'),null,1.05);
   ctx.restore();
   ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+9,y);ctx.arcTo(x+w,y,x+w,y+h+16,9);ctx.arcTo(x+w,y+h+16,x,y+h+16,9);ctx.arcTo(x,y+h+16,x,y,9);ctx.arcTo(x,y,x+w,y,9);ctx.closePath();ctx.stroke();
   ctx.fillStyle='rgba(8,12,24,.8)';rr2(x+4,y+4,tag.length*5.6+8,12,4);
@@ -265,7 +265,7 @@ function playCoinToss(){
         }
         // your Finisher, from behind, right in front of the camera
         if(teams.you.fin){const p=teams.you.fin;ctx.save();ctx.translate(W/2-130,IN_CAM_END+H-cy);ctx.scale(1.7,1.7);
-          drawChibiSkater(0,0,{col:C.you,dark:C.youDark,skin:p.skin,fh:p.fh,num:p.num,view:'back',flip:1,vx:0,ph:0});ctx.restore();}
+          drawChibiSkater(0,0,{...sideKit(p,'you'),skin:p.skin,fh:p.fh,num:p.num,view:'back',flip:1,vx:0,ph:0});ctx.restore();}
         drawParts(st.parts);
         drawSquads(1);
         // text

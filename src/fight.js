@@ -184,8 +184,8 @@ function playFight(opts){
         ctx.fillStyle='#7a4e22';rr2(FC.x-82,FC.y+70,24,14,5);rr2(FC.x+58,FC.y+78,24,14,5);
         const pObj={x:st.px,y:st.py},cObj={x:st.cx,y:st.cy};
         const list=[
-          {y:st.py,fn:()=>drawFightChibi(pObj,cObj,opts.pColor,opts.pLook,{ext:st.pExt,hurt:st.pHurt,down:st.pDown,wind:false,jersey:0})},
-          {y:st.cy,fn:()=>drawFightChibi(cObj,pObj,opts.cColor,opts.cLook,{ext:st.cExt,hurt:st.cHurt,down:st.cDown,wind:st.oppState==='wind',jersey:st.cJersey>0?1:0})},
+          {y:st.py,fn:()=>drawFightChibi(pObj,cObj,opts.pJersey||opts.pColor,opts.pLook,{ext:st.pExt,hurt:st.pHurt,down:st.pDown,wind:false,jersey:0})},
+          {y:st.cy,fn:()=>drawFightChibi(cObj,pObj,opts.cJersey||opts.cColor,opts.cLook,{ext:st.cExt,hurt:st.cHurt,down:st.cDown,wind:st.oppState==='wind',jersey:st.cJersey>0?1:0})},
         ];
         list.sort((a,b)=>a.y-b.y).forEach(e=>e.fn());
         barUI(26,30,220,st.hpP/st.maxP,opts.pColor,opts.pName,true);
@@ -230,9 +230,9 @@ function playFight(opts){
       ctx.beginPath();ctx.arc(-29,-88,9,0,7);ctx.fill();
       ctx.beginPath();ctx.arc(29,-88,9,0,7);ctx.fill();
       ctx.fillStyle=look.dark;ctx.fillRect(-32,-92,64,9);
-      ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(-26,-60,52,5);
+      ctx.fillStyle=look.stripe||'rgba(255,255,255,.9)';ctx.fillRect(-26,-60,52,5);
       if(!(pose.jersey>0)){
-        ctx.fillStyle='#fff';ctx.font="bold 17px 'Russo One'";ctx.textAlign='center';
+        ctx.fillStyle=look.numCol||'#fff';ctx.font="bold 17px 'Russo One'";ctx.textAlign='center';
         ctx.fillText(look.num!=null?look.num:'',0,-66);
       }
       if(pose.jersey>0){

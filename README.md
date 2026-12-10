@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.17.9 prototype.
+Current build: v0.18.0 prototype.
+
+v0.18.0: jerseys, helmets and visors. Every crew has a kit (CREW_KIT in players.js: main, trim, number color), drawn home (main color) or away (white with the main color as trim). Every player always wears his crew helmet, so in Quickplay, practice and the tutorial (still blue v red jerseys) the helmet and number tell you who is who. Turf War: you in home, the CPU crew in away. Code of the Cup: your guys in their own crews' away whites, ladder teams in black, the #1 team in gold. Clear the Cup and the Golds unlock: a KIT row on the title screen (TEAM / GOLD HOME / GOLD AWAY) puts your side in gold in any mode (go_golds, go_gold). Visors: Paddy dark, Dash clear, Rocco dark, Frida clear, Johnny dark (goalies with a visor wear a helmet, visor and half cage). Roster cards show each player in his crew's home sweater. Crew logos unchanged. sideKit(p,side) is the one place that decides what anyone wears.
 
 v0.17.9: Bucky Clapperton is a slapper. SHOT 9 (was 7), CHECK 5 and REACH 5 (were 6), new bio (Revolutionary War reenactors, cannon balls). New slapper:true flag: his SHOT rating is his clapper. From range (past the slot) he gets the goon clapper bonus (LOADED CANNON / BUCKIN CLAPPER) and the controller windup; anything closer is JUST A WRISTER at -3. CPU Bucky hangs back and fires from distance about 70% of the time. Grit stays 10, so he now breaks the signature stat rule like Paddy and co.
 

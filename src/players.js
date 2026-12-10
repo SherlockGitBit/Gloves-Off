@@ -1,4 +1,48 @@
 /* ============ drawing: big-head hockey players ============ */
+/* ============ kits (v0.18.0): crew jerseys, helmets, visors ============
+   Every player always wears his crew helmet (and visor if he has one), so in blue v red modes the helmet and number tell you who is who.
+   Turf War: crews in real jerseys (you home, CPU away). Code of the Cup: your guys in their crews' away whites, the ladder in black, #1 in gold.
+   Win the Cup and you can wear the Golds, home or away, in any mode. Crew logos never change. */
+const CREW_KIT={
+ 'Great Lakes Freighters':{main:'#1d3c78',trim:'#ff8a3d',num:'#ffffff'},
+ 'Eastern Bloc':         {main:'#a3202f',trim:'#f2c03a',num:'#f2c03a'},
+ 'Plains Stallions':     {main:'#9a6b22',trim:'#2b2012',num:'#f6deaa'},
+ 'North Atlantic Gales': {main:'#0f7d86',trim:'#e8fbff',num:'#ffffff'},
+ 'St. Lawrence Tide':    {main:'#2a5fd0',trim:'#ffffff',num:'#ffffff'},
+ 'Left Coast Lackeys':   {main:'#2e7d4f',trim:'#d7e6dd',num:'#ffffff'},
+ 'Low Country Swamprats':{main:'#5f6b2a',trim:'#d9e08a',num:'#d9e08a'},
+ 'Via Ferrata':          {main:'#5b616d',trim:'#ff9a3c',num:'#ff9a3c'}};
+const KIT_WHITE='#eef2f7';
+function crewKit(p){return CREW_KIT[p&&p.club]||{main:'#4a5468',trim:'#cfd8e6',num:'#fff'};}
+function helmOf(p){const c=crewKit(p);return {helm:c.main,helm2:c.trim,visor:p&&p.visor||null};}
+function homeKit(c){return {col:c.main,dark:c.trim,stripe:c.trim,numCol:c.num,pants:c.main};}
+function awayKit(c){return {col:KIT_WHITE,dark:c.main,stripe:c.main,numCol:c.main,pants:c.main};}
+const KIT_BLACK={col:'#1c1f27',dark:'#4a505e',stripe:'#c9d1dd',numCol:'#ffffff',pants:'#1c1f27',helm:'#1c1f27',helm2:'#c9d1dd'};
+const KIT_GOLD_HOME={col:'#f2c03a',dark:'#1a1408',stripe:'#1a1408',numCol:'#1a1408',pants:'#1a1408',helm:'#f2c03a',helm2:'#1a1408'};
+const KIT_GOLD_AWAY={col:'#f6f1e2',dark:'#d9a520',stripe:'#d9a520',numCol:'#b8860b',pants:'#d9a520',helm:'#f2c03a',helm2:'#fff6d8'};
+function goldsUnlocked(){try{return (career&&career.cups>0)||localStorage.getItem('go_golds')==='1';}catch(e){return false;}}
+function goldPick(){try{const v=localStorage.getItem('go_gold')||'';return goldsUnlocked()?v:'';}catch(e){return '';}}
+/* the kit a player wears on the ice right now. side: 'you' or 'cpu' */
+function sideKit(p,side){
+  const h=helmOf(p),g=side==='you'?goldPick():'',classic=typeof practice!=='undefined'&&practice||typeof tutorialOn!=='undefined'&&tutorialOn;
+  if(g)return Object.assign({},g==='away'?KIT_GOLD_AWAY:KIT_GOLD_HOME,{visor:h.visor});
+  if(!classic&&typeof cupMode!=='undefined'&&cupMode){
+    if(side==='you')return Object.assign(awayKit(crewKit(p)),h);
+    const top=teams&&teams.cpu&&teams.cpu.rank===1&&goldPick()==='';
+    return Object.assign({},top?KIT_GOLD_HOME:KIT_BLACK,{visor:h.visor});
+  }
+  if(!classic&&typeof crewMode!=='undefined'&&crewMode)return Object.assign(side==='you'?homeKit(crewKit(p)):awayKit(crewKit(p)),h);
+  return Object.assign(side==='you'?{col:C.you,dark:C.youDark}:{col:C.riv,dark:C.rivDark},h);
+}
+/* visor band over the eyes, drawn in head space: cx,cy centre, w,h size */
+function drawVisor(c,type,cx,cy,w,h){
+  if(!type)return;
+  c.save();c.fillStyle=type==='dark'?'rgba(18,22,34,.88)':'rgba(185,228,255,.30)';
+  c.beginPath();c.moveTo(cx-w/2,cy-h/2);c.lineTo(cx+w/2,cy-h/2);c.quadraticCurveTo(cx+w/2+1,cy+h/2,cx+w/2-2,cy+h/2);c.lineTo(cx-w/2+2,cy+h/2);c.quadraticCurveTo(cx-w/2-1,cy+h/2,cx-w/2,cy-h/2);c.closePath();c.fill();
+  c.strokeStyle=type==='dark'?'rgba(120,140,170,.7)':'rgba(230,245,255,.75)';c.lineWidth=Math.max(.8,h*.12);c.stroke();
+  c.fillStyle='rgba(255,255,255,'+(type==='dark'?.35:.55)+')';c.fillRect(cx-w*.32,cy-h*.28,w*.22,h*.18);
+  c.restore();
+}
 function drawChibiSkater(x,y,o){
   ctx.save();ctx.translate(x,y);
   ctx.fillStyle='rgba(20,40,70,.2)';ctx.beginPath();ctx.ellipse(0,2,17,7,0,0,7);ctx.fill();
@@ -10,7 +54,7 @@ function drawChibiSkater(x,y,o){
   ctx.fillStyle='#1a1a22';rr2(-11+l1*.4,-6,9,7,2);rr2(2+l2*.4,-6,9,7,2);
   ctx.strokeStyle='#cfd9e6';ctx.lineWidth=1.5;
   ctx.beginPath();ctx.moveTo(-11+l1*.4,2);ctx.lineTo(-2+l1*.4,2);ctx.moveTo(2+l2*.4,2);ctx.lineTo(11+l2*.4,2);ctx.stroke();
-  ctx.fillStyle=o.col;rr2(-9+l1*.5,-17,7,12,2);rr2(2+l2*.5,-17,7,12,2);
+  ctx.fillStyle=o.pants||o.col;rr2(-9+l1*.5,-17,7,12,2);rr2(2+l2*.5,-17,7,12,2);
   ctx.fillStyle='#fff';ctx.fillRect(-9+l1*.5,-13,7,2.5);ctx.fillRect(2+l2*.5,-13,7,2.5);
   ctx.fillStyle='#141a2e';rr2(-12,-28,24,13,5);
   ctx.fillStyle=o.col;
@@ -18,7 +62,7 @@ function drawChibiSkater(x,y,o){
   ctx.beginPath();ctx.arc(-15,-44,5,0,7);ctx.fill();
   ctx.beginPath();ctx.arc(15,-44,5,0,7);ctx.fill();
   ctx.fillStyle=o.dark;ctx.fillRect(-17,-46,34,5);
-  ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(-13.5,-30,27,3);
+  ctx.fillStyle=o.stripe||'rgba(255,255,255,.9)';ctx.fillRect(-13.5,-30,27,3);
   if(o.stick!==false){
     ctx.strokeStyle='#7a5a2b';ctx.lineWidth=3;
     ctx.beginPath();ctx.moveTo(-14*flip,-30);ctx.lineTo(26*flip,-10);ctx.lineTo(38*flip,-2);ctx.stroke();
@@ -33,12 +77,13 @@ function drawChibiSkater(x,y,o){
   ctx.fillStyle=skin;ctx.fillRect(-3,-49,6,5);
   ctx.beginPath();ctx.arc(0,hy,12.5,0,7);ctx.fill();
   rr2(-6,hy+8,12,6,3);
-  ctx.fillStyle=o.dark;ctx.beginPath();ctx.arc(0,hy-2,13,Math.PI,0);ctx.fill();
+  const hm=o.helm||o.dark,hm2=o.helm2||o.col;
+  ctx.fillStyle=hm;ctx.beginPath();ctx.arc(0,hy-2,13,Math.PI,0);ctx.fill();
   ctx.fillRect(-13,hy-3,26,3);
-  ctx.fillStyle=o.col;ctx.fillRect(-13,hy-5,26,2.5);
+  ctx.fillStyle=hm2;ctx.fillRect(-13,hy-5,26,2.5);
   if(o.view==='back'){
-    ctx.fillStyle=o.dark;ctx.beginPath();ctx.arc(0,hy+1,12,0,Math.PI);ctx.fill();
-    ctx.fillStyle='#fff';ctx.font="bold 11px 'Russo One'";ctx.textAlign='center';
+    ctx.fillStyle=hm;ctx.beginPath();ctx.arc(0,hy+1,12,0,Math.PI);ctx.fill();
+    ctx.fillStyle=o.numCol||'#fff';ctx.font="bold 11px 'Russo One'";ctx.textAlign='center';
     ctx.fillText(o.num!=null?o.num:'',0,-32);
   }else{
     ctx.fillStyle='#17202e';
@@ -50,6 +95,7 @@ function drawChibiSkater(x,y,o){
     ctx.beginPath();ctx.moveTo(-3+flip,hy+10);ctx.lineTo(3+flip,hy+10);ctx.stroke();
     if(o.fh===1){ctx.fillStyle='#3d2a16';rr2(-5+flip,hy+5.5,10,2.6,1.3);}
     if(o.fh===2){ctx.fillStyle='#3d2a16';ctx.beginPath();ctx.arc(flip,hy+8,7,0,Math.PI);ctx.fill();}
+    drawVisor(ctx,o.visor,flip,hy-1,22,6.5);
   }
   if(o.flash){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.globalAlpha=.5+.5*Math.sin(Date.now()/50);ctx.beginPath();ctx.arc(0,-30,26,0,7);ctx.stroke();ctx.globalAlpha=1;
     ctx.fillStyle='#ffd34d';ctx.font='bold 16px system-ui';ctx.textAlign='center';ctx.fillText('!',0,-78);}
@@ -70,7 +116,7 @@ function drawChibiGoalie(x,y,o){
   // chest
   ctx.fillStyle=o.col;rr2(-16,-50,32,20,8);
   ctx.fillStyle=o.dark;ctx.fillRect(-16,-50,32,5);
-  ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(-16,-33,32,3);
+  ctx.fillStyle=o.stripe||'rgba(255,255,255,.9)';ctx.fillRect(-16,-33,32,3);
   // trapper + blocker
   ctx.fillStyle='#8a5a2b';ctx.beginPath();ctx.arc(-22,-38,7.5,0,7);ctx.fill();
   ctx.fillStyle='#cfd4de';rr2(16,-44,10,12,3);
@@ -83,15 +129,23 @@ function drawChibiGoalie(x,y,o){
       ctx.fillStyle='#7fb8ff';ctx.beginPath();ctx.arc(sd*12,hy+27,2.4,0,7);ctx.fill();});ctx.lineCap='butt';}
   ctx.fillStyle=SKINS[o.skin||0];ctx.beginPath();ctx.arc(0,hy,13,0,7);ctx.fill();
   if(o.view==='back'){
-    ctx.fillStyle='#e9edf4';ctx.beginPath();ctx.arc(0,hy,13,0,7);ctx.fill();
-    ctx.fillStyle=o.col;ctx.fillRect(-13,hy-3,26,4);
-    ctx.fillStyle='#fff';ctx.font="bold 11px 'Russo One'";ctx.textAlign='center';ctx.fillText(o.num!=null?o.num:'',0,-37);
+    ctx.fillStyle=o.helm||'#e9edf4';ctx.beginPath();ctx.arc(0,hy,13,0,7);ctx.fill();
+    ctx.fillStyle=o.helm2||o.col;ctx.fillRect(-13,hy-3,26,4);
+    ctx.fillStyle=o.numCol||'#fff';ctx.font="bold 11px 'Russo One'";ctx.textAlign='center';ctx.fillText(o.num!=null?o.num:'',0,-37);
   }else{
-    ctx.fillStyle='#e9edf4';ctx.beginPath();ctx.arc(0,hy-1,13.2,Math.PI*.95,Math.PI*2.05);ctx.fill();
-    ctx.fillStyle=o.col;ctx.fillRect(-13,hy-6,26,3);
+    ctx.fillStyle=o.helm||'#e9edf4';ctx.beginPath();ctx.arc(0,hy-1,13.2,Math.PI*.95,Math.PI*2.05);ctx.fill();
+    ctx.fillStyle=o.helm2||o.col;ctx.fillRect(-13,hy-6,26,3);
+    if(o.visor){
+      // helmet and visor with a half cage under it (Frida, Johnny)
+      ctx.fillStyle='#17202e';ctx.beginPath();ctx.arc(-4.5,hy,1.8,0,7);ctx.arc(4.5,hy,1.8,0,7);ctx.fill();
+      drawVisor(ctx,o.visor,0,hy-.5,22,6.5);
+      ctx.strokeStyle='#9aa7ba';ctx.lineWidth=1.2;
+      for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(i*5,hy+3);ctx.lineTo(i*5,hy+9);ctx.stroke();}
+      ctx.beginPath();ctx.moveTo(-8,hy+5.5);ctx.lineTo(8,hy+5.5);ctx.stroke();
+    }else{
     ctx.strokeStyle='#9aa7ba';ctx.lineWidth=1.2;
     for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(i*5,hy-1);ctx.lineTo(i*5,hy+8);ctx.stroke();}
-    ctx.beginPath();ctx.moveTo(-8,hy+3);ctx.lineTo(8,hy+3);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-8,hy+3);ctx.lineTo(8,hy+3);ctx.stroke();}
   }
   ctx.restore();
 }
@@ -169,8 +223,10 @@ function drawClock(msLeft){
 function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=(n>>8)&255,b=n&255;
   r=clamp(Math.round(r*f),0,255);g=clamp(Math.round(g*f),0,255);b=clamp(Math.round(b*f),0,255);return '#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1);}
 function drawPortrait(cx,cy,p,col,dark,k,c){return drawPortraitOn(c||ctx,cx,cy,p,col,dark,k);}
+/* col can be a kit object (sideKit / homeKit): then dark is ignored and helmet, stripe and number come from the kit */
 /* draws on any 2D context (the roster cards render their headshots on their own small canvases) */
 function drawPortraitOn(ctx,cx,cy,p,col,dark,k){
+  const KT=Object.assign(helmOf(p),typeof col==='object'&&col?col:{col,dark});col=KT.col;dark=KT.dark;
   const rr2=(x,y,w,h,r)=>{ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();ctx.fill();};
   const F=p.face||{eyes:'wide',brow:'flat',mouth:'flat',hair:'#2a1a10',extra:[]}, X=F.extra||[], has=e=>X.includes(e);
   let skin=SKINS[p.skin||0];if(has('pale'))skin=shade(skin,1.08);
@@ -179,8 +235,8 @@ function drawPortraitOn(ctx,cx,cy,p,col,dark,k){
   // shoulders + jersey
   ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(-40,48);ctx.quadraticCurveTo(-38,22,-14,18);ctx.lineTo(14,18);ctx.quadraticCurveTo(38,22,40,48);ctx.closePath();ctx.fill();
   ctx.fillStyle=dark;ctx.beginPath();ctx.moveTo(-14,18);ctx.lineTo(0,30);ctx.lineTo(14,18);ctx.closePath();ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(-36,38,72,3);
-  if(!drawPortraitOn.noNum){ctx.fillStyle='#fff';ctx.font="bold 10px 'Russo One'";ctx.textAlign='center';ctx.fillText(p.num,-25,28);}
+  ctx.fillStyle=KT.stripe||'rgba(255,255,255,.85)';ctx.fillRect(-36,38,72,3);
+  if(!drawPortraitOn.noNum){ctx.fillStyle=KT.numCol||'#fff';ctx.font="bold 10px 'Russo One'";ctx.textAlign='center';ctx.fillText(p.num,-25,28);}
   // braids behind
   if(has('braids')){ctx.strokeStyle=F.hair;ctx.lineWidth=7;ctx.lineCap='round';
     [-1,1].forEach(sd=>{ctx.beginPath();ctx.moveTo(sd*16,-2);ctx.quadraticCurveTo(sd*25,16,sd*20,36);ctx.stroke();
@@ -255,18 +311,20 @@ function drawPortraitOn(ctx,cx,cy,p,col,dark,k){
   if(has('scar')){ctx.strokeStyle='#b0574e';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(-14,-13);ctx.lineTo(-9,-3);ctx.stroke();
     for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(-14+i*1.8,-10+i*3);ctx.lineTo(-10.5+i*1.8,-11+i*3);ctx.stroke();}}
   // headgear
-  if(p.role==='gol'){
+  if(p.role==='gol'&&!KT.visor){
     // mask pushed up on the forehead
-    ctx.fillStyle='#eef2f8';ctx.beginPath();ctx.ellipse(0,-17,R*1.02,11,0,Math.PI,0);ctx.lineTo(R*1.02,-15);ctx.quadraticCurveTo(0,-9,-R*1.02,-15);ctx.closePath();ctx.fill();
-    ctx.fillStyle=col;ctx.fillRect(-R*.95,-22,R*1.9,3);
+    ctx.fillStyle=KT.helm||'#eef2f8';ctx.beginPath();ctx.ellipse(0,-17,R*1.02,11,0,Math.PI,0);ctx.lineTo(R*1.02,-15);ctx.quadraticCurveTo(0,-9,-R*1.02,-15);ctx.closePath();ctx.fill();
+    ctx.fillStyle=KT.helm2||col;ctx.fillRect(-R*.95,-22,R*1.9,3);
     ctx.strokeStyle='#9aa7ba';ctx.lineWidth=1.5;for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(i*5,-14);ctx.lineTo(i*5.4,-25);ctx.stroke();}
     if(has('braids')){ctx.fillStyle=F.hair;[-1,1].forEach(sd=>{ctx.beginPath();ctx.moveTo(sd*R*.98,-14);ctx.quadraticCurveTo(sd*R*1.1,-4,sd*R*.85,0);ctx.lineTo(sd*R*.7,-12);ctx.closePath();ctx.fill();});}
   }else{
     if(has('bald')){ctx.fillStyle='rgba(255,255,255,.18)';ctx.beginPath();ctx.ellipse(-6,-16,6,3,-.4,0,7);ctx.fill();}
-    ctx.fillStyle=dark;ctx.beginPath();ctx.arc(0,-6,R*1.06,Math.PI*1.02,Math.PI*1.98);ctx.closePath();ctx.fill();
+    ctx.fillStyle=KT.helm||dark;ctx.beginPath();ctx.arc(0,-6,R*1.06,Math.PI*1.02,Math.PI*1.98);ctx.closePath();ctx.fill();
     ctx.fillRect(-R*1.06,-9,R*2.12,4);
-    ctx.fillStyle=col;ctx.fillRect(-R*1.04,-12,R*2.08,3);
+    ctx.fillStyle=KT.helm2||col;ctx.fillRect(-R*1.04,-12,R*2.08,3);
     ctx.fillStyle='rgba(255,255,255,.2)';ctx.beginPath();ctx.ellipse(-8,-21,7,3,-.3,0,7);ctx.fill();
+    if(p.role==='gol'&&has('braids')){ctx.fillStyle=F.hair;[-1,1].forEach(sd=>{ctx.beginPath();ctx.moveTo(sd*R*.98,-8);ctx.quadraticCurveTo(sd*R*1.1,0,sd*R*.85,4);ctx.lineTo(sd*R*.7,-6);ctx.closePath();ctx.fill();});}
+    drawVisor(ctx,KT.visor,0,-1,R*1.75,9);
   }
   ctx.restore();
 }

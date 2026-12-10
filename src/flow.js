@@ -19,7 +19,8 @@ async function pickGoon(title,body,side,yesLabel,noLabel){
 function fightOpts(pP,pIsYou,cP,label,pBuff,cBuff){
   const pk=fightKit(pP),ck=fightKit(cP);
   if(pBuff)pk.fast*=1.1;if(cBuff)ck.fast*=1.1;  // an enforcer fighting twice in a row is warmed up: 1.1x punch speed
-  return {pName:shortName(pP),pKit:pk,pColor:C.you,pLook:look(pP,C.youDark),cName:shortName(cP),cKit:ck,cColor:C.riv,cLook:look(cP,C.rivDark),label};
+  const pj=sideKit(pP,'you'),cj=sideKit(cP,'cpu');
+  return {pName:shortName(pP),pKit:pk,pColor:C.you,pJersey:pj.col,pLook:Object.assign(look(pP,pj.dark),{numCol:pj.numCol,stripe:pj.stripe}),cName:shortName(cP),cKit:ck,cColor:C.riv,cJersey:cj.col,cLook:Object.assign(look(cP,cj.dark),{numCol:cj.numCol,stripe:cj.stripe}),label};
 }
 async function runAttempt(att,goon,which){
   const def=other(att);
@@ -358,7 +359,8 @@ function headCanvas(p,w,h,padB){
   const x=c.getContext('2d');x.scale(dpr,dpr);
   const k=Hc/74; // chin sits just above the signature banner
   drawPortraitOn.noNum=true; // the card already shows the number big in the corner
-  try{drawPortrait(Wc/2,Hc-(padB==null?22:padB)-22*k,p,C.you,C.youDark,k,x);}catch(e){}
+  // cards show each guy in his crew's home sweater
+  try{drawPortrait(Wc/2,Hc-(padB==null?22:padB)-22*k,p,homeKit(crewKit(p)),null,k,x);}catch(e){}
   drawPortraitOn.noNum=false;
   return c;
 }
@@ -524,7 +526,7 @@ async function gauntletLoop(){
     first=false;
     if(go==='cash'){cupCashOut(G,`Walked away at rung ${G.rung+1}.`);return;}
     if(go!=='go'){gauntletSave(G);show('screen-title');$('record').textContent=recordLine();checkRotate();startMusic('menu');return;}
-    teams.you=you;teams.cpu=opp;
+    teams.you=you;teams.cpu=opp;opp.rank=rank; // #1 wears gold, the rest of the ladder wears black
     const res=await runMatch({cup:`GAUNTLET · #${rank}`,oppName:opp.name});
     if(!res){gauntletSave(G);return;}
     show('screen-match');
@@ -596,6 +598,8 @@ async function runBracket(you,rivals,title,sub,kind){
 }
 function cupResult(stage,note){
   startMusic('menu');
+  if(stage==='champ'&&bracketKind==='Cup'){let first=true;try{first=localStorage.getItem('go_golds')!=='1';localStorage.setItem('go_golds','1');}catch(e){}renderKitRow();
+    if(first)note+=' You earned the Golds: wear them home or away in any mode (KIT on the title screen).';}
   $('resHead').textContent=stage==='champ'?(bracketKind==='Turf'?'TURF WAR CHAMPIONS':'CUP CHAMPIONS'):stage==='cash'?'CASHED OUT':stage==='final'?'RUNNERS UP':'KNOCKED OUT';
   $('resHead').style.color=stage==='champ'||stage==='cash'?C.gold:C.riv;
   $('resScore').textContent=stage==='champ'?'🏆':stage==='cash'?'POT BANKED':stage==='final'?'LOST THE FINAL':stage==='semi'?'OUT IN THE SEMIS':'OUT IN THE QUARTERS';
@@ -734,7 +738,7 @@ function openCrewCard(p){
   const top=$('bigTop');if(top)top.prepend(headCanvas(p,top.clientWidth,top.clientHeight));
 }
 let crewMode=false;
-$('crewBtn').onclick=()=>{ensureAC();startMusic('menu');crewMode=true;
+$('crewBtn').onclick=()=>{ensureAC();startMusic('menu');crewMode=true;cupMode=false;
   if(crewSel.you===crewSel.cpu)crewSel.cpu=(crewSel.you+1)%CREWS.length;
   show('screen-crew');renderCrew('you');renderCrew('cpu');checkRotate();};
 $('crewBack').onclick=()=>{crewMode=false;show('screen-title');checkRotate();};
@@ -798,6 +802,13 @@ $('rematchBtn').onclick=()=>{
   runMatch().catch(ignoreAbort);
 };
 $('newBtn').onclick=()=>{if(crewMode){show('screen-crew');renderCrew('you');renderCrew('cpu');checkRotate();return;}show('screen-roster');checkRotate();};
+/* Golds (v0.18.0): unlocked by clearing the Code of the Cup, picked on the title screen */
+function renderKitRow(){
+  const row=$('kitRow');if(!row)return;row.style.display=goldsUnlocked()?'flex':'none';
+  const v=goldPick();row.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.kit===v));
+}
+$('kitRow').querySelectorAll('button').forEach(b=>b.onclick=()=>{try{localStorage.setItem('go_gold',b.dataset.kit);}catch(e){}renderKitRow();});
+renderKitRow();
 setDiff(diff);
 renderCrewLogos();
 resize();
@@ -828,13 +839,13 @@ function heroFrame(t){
     drawArena3D();drawBoards3D();drawIce3D(netY,false);
     const ents=[
       {y:netY,d:()=>drawNet3D(netY,false)},
-      {y:netY+16,d:()=>drawGoalie3D(RX.cx+Math.sin(t/900-.3)*10,netY+16,{col:C.riv,dark:C.rivDark,skin:fri.skin,num:fri.num,braid:fri.braid,view:'front'})},
-      {y:dy,d:()=>drawSkater3D(dx,dy,{col:C.riv,dark:C.rivDark,skin:dea.skin,fh:dea.fh,num:dea.num,view:'front',flip:px>dx?1:-1,vx:0,ph:ph2*.5})},
+      {y:netY+16,d:()=>drawGoalie3D(RX.cx+Math.sin(t/900-.3)*10,netY+16,{col:C.riv,dark:C.rivDark,...helmOf(fri),skin:fri.skin,num:fri.num,braid:fri.braid,view:'front'})},
+      {y:dy,d:()=>drawSkater3D(dx,dy,{col:C.riv,dark:C.rivDark,...helmOf(dea),skin:dea.skin,fh:dea.fh,num:dea.num,view:'front',flip:px>dx?1:-1,vx:0,ph:ph2*.5})},
       {y:py,d:()=>{
         // speed streaks behind him
         const q=proj(px,py);hc.strokeStyle='rgba(255,255,255,.55)';hc.lineCap='round';
         for(let i=0;i<4;i++){const o=(i-1.5)*9*q.s,len=(26+((t/40+i*13)%18))*q.s;hc.lineWidth=2.2*q.s;hc.beginPath();hc.moveTo(q.x+o,q.y+6*q.s);hc.lineTo(q.x+o*1.3,q.y+6*q.s+len);hc.stroke();}
-        drawSkater3D(px,py,{col:C.you,dark:C.youDark,skin:pad.skin,fh:pad.fh,num:pad.num,view:'back',flip:Math.cos(t/900)>0?1:-1,vx:Math.cos(t/900)*120,ph:ph2,lean:Math.cos(t/900)*.5});}},
+        drawSkater3D(px,py,{col:C.you,dark:C.youDark,...helmOf(pad),skin:pad.skin,fh:pad.fh,num:pad.num,view:'back',flip:Math.cos(t/900)>0?1:-1,vx:Math.cos(t/900)*120,ph:ph2,lean:Math.cos(t/900)*.5});}},
       {y:py+3,d:()=>drawPuck3D(px+(Math.cos(t/900)>0?30:-30),py+3,0)},
     ];
     ents.sort((a,b)=>a.y-b.y).forEach(e=>e.d());
