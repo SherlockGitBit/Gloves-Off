@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.17.4 prototype.
+Current build: v0.17.5 prototype.
+
+v0.17.5: title logo brighter and cleaner: the glow moved from text-shadow (Chrome paints it over gradient-clipped text, which muddied GLOVES OFF) to a filter drop-shadow behind the letters, with slightly brighter white-blue and pink-red gradients.
 
 v0.17.4: Eastern Bloc badge: bigger castle tower with battlements, brick courses, a glowing arched window and a gate.
 

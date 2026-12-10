@@ -30,8 +30,8 @@ button{font-family:inherit;cursor:pointer;border:none}
 .btn.red:active{box-shadow:0 2px 0 #a81f2c}
 .btn:disabled{opacity:.35;pointer-events:none}
 #screen-title{align-items:center;justify-content:flex-start;gap:12px;text-align:center;padding:28px 20px 20px;width:100%;max-width:900px;overflow-y:auto}
-#logo{font-family:'Russo One';font-size:clamp(58px,15vw,118px);line-height:.95;white-space:nowrap;margin-top:6px;background:linear-gradient(180deg,#fff,#9fd9ff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 40px rgba(45,212,255,.25);transform:skewX(-6deg)}
-#logo em{font-style:normal;background:linear-gradient(180deg,#ffb3ba,#ff4457);-webkit-background-clip:text;background-clip:text}
+#logo{font-family:'Russo One';font-size:clamp(58px,15vw,118px);line-height:.95;white-space:nowrap;margin-top:6px;background:linear-gradient(180deg,#ffffff 0%,#e4f6ff 45%,#a8e2ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45)) drop-shadow(0 0 10px rgba(80,200,255,.22));transform:skewX(-6deg)} /* glow via filter: text-shadow on clipped text paints over the letters in Chrome */
+#logo em{font-style:normal;background:linear-gradient(180deg,#ffd0d4 0%,#ff7f8b 45%,#ff4a5c 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
 #sub{font-family:'Russo One';color:var(--gold);font-size:clamp(18px,4.6vw,30px);letter-spacing:10px;margin-right:-10px}
 #tag{color:#c3d3ee;font-size:14px;line-height:1.5;max-width:620px}
 #tag b{color:#fff}
@@ -283,7 +283,7 @@ body[data-screen="screen-crew"] #walletChip{right:auto;left:12px}
   <div id="diffRow"><span>CPU:</span><button class="segBtn" id="segRookie">ROOKIE</button><button class="segBtn" id="segPro">PRO</button></div>
   <div id="record"></div>
   <div id="crewLogos"></div>
-  <div id="ver">v0.17.4 prototype</div>
+  <div id="ver">v0.17.5 prototype</div>
 </div>
 
 <div id="screen-roster" class="screen">
