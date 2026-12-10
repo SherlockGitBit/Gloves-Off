@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.14.3 prototype.
+Current build: v0.14.4 prototype.
+
+v0.14.4: Goldy line now says pickaxe.
 
 v0.14.3: new card lines from Aidan for Gristle, Luca, Goldy (Fort Knox Battle Royale), Hank, Rocco and Anneliese (chicken farm eggs, Medusa stare). Rocco gets an olive complexion, dark hair and heavy lidded eyes.
 
