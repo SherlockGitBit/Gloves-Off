@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.14.1 prototype.
+Current build: v0.14.2 prototype.
+
+v0.14.2: Low Country Swamprats are the dominant fighters (99 FIGHTS) and pay for it on the ice (76) and in net (79), OVR 91. Hank Steelhanger CHIN 7 REACH 5, Lonnie Pike 1ON1 5. Scouting report updated.
 
 v0.14.1: crews renamed and recast. LEFT COAST LACKEYS: Kai 'Gaffer' Puktuk (Vancouver, fisherman, 9 DEKE 9 GRIT, SPD/SHOT 7, CHECK 6 REACH 7 for a finisher who can defend), Goldy 'Cleaver' Hackerson (Juneau, gold miner's son, Dungeon boxing champ: 9 FISTS 9 CHIN, CHECK 7, REACH 4, no offense, best enforcer in net so far: RFLX 4 READ 2 1ON1 4 POKE 5), Marisol 'Arisol' Valcárcel (Seattle, 10 READ, "she knows your thoughts"). LOW COUNTRY SWAMPRATS: Gristle 'Tweaks' McGee (Charleston, 9 DEKE 9 GRIT, SPD 7, FISTS 7 CHIN 6, low CHECK/REACH), Hank Steelhanger (Houston, 10 FISTS, CHIN 5), Lonnie 'Gator' Pike. VIA FERRATA: Luca 'The Chalet' Brunner, Rocco Braznuccio (Cortina d'Ampezzo, 10 FISTS), Anneliese Vogt. Nicknames dropped: Dash Novak, Frida Frostlund, Sally Brickhouse, Anneliese Vogt. Crews: Great Lakes 92, Swamprats 91, Eastern Bloc 90, Lackeys 90, Via Ferrata 90, Plains 89, North Atlantic 89, St. Lawrence 88.
 
