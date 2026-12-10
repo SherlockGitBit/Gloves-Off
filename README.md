@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.17.3 prototype.
+Current build: v0.17.4 prototype.
+
+v0.17.4: Eastern Bloc badge: bigger castle tower with battlements, brick courses, a glowing arched window and a gate.
 
 v0.17.3: Plains Stallions badge redrawn face on: pinned ears, heavy brows, red eyes on the sides, spiky forelock, blaze, flared nostrils blowing steam.
 
