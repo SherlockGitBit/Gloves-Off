@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.17.2 prototype.
+Current build: v0.17.3 prototype.
+
+v0.17.3: Plains Stallions badge redrawn face on: pinned ears, heavy brows, red eyes on the sides, spiky forelock, blaze, flared nostrils blowing steam.
 
 v0.17.2: Plains Drifters renamed Plains Stallions (tag PLS); badge is a mean horse head: pinned ears, heavy brow, flared nostril, bared teeth, spiky mane.
 
