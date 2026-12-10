@@ -180,7 +180,7 @@ function drawPortraitOn(ctx,cx,cy,p,col,dark,k){
   ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(-40,48);ctx.quadraticCurveTo(-38,22,-14,18);ctx.lineTo(14,18);ctx.quadraticCurveTo(38,22,40,48);ctx.closePath();ctx.fill();
   ctx.fillStyle=dark;ctx.beginPath();ctx.moveTo(-14,18);ctx.lineTo(0,30);ctx.lineTo(14,18);ctx.closePath();ctx.fill();
   ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(-36,38,72,3);
-  ctx.fillStyle='#fff';ctx.font="bold 10px 'Russo One'";ctx.textAlign='center';ctx.fillText(p.num,-25,28);
+  if(!drawPortraitOn.noNum){ctx.fillStyle='#fff';ctx.font="bold 10px 'Russo One'";ctx.textAlign='center';ctx.fillText(p.num,-25,28);}
   // braids behind
   if(has('braids')){ctx.strokeStyle=F.hair;ctx.lineWidth=7;ctx.lineCap='round';
     [-1,1].forEach(sd=>{ctx.beginPath();ctx.moveTo(sd*16,-2);ctx.quadraticCurveTo(sd*25,16,sd*20,36);ctx.stroke();

@@ -357,7 +357,9 @@ function headCanvas(p,w,h,padB){
   c.width=Wc*dpr;c.height=Hc*dpr;
   const x=c.getContext('2d');x.scale(dpr,dpr);
   const k=Hc/74; // chin sits just above the signature banner
+  drawPortraitOn.noNum=true; // the card already shows the number big in the corner
   try{drawPortrait(Wc/2,Hc-(padB==null?22:padB)-22*k,p,C.you,C.youDark,k,x);}catch(e){}
+  drawPortraitOn.noNum=false;
   return c;
 }
 function statRows(p,keys,top){

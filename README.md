@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.17.5 prototype.
+Current build: v0.17.6 prototype.
+
+v0.17.6: card and Turf War headshots no longer draw the jersey number (it was half hidden by the signature banner and the number already shows big in the corner). drawPortraitOn.noNum flag, set by headCanvas.
 
 v0.17.5: title logo brighter and cleaner: the glow moved from text-shadow (Chrome paints it over gradient-clipped text, which muddied GLOVES OFF) to a filter drop-shadow behind the letters, with slightly brighter white-blue and pink-red gradients.
 
