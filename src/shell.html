@@ -2,8 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Gloves Off: 3-Star Shootout</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gloves Off">
+<meta name="theme-color" content="#0a0f1c">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Gloves Off: Shootout</title>
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0a0f1c;--panel:#131c31;--line:#243354;--you:#2dd4ff;--riv:#ff4457;--gold:#ffd34d;--ink:#eaf2ff;--dim:#8da3c7}
@@ -24,14 +32,14 @@ button{font-family:inherit;cursor:pointer;border:none}
 #screen-title{align-items:center;justify-content:flex-start;gap:12px;text-align:center;padding:28px 20px 20px;width:100%;max-width:900px;overflow-y:auto}
 #logo{font-family:'Russo One';font-size:clamp(58px,15vw,118px);line-height:.95;white-space:nowrap;margin-top:6px;background:linear-gradient(180deg,#fff,#9fd9ff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 40px rgba(45,212,255,.25);transform:skewX(-6deg)}
 #logo em{font-style:normal;background:linear-gradient(180deg,#ffb3ba,#ff4457);-webkit-background-clip:text;background-clip:text}
-#sub{font-family:'Russo One';color:var(--gold);font-size:clamp(13px,3.4vw,19px);letter-spacing:2px}
+#sub{font-family:'Russo One';color:var(--gold);font-size:clamp(18px,4.6vw,30px);letter-spacing:10px;margin-right:-10px}
 #tag{color:#c3d3ee;font-size:14px;line-height:1.5;max-width:620px}
 #tag b{color:#fff}
 #titleBtns{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:4px;width:100%;max-width:760px}
 /* game modes: one flat row of three big buttons on a sideways phone or desktop, stacked on a vertical phone */
 .modeRow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}
 .modeRow .btn{width:100%;padding:14px 8px;font-size:17px;white-space:nowrap}
-.subRow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:560px}
+.subRow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;max-width:680px}
 .subRow .btn{width:100%;padding:8px 6px;font-size:13px;white-space:nowrap}
 @media (max-width:560px) and (orientation:portrait){
   .modeRow{grid-template-columns:1fr;gap:8px;max-width:340px;margin:0 auto}
@@ -168,6 +176,12 @@ button{font-family:inherit;cursor:pointer;border:none}
 .crewScout b{font-family:'Russo One';font-weight:normal;font-size:9.5px;letter-spacing:1px;color:#9fe3ff;margin-right:4px}
 .cpu .crewScout b{color:#ff9aa3}
 #crewFoot{display:flex;gap:10px;justify-content:center}
+.careerGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 8px}
+.careerGrid div{background:#0b1424;border-radius:9px;text-align:center;padding:6px 2px}
+.careerGrid b{display:block;font-family:'Russo One';font-size:20px;line-height:1.1;color:#fff}
+.careerGrid span{font-size:9.5px;color:var(--dim);letter-spacing:1px}
+.careerGrid .hl b{color:var(--gold)}
+.careerHead{font-family:'Russo One';font-size:11px;letter-spacing:1.4px;color:var(--gold);margin:6px 0 2px;text-align:left}
 #crewFoot .btn{min-width:180px}
 #screen-result{align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;max-width:520px}
 #resHead{font-family:'Russo One';font-size:38px}
@@ -193,7 +207,7 @@ button{font-family:inherit;cursor:pointer;border:none}
   #crewVs{font-size:18px}
   #screen-title{padding:10px 16px;gap:6px;justify-content:center}
   #logo{font-size:min(64px,11vw);margin-top:0}
-  #sub{font-size:13px}
+  #sub{font-size:17px;letter-spacing:8px}
   #tag{font-size:12px;line-height:1.4;max-width:760px}
   #titleBtns{gap:7px}
   .modeRow .btn{font-size:15px;padding:11px 8px}
@@ -227,7 +241,7 @@ button{font-family:inherit;cursor:pointer;border:none}
 
 <div id="screen-title" class="screen active">
   <div id="logo">GLOVES <em>OFF</em></div>
-  <div id="sub">SUPERSTAR HOCKEY SHOOTOUT GRAND SLAM</div>
+  <div id="sub">SHOOTOUT</div>
   <div id="tag">Choose your 3 Superstars. <b>First to 5, win by 2.</b> A goal is 2 points, a KO is worth 1. Settle scores with the gloves off to get your points back. Mix and match playstyles however you want, but someone has to play in net.</div>
   <div id="titleBtns">
     <div class="modeRow">
@@ -239,11 +253,12 @@ button{font-family:inherit;cursor:pointer;border:none}
       <button class="btn ghost" id="tutBtn">TUTORIAL</button>
       <button class="btn ghost" id="practiceBtn">PRACTICE RINK</button>
       <button class="btn ghost" id="rulesBtn">RULES</button>
+      <button class="btn ghost" id="statsBtn">CAREER</button>
     </div>
   </div>
   <div id="diffRow"><span>CPU:</span><button class="segBtn" id="segRookie">ROOKIE</button><button class="segBtn" id="segPro">PRO</button></div>
   <div id="record"></div>
-  <div id="ver">v0.15.4 prototype</div>
+  <div id="ver">v0.16.0 prototype</div>
 </div>
 
 <div id="screen-roster" class="screen">

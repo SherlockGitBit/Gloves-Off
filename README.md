@@ -1,8 +1,10 @@
-# Gloves Off: 3-Star Shootout
+# Gloves Off: Shootout
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.15.4 prototype.
+Current build: v0.16.0 prototype.
+
+v0.16.0: name is GLOVES OFF: SHOOTOUT (title screen, page title, manifest). CAREER button on the title screen: W-L, win %, streak, best streak, goals for/against, goal diff, saves, KOs landed, times KO'd, fights W-L, shutouts, Cups, Turf titles, games per mode (localStorage go_career; trackFight in engine.js, hooks in runAttempt and runMatch; practice and tutorial never count). Add to Home Screen support: apple-mobile-web-app tags, viewport-fit=cover so the safe-area padding works around the notch, manifest.webmanifest, placeholder icons icon-180/192/512.png drawn from the game's own portrait art.
 
 v0.15.4: roster arrow circles redrawn: the solid offset drop shadow (which looked like the color leaking out under the outline) is replaced by a soft dark shadow, fill clipped inside the white border, arrow glyph centered with flexbox.
 

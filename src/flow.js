@@ -34,8 +34,10 @@ async function runAttempt(att,goon,which){
   if(r.out==='smother'){await banner(youAtt?'COVERED UP!':'FROZEN!',netName+' shuts it down in the crease',1400);return;}
   if(r.out==='clock'){await banner('SHOT CLOCK!','Took too long. Whistle.',1300);return;}
   if(r.out==='miss'){await banner(youAtt?'NO GOAL':'OFF TARGET','It stays '+score.you+' : '+score.cpu,1300);return;}
+  if(r.out==='save'&&!youAtt&&!practice){career.saves++;saveCareer();}
   if(r.out==='save'){await banner(youAtt?(D.gol?'SAVED!':'BLOCKED!'):(D.gol?'WHAT A SAVE!':'BLOCKED!'),netName+' shuts the door',1400);return;}
   score[att]+=2;
+  if(!practice){if(youAtt){career.gf++;mGF++;}else{career.ga++;mGA++;}saveCareer();}
   const tag=(r.extra.tags&&r.extra.tags[0])?(' · '+r.extra.tags[0]):'';
   await banner('GOAL!','+2 · '+shortName(atkP)+' buries it'+tag,1600);
   if(challenges[def]<=0)return;
@@ -55,6 +57,7 @@ async function runAttempt(att,goon,which){
   challenges[def]--;
   const pIsDef=def==='you';
   const fr=await playFight(pIsDef?fightOpts(enf,true,atkP,'CHALLENGE FIGHT · WIN = +1'):fightOpts(atkP,true,enf,'ANSWER THE BELL'));
+  trackFight(fr);
   const defWon=pIsDef?(fr.winner==='p'):(fr.winner==='c');
   if(!defWon){
     // a Finisher who beats the goon after his goal: no third man in, he just goes ON FIRE
@@ -85,6 +88,7 @@ async function runAttempt(att,goon,which){
   thirdMan[att]--;
   const pIsAv=att==='you';
   const fr2=await playFight(pIsAv?fightOpts(avenger,true,enf,'THIRD MAN IN · GET IT BACK',false,true):fightOpts(enf,true,avenger,'THIRD MAN IN · HOLD THE POINT',true,false));
+  trackFight(fr2);
   const avWon=pIsAv?(fr2.winner==='p'):(fr2.winner==='c');
   if(avWon){score[att]+=1;await banner('POINT BACK!','+1 · '+shortName(avenger)+' evens the ledger',1600);}
   else{score[def]+=1;await banner('DOUBLED UP!','+1 · '+shortName(enf)+' answers again',1600);}
@@ -94,6 +98,7 @@ async function runMatch(opts){
   opts=opts||{};
   const g=++matchGen;inMatch=true;paused=false;
   goalieBook.clear();
+  mGF=0;mGA=0;
   score={you:0,cpu:0};challenges={you:2,cpu:2};onFire={you:0,cpu:0};thirdMan={you:1,cpu:1};roundNum=1;matchNote='';practice=false;otMode=false;
   $('exitBtn').classList.remove('show');
   show('screen-match');resize();startMusic('menu');
@@ -120,6 +125,7 @@ async function runMatch(opts){
     await banner('TIED UP','The enforcers settle it. Winner takes the game.',1900);
     const pe=bestFighter('you'),ce=bestFighter('cpu');
     const r=await playFight(fightOpts(pe,true,ce,'OVERTIME · WINNER TAKES IT'));
+    trackFight(r);
     if(r.winner==='p'){score.you+=1;matchNote='Settled in the overtime fight. '+shortName(pe)+(r.how==='ko'?' ended it with a knockout.':' took it on the cards.');}
     else{score.cpu+=1;matchNote='Lost the overtime fight. '+shortName(ce)+(r.how==='ko'?' ended it with a knockout.':' took it on the cards.');}
     await banner(r.winner==='p'?'YOUR GUY WINS':'THEIR GUY WINS','',1500);
@@ -128,6 +134,10 @@ async function runMatch(opts){
   startMusic('menu');
   const won=score.you>score.cpu;
   if(won)record.w++;else record.l++;saveRecord();
+  career.gp++;if(mGA===0)career.shutouts++;
+  career.streak=won?Math.max(1,career.streak+1):Math.min(-1,career.streak-1);career.best=Math.max(career.best,career.streak);
+  if(opts.cup&&bracketKind==='Cup')career.cupG++;else if(opts.cup&&bracketKind==='Turf')career.turfG++;else if(crewMode)career.turfG++;else career.qp++;
+  saveCareer();
   if(opts.cup)return {won,you:score.you,cpu:score.cpu,note:matchNote};
   $('resHead').textContent=won?'YOU WIN':'RIVALS WIN';
   $('resHead').style.color=won?C.you:C.riv;
@@ -382,6 +392,7 @@ function cpuSquad(you){
 /* ============ CODE OF THE CUP: four-team knockout. You plus three CPU squads built from everyone you didn't pick.
    Semifinal (you vs a seed), the other semi is simmed, then the final. ============ */
 let cupMode=false;
+let mGF=0,mGA=0;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=(rnd()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
 const startLabel=$('startBtn').textContent;
 /* seven rival squads from the 21 players you didn't pick. Each squad gets a finisher, enforcer and goalie when the
@@ -464,7 +475,7 @@ async function gauntletLoop(){
       if(G.rung<N)await banner(`#${rank} DOWN`,`${N-G.rung} to go · progress saved`,1500);}
     else{G.losses++;gauntletSave(G);await banner('RUN IT BACK',`${opp.name} holds #${rank} · progress saved`,1500);}
   }
-  gauntletClear();
+  gauntletClear();career.cups++;saveCareer();
   cupResult('champ',`Gauntlet cleared. All seven squads beaten${G.losses?` with ${G.losses} loss${G.losses>1?'es':''} along the way`:' without a single loss'}. The code was kept.`);
 }
 /* Turf War playoffs: your crew against the other seven, same bracket */
@@ -498,7 +509,7 @@ async function runBracket(you,rivals,title,sub,kind){
       cupResult(r===2?'final':r===1?'semi':'qf',r===2?`Lost the final to ${mine.b.name} ${res.cpu} to ${res.you}.`:`Out in the ${r===0?'quarterfinals':'semifinals'} to ${mine.b.name}. ${champ.name} ${bracketKind==='Turf'?'won the playoffs':'won the Cup'}.`);
       return;
     }
-    if(r===2){cupResult('champ',`Champions. Went through ${R[0][0].b.name}, ${R[1][0].b.name} and ${R[2][0].b.name}. The code was kept.`);return;}
+    if(r===2){if(bracketKind==='Turf'){career.turfs++;saveCareer();}cupResult('champ',`Champions. Went through ${R[0][0].b.name}, ${R[1][0].b.name} and ${R[2][0].b.name}. The code was kept.`);return;}
     const winners=R[r].map(g=>g.res.winner);
     R[r+1]=[];for(let i=0;i<winners.length;i+=2)R[r+1].push({a:winners[i],b:winners[i+1],res:null});
     const others=R[r].slice(1).map(g=>`${g.res.winner.name} beat ${g.res.loser.name} ${g.res.score[0]} to ${g.res.score[1]}`).join('<br>');
@@ -630,6 +641,16 @@ $('cupBtn').onclick=async()=>{ensureAC();
   openCupRoster();};
 function openCupRoster(){cupMode=true;crewMode=false;$('rematchBtn').textContent='NEW CUP RUN';$('startBtn').textContent='START THE CUP';startMusic('menu');show('screen-roster');checkRotate();requestAnimationFrame(()=>['rowFin','rowEnf','rowGol'].forEach(id=>$(id)._arrowUpd&&$(id)._arrowUpd()));};
 $('playBtn').onclick=()=>{ensureAC();cupMode=false;crewMode=false;$('rematchBtn').textContent='REMATCH';$('startBtn').textContent=startLabel;startMusic('menu');show('screen-roster');checkRotate();requestAnimationFrame(()=>['rowFin','rowEnf','rowGol'].forEach(id=>$(id)._arrowUpd&&$(id)._arrowUpd()));};
+function careerHTML(){
+  const c=career,pct=c.gp?Math.round(record.w/Math.max(1,record.w+record.l)*1000)/10:0,diff=c.gf-c.ga;
+  const cell=(v,l,hl)=>`<div class="${hl?'hl':''}"><b>${v}</b><span>${l}</span></div>`;
+  return `<div class="careerHead">RECORD</div><div class="careerGrid">${cell(record.w+'-'+record.l,'W-L',1)}${cell(c.gp?pct+'%':'-','WIN %')}${cell(c.streak>0?'W'+c.streak:c.streak<0?'L'+(-c.streak):'-','STREAK')}${cell(c.best||'-','BEST STREAK')}</div>
+   <div class="careerHead">ON THE ICE</div><div class="careerGrid">${cell(c.gf,'GOALS FOR',1)}${cell(c.ga,'GOALS AGAINST')}${cell((diff>0?'+':'')+diff,'GOAL DIFF')}${cell(c.saves,'SAVES')}</div>
+   <div class="careerHead">GLOVES OFF</div><div class="careerGrid">${cell(c.kos,"KO'S",1)}${cell(c.kod,"KO'D")}${cell(c.fw+'-'+c.fl,'FIGHTS W-L')}${cell(c.shutouts,'SHUTOUTS')}</div>
+   <div class="careerHead">TROPHIES</div><div class="careerGrid">${cell(c.cups,'CUPS',1)}${cell(c.turfs,'TURF TITLES',1)}${cell(c.qp,'QUICKPLAY GP')}${cell(c.cupG+c.turfG,'CUP + TURF GP')}</div>
+   <div class="tapClose">Practice and the tutorial don't count. TAP ANYWHERE TO CLOSE</div>`;
+}
+$('statsBtn').onclick=()=>{ensureAC();ask('CAREER',careerHTML(),[],{dismiss:true});};
 $('practiceBtn').onclick=async()=>{
   ensureAC();startMusic('menu');
   const kind=await ask('PRACTICE RINK','Learn the sticks with no score on the board.',

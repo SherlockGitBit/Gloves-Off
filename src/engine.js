@@ -4,6 +4,13 @@ let record={w:0,l:0};
 try{const r=JSON.parse(localStorage.getItem('go_record'));if(r&&typeof r.w==='number')record=r;}catch(e){}
 function saveRecord(){try{localStorage.setItem('go_record',JSON.stringify(record))}catch(e){}}
 function recordLine(){return record.w+record.l>0?`Career record ${record.w}-${record.l}`:''}
+/* ---- career stats (v0.16.0), saved in localStorage go_career. Real games only: practice and the tutorial never count. ---- */
+const CAREER0={gp:0,gf:0,ga:0,saves:0,kos:0,kod:0,fw:0,fl:0,shutouts:0,streak:0,best:0,cups:0,turfs:0,qp:0,cupG:0,turfG:0};
+let career=Object.assign({},CAREER0);
+try{const c=JSON.parse(localStorage.getItem('go_career'));if(c&&typeof c.gp==='number')career=Object.assign({},CAREER0,c);}catch(e){}
+function saveCareer(){try{localStorage.setItem('go_career',JSON.stringify(career))}catch(e){}}
+function trackFight(fr){if(practice||tutorialOn||!fr)return;const won=fr.winner==='p';
+  if(won)career.fw++;else career.fl++;if(fr.how==='ko'){if(won)career.kos++;else career.kod++;}saveCareer();}
 $('record').textContent=recordLine();
 
 /* ============ canvas ============ */

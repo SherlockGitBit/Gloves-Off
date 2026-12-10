@@ -2,8 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Gloves Off: 3-Star Shootout</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gloves Off">
+<meta name="theme-color" content="#0a0f1c">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Gloves Off: Shootout</title>
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0a0f1c;--panel:#131c31;--line:#243354;--you:#2dd4ff;--riv:#ff4457;--gold:#ffd34d;--ink:#eaf2ff;--dim:#8da3c7}
@@ -24,14 +32,14 @@ button{font-family:inherit;cursor:pointer;border:none}
 #screen-title{align-items:center;justify-content:flex-start;gap:12px;text-align:center;padding:28px 20px 20px;width:100%;max-width:900px;overflow-y:auto}
 #logo{font-family:'Russo One';font-size:clamp(58px,15vw,118px);line-height:.95;white-space:nowrap;margin-top:6px;background:linear-gradient(180deg,#fff,#9fd9ff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 40px rgba(45,212,255,.25);transform:skewX(-6deg)}
 #logo em{font-style:normal;background:linear-gradient(180deg,#ffb3ba,#ff4457);-webkit-background-clip:text;background-clip:text}
-#sub{font-family:'Russo One';color:var(--gold);font-size:clamp(13px,3.4vw,19px);letter-spacing:2px}
+#sub{font-family:'Russo One';color:var(--gold);font-size:clamp(18px,4.6vw,30px);letter-spacing:10px;margin-right:-10px}
 #tag{color:#c3d3ee;font-size:14px;line-height:1.5;max-width:620px}
 #tag b{color:#fff}
 #titleBtns{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:4px;width:100%;max-width:760px}
 /* game modes: one flat row of three big buttons on a sideways phone or desktop, stacked on a vertical phone */
 .modeRow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}
 .modeRow .btn{width:100%;padding:14px 8px;font-size:17px;white-space:nowrap}
-.subRow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:560px}
+.subRow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;max-width:680px}
 .subRow .btn{width:100%;padding:8px 6px;font-size:13px;white-space:nowrap}
 @media (max-width:560px) and (orientation:portrait){
   .modeRow{grid-template-columns:1fr;gap:8px;max-width:340px;margin:0 auto}
@@ -168,6 +176,12 @@ button{font-family:inherit;cursor:pointer;border:none}
 .crewScout b{font-family:'Russo One';font-weight:normal;font-size:9.5px;letter-spacing:1px;color:#9fe3ff;margin-right:4px}
 .cpu .crewScout b{color:#ff9aa3}
 #crewFoot{display:flex;gap:10px;justify-content:center}
+.careerGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 8px}
+.careerGrid div{background:#0b1424;border-radius:9px;text-align:center;padding:6px 2px}
+.careerGrid b{display:block;font-family:'Russo One';font-size:20px;line-height:1.1;color:#fff}
+.careerGrid span{font-size:9.5px;color:var(--dim);letter-spacing:1px}
+.careerGrid .hl b{color:var(--gold)}
+.careerHead{font-family:'Russo One';font-size:11px;letter-spacing:1.4px;color:var(--gold);margin:6px 0 2px;text-align:left}
 #crewFoot .btn{min-width:180px}
 #screen-result{align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;max-width:520px}
 #resHead{font-family:'Russo One';font-size:38px}
@@ -193,7 +207,7 @@ button{font-family:inherit;cursor:pointer;border:none}
   #crewVs{font-size:18px}
   #screen-title{padding:10px 16px;gap:6px;justify-content:center}
   #logo{font-size:min(64px,11vw);margin-top:0}
-  #sub{font-size:13px}
+  #sub{font-size:17px;letter-spacing:8px}
   #tag{font-size:12px;line-height:1.4;max-width:760px}
   #titleBtns{gap:7px}
   .modeRow .btn{font-size:15px;padding:11px 8px}
@@ -227,7 +241,7 @@ button{font-family:inherit;cursor:pointer;border:none}
 
 <div id="screen-title" class="screen active">
   <div id="logo">GLOVES <em>OFF</em></div>
-  <div id="sub">SUPERSTAR HOCKEY SHOOTOUT GRAND SLAM</div>
+  <div id="sub">SHOOTOUT</div>
   <div id="tag">Choose your 3 Superstars. <b>First to 5, win by 2.</b> A goal is 2 points, a KO is worth 1. Settle scores with the gloves off to get your points back. Mix and match playstyles however you want, but someone has to play in net.</div>
   <div id="titleBtns">
     <div class="modeRow">
@@ -239,11 +253,12 @@ button{font-family:inherit;cursor:pointer;border:none}
       <button class="btn ghost" id="tutBtn">TUTORIAL</button>
       <button class="btn ghost" id="practiceBtn">PRACTICE RINK</button>
       <button class="btn ghost" id="rulesBtn">RULES</button>
+      <button class="btn ghost" id="statsBtn">CAREER</button>
     </div>
   </div>
   <div id="diffRow"><span>CPU:</span><button class="segBtn" id="segRookie">ROOKIE</button><button class="segBtn" id="segPro">PRO</button></div>
   <div id="record"></div>
-  <div id="ver">v0.15.4 prototype</div>
+  <div id="ver">v0.16.0 prototype</div>
 </div>
 
 <div id="screen-roster" class="screen">
@@ -719,6 +734,13 @@ let record={w:0,l:0};
 try{const r=JSON.parse(localStorage.getItem('go_record'));if(r&&typeof r.w==='number')record=r;}catch(e){}
 function saveRecord(){try{localStorage.setItem('go_record',JSON.stringify(record))}catch(e){}}
 function recordLine(){return record.w+record.l>0?`Career record ${record.w}-${record.l}`:''}
+/* ---- career stats (v0.16.0), saved in localStorage go_career. Real games only: practice and the tutorial never count. ---- */
+const CAREER0={gp:0,gf:0,ga:0,saves:0,kos:0,kod:0,fw:0,fl:0,shutouts:0,streak:0,best:0,cups:0,turfs:0,qp:0,cupG:0,turfG:0};
+let career=Object.assign({},CAREER0);
+try{const c=JSON.parse(localStorage.getItem('go_career'));if(c&&typeof c.gp==='number')career=Object.assign({},CAREER0,c);}catch(e){}
+function saveCareer(){try{localStorage.setItem('go_career',JSON.stringify(career))}catch(e){}}
+function trackFight(fr){if(practice||tutorialOn||!fr)return;const won=fr.winner==='p';
+  if(won)career.fw++;else career.fl++;if(fr.how==='ko'){if(won)career.kos++;else career.kod++;}saveCareer();}
 $('record').textContent=recordLine();
 
 /* ============ canvas ============ */
@@ -2740,8 +2762,10 @@ async function runAttempt(att,goon,which){
   if(r.out==='smother'){await banner(youAtt?'COVERED UP!':'FROZEN!',netName+' shuts it down in the crease',1400);return;}
   if(r.out==='clock'){await banner('SHOT CLOCK!','Took too long. Whistle.',1300);return;}
   if(r.out==='miss'){await banner(youAtt?'NO GOAL':'OFF TARGET','It stays '+score.you+' : '+score.cpu,1300);return;}
+  if(r.out==='save'&&!youAtt&&!practice){career.saves++;saveCareer();}
   if(r.out==='save'){await banner(youAtt?(D.gol?'SAVED!':'BLOCKED!'):(D.gol?'WHAT A SAVE!':'BLOCKED!'),netName+' shuts the door',1400);return;}
   score[att]+=2;
+  if(!practice){if(youAtt){career.gf++;mGF++;}else{career.ga++;mGA++;}saveCareer();}
   const tag=(r.extra.tags&&r.extra.tags[0])?(' · '+r.extra.tags[0]):'';
   await banner('GOAL!','+2 · '+shortName(atkP)+' buries it'+tag,1600);
   if(challenges[def]<=0)return;
@@ -2761,6 +2785,7 @@ async function runAttempt(att,goon,which){
   challenges[def]--;
   const pIsDef=def==='you';
   const fr=await playFight(pIsDef?fightOpts(enf,true,atkP,'CHALLENGE FIGHT · WIN = +1'):fightOpts(atkP,true,enf,'ANSWER THE BELL'));
+  trackFight(fr);
   const defWon=pIsDef?(fr.winner==='p'):(fr.winner==='c');
   if(!defWon){
     // a Finisher who beats the goon after his goal: no third man in, he just goes ON FIRE
@@ -2791,6 +2816,7 @@ async function runAttempt(att,goon,which){
   thirdMan[att]--;
   const pIsAv=att==='you';
   const fr2=await playFight(pIsAv?fightOpts(avenger,true,enf,'THIRD MAN IN · GET IT BACK',false,true):fightOpts(enf,true,avenger,'THIRD MAN IN · HOLD THE POINT',true,false));
+  trackFight(fr2);
   const avWon=pIsAv?(fr2.winner==='p'):(fr2.winner==='c');
   if(avWon){score[att]+=1;await banner('POINT BACK!','+1 · '+shortName(avenger)+' evens the ledger',1600);}
   else{score[def]+=1;await banner('DOUBLED UP!','+1 · '+shortName(enf)+' answers again',1600);}
@@ -2800,6 +2826,7 @@ async function runMatch(opts){
   opts=opts||{};
   const g=++matchGen;inMatch=true;paused=false;
   goalieBook.clear();
+  mGF=0;mGA=0;
   score={you:0,cpu:0};challenges={you:2,cpu:2};onFire={you:0,cpu:0};thirdMan={you:1,cpu:1};roundNum=1;matchNote='';practice=false;otMode=false;
   $('exitBtn').classList.remove('show');
   show('screen-match');resize();startMusic('menu');
@@ -2826,6 +2853,7 @@ async function runMatch(opts){
     await banner('TIED UP','The enforcers settle it. Winner takes the game.',1900);
     const pe=bestFighter('you'),ce=bestFighter('cpu');
     const r=await playFight(fightOpts(pe,true,ce,'OVERTIME · WINNER TAKES IT'));
+    trackFight(r);
     if(r.winner==='p'){score.you+=1;matchNote='Settled in the overtime fight. '+shortName(pe)+(r.how==='ko'?' ended it with a knockout.':' took it on the cards.');}
     else{score.cpu+=1;matchNote='Lost the overtime fight. '+shortName(ce)+(r.how==='ko'?' ended it with a knockout.':' took it on the cards.');}
     await banner(r.winner==='p'?'YOUR GUY WINS':'THEIR GUY WINS','',1500);
@@ -2834,6 +2862,10 @@ async function runMatch(opts){
   startMusic('menu');
   const won=score.you>score.cpu;
   if(won)record.w++;else record.l++;saveRecord();
+  career.gp++;if(mGA===0)career.shutouts++;
+  career.streak=won?Math.max(1,career.streak+1):Math.min(-1,career.streak-1);career.best=Math.max(career.best,career.streak);
+  if(opts.cup&&bracketKind==='Cup')career.cupG++;else if(opts.cup&&bracketKind==='Turf')career.turfG++;else if(crewMode)career.turfG++;else career.qp++;
+  saveCareer();
   if(opts.cup)return {won,you:score.you,cpu:score.cpu,note:matchNote};
   $('resHead').textContent=won?'YOU WIN':'RIVALS WIN';
   $('resHead').style.color=won?C.you:C.riv;
@@ -3088,6 +3120,7 @@ function cpuSquad(you){
 /* ============ CODE OF THE CUP: four-team knockout. You plus three CPU squads built from everyone you didn't pick.
    Semifinal (you vs a seed), the other semi is simmed, then the final. ============ */
 let cupMode=false;
+let mGF=0,mGA=0;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=(rnd()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
 const startLabel=$('startBtn').textContent;
 /* seven rival squads from the 21 players you didn't pick. Each squad gets a finisher, enforcer and goalie when the
@@ -3170,7 +3203,7 @@ async function gauntletLoop(){
       if(G.rung<N)await banner(`#${rank} DOWN`,`${N-G.rung} to go · progress saved`,1500);}
     else{G.losses++;gauntletSave(G);await banner('RUN IT BACK',`${opp.name} holds #${rank} · progress saved`,1500);}
   }
-  gauntletClear();
+  gauntletClear();career.cups++;saveCareer();
   cupResult('champ',`Gauntlet cleared. All seven squads beaten${G.losses?` with ${G.losses} loss${G.losses>1?'es':''} along the way`:' without a single loss'}. The code was kept.`);
 }
 /* Turf War playoffs: your crew against the other seven, same bracket */
@@ -3204,7 +3237,7 @@ async function runBracket(you,rivals,title,sub,kind){
       cupResult(r===2?'final':r===1?'semi':'qf',r===2?`Lost the final to ${mine.b.name} ${res.cpu} to ${res.you}.`:`Out in the ${r===0?'quarterfinals':'semifinals'} to ${mine.b.name}. ${champ.name} ${bracketKind==='Turf'?'won the playoffs':'won the Cup'}.`);
       return;
     }
-    if(r===2){cupResult('champ',`Champions. Went through ${R[0][0].b.name}, ${R[1][0].b.name} and ${R[2][0].b.name}. The code was kept.`);return;}
+    if(r===2){if(bracketKind==='Turf'){career.turfs++;saveCareer();}cupResult('champ',`Champions. Went through ${R[0][0].b.name}, ${R[1][0].b.name} and ${R[2][0].b.name}. The code was kept.`);return;}
     const winners=R[r].map(g=>g.res.winner);
     R[r+1]=[];for(let i=0;i<winners.length;i+=2)R[r+1].push({a:winners[i],b:winners[i+1],res:null});
     const others=R[r].slice(1).map(g=>`${g.res.winner.name} beat ${g.res.loser.name} ${g.res.score[0]} to ${g.res.score[1]}`).join('<br>');
@@ -3336,6 +3369,16 @@ $('cupBtn').onclick=async()=>{ensureAC();
   openCupRoster();};
 function openCupRoster(){cupMode=true;crewMode=false;$('rematchBtn').textContent='NEW CUP RUN';$('startBtn').textContent='START THE CUP';startMusic('menu');show('screen-roster');checkRotate();requestAnimationFrame(()=>['rowFin','rowEnf','rowGol'].forEach(id=>$(id)._arrowUpd&&$(id)._arrowUpd()));};
 $('playBtn').onclick=()=>{ensureAC();cupMode=false;crewMode=false;$('rematchBtn').textContent='REMATCH';$('startBtn').textContent=startLabel;startMusic('menu');show('screen-roster');checkRotate();requestAnimationFrame(()=>['rowFin','rowEnf','rowGol'].forEach(id=>$(id)._arrowUpd&&$(id)._arrowUpd()));};
+function careerHTML(){
+  const c=career,pct=c.gp?Math.round(record.w/Math.max(1,record.w+record.l)*1000)/10:0,diff=c.gf-c.ga;
+  const cell=(v,l,hl)=>`<div class="${hl?'hl':''}"><b>${v}</b><span>${l}</span></div>`;
+  return `<div class="careerHead">RECORD</div><div class="careerGrid">${cell(record.w+'-'+record.l,'W-L',1)}${cell(c.gp?pct+'%':'-','WIN %')}${cell(c.streak>0?'W'+c.streak:c.streak<0?'L'+(-c.streak):'-','STREAK')}${cell(c.best||'-','BEST STREAK')}</div>
+   <div class="careerHead">ON THE ICE</div><div class="careerGrid">${cell(c.gf,'GOALS FOR',1)}${cell(c.ga,'GOALS AGAINST')}${cell((diff>0?'+':'')+diff,'GOAL DIFF')}${cell(c.saves,'SAVES')}</div>
+   <div class="careerHead">GLOVES OFF</div><div class="careerGrid">${cell(c.kos,"KO'S",1)}${cell(c.kod,"KO'D")}${cell(c.fw+'-'+c.fl,'FIGHTS W-L')}${cell(c.shutouts,'SHUTOUTS')}</div>
+   <div class="careerHead">TROPHIES</div><div class="careerGrid">${cell(c.cups,'CUPS',1)}${cell(c.turfs,'TURF TITLES',1)}${cell(c.qp,'QUICKPLAY GP')}${cell(c.cupG+c.turfG,'CUP + TURF GP')}</div>
+   <div class="tapClose">Practice and the tutorial don't count. TAP ANYWHERE TO CLOSE</div>`;
+}
+$('statsBtn').onclick=()=>{ensureAC();ask('CAREER',careerHTML(),[],{dismiss:true});};
 $('practiceBtn').onclick=async()=>{
   ensureAC();startMusic('menu');
   const kind=await ask('PRACTICE RINK','Learn the sticks with no score on the board.',
