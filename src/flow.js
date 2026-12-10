@@ -616,7 +616,7 @@ refreshRoster();
    FIGHTS = enforcer FISTS, CHIN, CHECK plus the finisher's FISTS and CHIN
    GOALIE = the goalie's RFLX, READ (x1.5), 1ON1 (x1.25), POKE
    ============ */
-const CREW_INFO={'Great Lakes Freighters':'THUNDER BAY · OTTAWA · SYRACUSE','Plains Drifters':'WARROAD · FARGO · FLAGSTAFF',
+const CREW_INFO={'Great Lakes Freighters':'THUNDER BAY · OTTAWA · SYRACUSE','Plains Stallions':'WARROAD · FARGO · FLAGSTAFF',
   'St. Lawrence Tide':'MONTRÉAL · RIMOUSKI · HALIFAX','North Atlantic Gales':'DÚN LAOGHAIRE · SOUTH BOSTON · TROMSØ',
   'Eastern Bloc':'KLADNO · TRENČÍN · VLADIVOSTOK','Left Coast Lackeys':'VANCOUVER · JUNEAU · SEATTLE',
   'Low Country Swamprats':'CHARLESTON · HOUSTON · TAMPA','Via Ferrata':"DAVOS · CORTINA D'AMPEZZO · GARMISCH"};
@@ -628,7 +628,7 @@ const CREW_SCOUT={
  'Eastern Bloc':{style:'Old school and stubborn. Novak opens the ice with pure speed, Crozcek finishes every play twice.',
    best:'Ivanov in net. Best goalie rating in the league and a 10 in 1ON1, so walking in alone rarely works.',
    beat:'Scoring is mostly Novak. Take away his lane and they run out of ideas.'},
- 'Plains Drifters':{style:'Long strides and long sticks. Clapperton grinds through traffic, Longreach pokes pucks loose from the next stop.',
+ 'Plains Stallions':{style:'Long strides and long sticks. Clapperton grinds through traffic, Longreach pokes pucks loose from the next stop.',
    best:'Solid everywhere. Good on the ice, hold their own in a fight, and Zero rarely bites on a fake.',
    beat:'Zero barely poke checks. Get in tight on him and he has to make the save the hard way.'},
  'North Atlantic Gales':{style:'Fastest crew on the ice. Hatricks buries anything from the slot and Callahan makes sure nobody touches him.',
@@ -653,8 +653,8 @@ const CREW_LOGO={
    art:'<circle cx="50" cy="28" r="7" fill="none" stroke="INK" stroke-width="5"/><line x1="50" y1="35" x2="50" y2="74" stroke="INK" stroke-width="6" stroke-linecap="round"/><line x1="36" y1="44" x2="64" y2="44" stroke="INK" stroke-width="5" stroke-linecap="round"/><path d="M28 60 Q32 78 50 78 Q68 78 72 60" fill="none" stroke="INK" stroke-width="6" stroke-linecap="round"/><path d="M24 62 l6 -8 l4 9z M76 62 l-6 -8 l-4 9z" fill="INK"/>'},
  'Eastern Bloc':{ring:'#8e1f2c',fill:'#2a0d12',ink:'#f2c03a',tag:'EBL',
    art:'<path d="M32 76 h36 v-6 h-4 v-24 h4 v-14 h-7 v6 h-5 v-6 h-8 v6 h-5 v-6 h-7 v14 h4 v24 h-4z" fill="INK"/><rect x="45" y="58" width="10" height="12" rx="5" fill="FILL"/>'},
- 'Plains Drifters':{ring:'#b5872f',fill:'#2b2012',ink:'#f6deaa',tag:'PLD',
-   art:'<line x1="50" y1="80" x2="50" y2="30" stroke="INK" stroke-width="4" stroke-linecap="round"/><g fill="INK"><ellipse cx="44" cy="40" rx="5" ry="9" transform="rotate(-25 44 40)"/><ellipse cx="56" cy="40" rx="5" ry="9" transform="rotate(25 56 40)"/><ellipse cx="44" cy="54" rx="5" ry="9" transform="rotate(-25 44 54)"/><ellipse cx="56" cy="54" rx="5" ry="9" transform="rotate(25 56 54)"/><ellipse cx="50" cy="27" rx="4" ry="8"/></g>'},
+ 'Plains Stallions':{ring:'#b5872f',fill:'#2b2012',ink:'#f6deaa',tag:'PLS',
+   art:'<path d="M70 32 L76 26 L74 34 L84 33 L79 41 L89 44 L82 50 L91 56 L83 60 L90 68 L82 71 L88 80 L80 82 L84 92 L76 92z" fill="#c9963a"/><path d="M60 31 L70 10 L68 33z M66 33 L82 16 L73 37z" fill="INK"/><path d="M63 30 C55 30 47 35 41 41 L22 60 C16 66 16 75 22 79 C27 82 34 81 38 77 C43 74 49 74 55 72 C59 70 62 71 63 75 L60 92 L80 92 C83 76 80 52 70 33z" fill="INK"/><path d="M42 41 L57 46" stroke="FILL" stroke-width="4.5" stroke-linecap="round"/><path d="M47 47 L57 49 L52 52z" fill="FILL"/><ellipse cx="24" cy="66" rx="4" ry="5.4" fill="FILL" transform="rotate(-25 24 66)"/><path d="M28 61 Q32 64 30 69" fill="none" stroke="FILL" stroke-width="2"/><path d="M23 77 Q30 74 38 75" fill="none" stroke="FILL" stroke-width="2.6" stroke-linecap="round"/><path d="M26 76 l1.6 2.6 l1.6 -2.6 l1.6 2.6 l1.6 -2.6 l1.6 2.6" fill="none" stroke="#fff" stroke-width="1.4"/><path d="M44 62 Q56 58 59 69" fill="none" stroke="FILL" stroke-width="2.2" stroke-linecap="round" opacity=".7"/>'},
  'North Atlantic Gales':{ring:'#0f7d86',fill:'#08262b',ink:'#e8fbff',tag:'NAG',
    art:'<path d="M20 66 Q32 54 44 62 Q54 70 64 58 Q72 48 66 38 Q60 30 50 34 Q58 38 56 46 Q52 56 42 50 Q30 42 20 56z" fill="INK"/><path d="M22 76 Q36 68 50 76 Q64 84 78 74" fill="none" stroke="INK" stroke-width="4" stroke-linecap="round"/>'},
  'St. Lawrence Tide':{ring:'#2a5fd0',fill:'#0b1838',ink:'#ffffff',tag:'SLT',

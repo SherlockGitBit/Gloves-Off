@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.17.1 prototype.
+Current build: v0.17.2 prototype.
+
+v0.17.2: Plains Drifters renamed Plains Stallions (tag PLS); badge is a mean horse head: pinned ears, heavy brow, flared nostril, bared teeth, spiky mane.
 
 v0.17.1: crew badges along the bottom of the title screen, four on each side of a divider (two rows of four on a vertical phone). Each crew has a round badge with its colors, an emblem and a three letter tag (CREW_LOGO, crewLogoSVG in flow.js): Freighters anchor, Eastern Bloc castle tower, Plains wheat, Gales wave, St. Lawrence sailboat, Lackeys fish hook, Swamprats gator jaws, Via Ferrata peaks. Tap a badge for that crew's scouting report and ratings.
 

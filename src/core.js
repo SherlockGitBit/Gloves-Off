@@ -32,13 +32,13 @@ const ST=(spd,dek,sht,grt,chk,rch,fst,chn,rfx,red,oo,pok)=>({spd,dek,sht,grt,chk
    town + bio: hometown and blurb on the player cards
    club: regional crew (v0.12.3), one finisher, enforcer and goalie each: Eastern Bloc (Novak, Crozcek, Ivanov),
    North Atlantic Gales (Hatricks, Callahan, Frostlund), St. Lawrence Tide (Silkmitts, Vachon, Flamingeau),
-   Great Lakes Freighters (Touffknuks, Brickhouse, Boardwalker), Plains Drifters (Clapperton, Longreach, Zero),
+   Great Lakes Freighters (Touffknuks, Brickhouse, Boardwalker), Plains Stallions (Clapperton, Longreach, Zero),
    Left Coast Lackeys (Puktuk, Hackerson, Valcárcel), Low Country Swamprats (McGee, Steelhanger, Pike), Via Ferrata (Brunner, Braznuccio, Vogt) (v0.14.1) */
 const FINISHERS=[
  {id:'dash',  name:"Dash Novak",          ...ST(10,7,6,6,3,5,5,5,1,2,1,2),  num:9, skin:0,fh:0, club:'Eastern Bloc', town:'Kladno, Czechia', bio:'Once lapped a Zamboni. The Zamboni was also racing.',
    flavor:'First three strides are criminal.',
    face:{eyes:'wide',brow:'raised',mouth:'grin',hair:'#e3c063',extra:['eyeblack']}},
- {id:'buck',  name:"Bucky 'Buckin' Clapperton",   ...ST(5,4,7,10,6,6,7,7,1,2,1,1),  num:44,skin:1,fh:2, club:'Plains Drifters', town:'Warroad, Minnesota', bio:'Broke 14 panes of glass in one junior season. Was billed for none of them.',
+ {id:'buck',  name:"Bucky 'Buckin' Clapperton",   ...ST(5,4,7,10,6,6,7,7,1,2,1,1),  num:44,skin:1,fh:2, club:'Plains Stallions', town:'Warroad, Minnesota', bio:'Broke 14 panes of glass in one junior season. Was billed for none of them.',
    flavor:"The 'Clapshot' heard round the world.",
    face:{eyes:'narrow',brow:'angry',mouth:'flat',hair:'#3d2a16',extra:['bandage']}},
  {id:'silk',  name:"Felix 'Feline' Silkmitts",    ...ST(6,10,6,5,2,4,5,5,2,3,2,3),   num:13,skin:0,fh:1, club:'St. Lawrence Tide', town:'Montréal, Québec', bio:'Sells signed ankle braces to every goon he has ever dangled. Business is good.',
@@ -64,7 +64,7 @@ const ENFORCERS=[
  {id:'wall',  name:"Wallace 'WallMan' Vachon",    ...ST(4,2,5,6,10,6,7,7,1,2,1,2), num:4, skin:0,fh:2, club:'St. Lawrence Tide', town:'Rimouski, Québec', bio:'The local zoning board officially classifies him as a structure.',
    flavor:'No Admittance. This is a wall.',
    face:{eyes:'narrow',brow:'uni',mouth:'flat',hair:'#4a3420',extra:['scar']}},
- {id:'reach', name:"Gus 'SchoolBus' Longreach",   ...ST(4,3,7,6,7,10,6,7,2,2,1,3),  num:71,skin:1,fh:0, club:'Plains Drifters', town:'Fargo, North Dakota', bio:'Former school bus driver. Can poke a puck loose from the next stop.',
+ {id:'reach', name:"Gus 'SchoolBus' Longreach",   ...ST(4,3,7,6,7,10,6,7,2,2,1,3),  num:71,skin:1,fh:0, club:'Plains Stallions', town:'Fargo, North Dakota', bio:'Former school bus driver. Can poke a puck loose from the next stop.',
    flavor:'He reaches, he teaches. The SchoolBus gets its way.',
    face:{eyes:'small',brow:'flat',mouth:'gap',hair:'#202020',extra:['bald']}},
  {id:'rip',   name:"Rip 'n Dip' Callahan",        ...ST(7,4,6,5,8,5,9,8,4,4,3,4),   num:26,skin:0,fh:1, club:'North Atlantic Gales', town:'South Boston, Massachusetts', bio:'Owes three bookies. Pays every one of them in penalty minutes.',
@@ -96,7 +96,7 @@ const GOALIES=[
  {id:'frida',name:"Frida Frostlund", ...ST(3,2,1,3,1,4,1,2,7,7,7,10), ooType:'all',   num:29,skin:0,fh:0, braid:'#eef3ff', club:'North Atlantic Gales', town:'Tromsø, Norway', bio:'Mother of 7 decorated Olympians. None of them have ever scored on her.',
    flavor:'Lone Mother Wolf. Icy poker from Niflheim.',
    face:{eyes:'icy',brow:'angry',mouth:'flat',hair:'#eef3ff',extra:['warpaint','braids','lashes']}},
- {id:'zero', name:"Johnny 'No Chance' Zero",      ...ST(2,1,1,3,2,4,2,3,8,9,8,4),  ooType:'clutch',num:1, skin:2,fh:0, club:'Plains Drifters', town:'Flagstaff, Arizona', bio:'Resting heart rate of 31. Took number 1 because 0 felt too flashy.',
+ {id:'zero', name:"Johnny 'No Chance' Zero",      ...ST(2,1,1,3,2,4,2,3,8,9,8,4),  ooType:'clutch',num:1, skin:2,fh:0, club:'Plains Stallions', town:'Flagstaff, Arizona', bio:'Resting heart rate of 31. Took number 1 because 0 felt too flashy.',
    flavor:'Heart rate of a cactus. There when you need him the most.',
    face:{eyes:'lidded',brow:'flat',mouth:'flat',hair:'#111',extra:['toothpick']}},
  {id:'flam', name:"Maxi 'The Wing' Flamingeau",   ...ST(3,1,1,2,1,6,1,2,10,7,7,6),  ooType:'far',   num:30,skin:0,fh:0, club:'St. Lawrence Tide', town:'Halifax, Nova Scotia', bio:'Raised on a flamingo sanctuary. Sleeps standing on one leg, saves the same way.',
