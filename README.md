@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.17.6 prototype.
+Current build: v0.17.7 prototype.
+
+v0.17.7: desktop title screen gets a live action shot up top: Paddy Hatricks driving up the ice at Deacon Boardwalker with Frida Frostlund in the far net, low rinkside camera, full arena crowd cheering. Drawn with the real game drawers (ctx is now let so the hero can borrow them for one frame). The title block now sits just above the crew badges. Desktop only (mouse pointer, 900px+ wide, 780px+ tall); phones unchanged. Also tells Chrome the page is already dark (color-scheme: dark) so its auto dark mode stops muddying the buttons and logo.
 
 v0.17.6: card and Turf War headshots no longer draw the jersey number (it was half hidden by the signature banner and the number already shows big in the corner). drawPortraitOn.noNum flag, set by headCanvas.
 

@@ -801,3 +801,50 @@ $('newBtn').onclick=()=>{if(crewMode){show('screen-crew');renderCrew('you');rend
 setDiff(diff);
 renderCrewLogos();
 resize();
+
+/* ============ desktop title hero (v0.17.7) ============
+   Paddy driving up the ice at Deacon, Frida waiting in the far net, the crowd losing it.
+   Uses the real game drawers: ctx is pointed at the hero canvas for one frame, the camera is set
+   lower and swung to the side, then everything is put back exactly as it was. */
+const HERO={cv:$('hero'),last:0,mq:matchMedia('(hover:hover) and (pointer:fine) and (min-width:900px) and (min-height:780px)')};
+function heroFrame(t){
+  const c=HERO.cv;
+  // keep the shot from getting letterbox thin on wide short windows: width tops out at 2.6x the height
+  const want=Math.round(Math.min(c.parentNode.clientWidth-40,1500,c.clientHeight*2.6))+'px';if(c.style.width!==want)c.style.width=want;
+  const r=c.getBoundingClientRect();if(r.width<50||r.height<50)return;
+  const dpr=Math.min(2,window.devicePixelRatio||1),pw=Math.round(r.width*dpr),ph=Math.round(r.height*dpr);
+  if(c.width!==pw||c.height!==ph){c.width=pw;c.height=ph;}
+  const hc=c.getContext('2d'),s=Math.max(pw/W,ph/H),ox=(pw/s-W)/2,oy=(ph/s-H)*.7; // cover, cropping more off the top crowd than the near ice: fill the box, crop the overflow evenly
+  const P=id=>ALLSTARS.find(p=>p.id===id)||{};
+  const pad=P('paddy'),dea=P('deacon'),fri=P('frida');
+  const netY=RB.t+78,ph2=t/26;
+  // Paddy weaves a little, Deacon shuffles to mirror him
+  const px=RX.cx+40+Math.sin(t/900)*34,py=RB.b-50,dx=RX.cx+18+Math.sin(t/900-.5)*22,dy=RB.t+210;
+  const keep=ctx,cam={...CAMV},hype=crowdHype;
+  try{
+    ctx=hc;hc.setTransform(1,0,0,1,0,0);hc.clearRect(0,0,pw,ph);hc.setTransform(s,0,0,s,ox*s,oy*s);
+    camFollow({x:-200,rise:-.45,zoom:1.4,fx:RX.cx+20,fy:RB.t+186,tx:W/2,ty:245,k:1},0,true);
+    crowdHype=.62+.25*Math.sin(t/700);
+    drawArena3D();drawBoards3D();drawIce3D(netY,false);
+    const ents=[
+      {y:netY,d:()=>drawNet3D(netY,false)},
+      {y:netY+16,d:()=>drawGoalie3D(RX.cx+Math.sin(t/900-.3)*10,netY+16,{col:C.riv,dark:C.rivDark,skin:fri.skin,num:fri.num,braid:fri.braid,view:'front'})},
+      {y:dy,d:()=>drawSkater3D(dx,dy,{col:C.riv,dark:C.rivDark,skin:dea.skin,fh:dea.fh,num:dea.num,view:'front',flip:px>dx?1:-1,vx:0,ph:ph2*.5})},
+      {y:py,d:()=>{
+        // speed streaks behind him
+        const q=proj(px,py);hc.strokeStyle='rgba(255,255,255,.55)';hc.lineCap='round';
+        for(let i=0;i<4;i++){const o=(i-1.5)*9*q.s,len=(26+((t/40+i*13)%18))*q.s;hc.lineWidth=2.2*q.s;hc.beginPath();hc.moveTo(q.x+o,q.y+6*q.s);hc.lineTo(q.x+o*1.3,q.y+6*q.s+len);hc.stroke();}
+        drawSkater3D(px,py,{col:C.you,dark:C.youDark,skin:pad.skin,fh:pad.fh,num:pad.num,view:'back',flip:Math.cos(t/900)>0?1:-1,vx:Math.cos(t/900)*120,ph:ph2,lean:Math.cos(t/900)*.5});}},
+      {y:py+3,d:()=>drawPuck3D(px+(Math.cos(t/900)>0?30:-30),py+3,0)},
+    ];
+    ents.sort((a,b)=>a.y-b.y).forEach(e=>e.d());
+  }finally{ctx=keep;Object.assign(CAMV,cam);crowdHype=hype;}
+}
+function heroLoop(t){
+  requestAnimationFrame(heroLoop);
+  if(!HERO.mq.matches||!$('screen-title').classList.contains('active')||document.hidden)return;
+  if(t-HERO.last<33)return; // about 30fps is plenty for a banner
+  HERO.last=t;
+  try{heroFrame(t);}catch(e){}
+}
+requestAnimationFrame(heroLoop);

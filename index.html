@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14,7 +15,7 @@
 <title>Gloves Off: Shootout</title>
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0a0f1c;--panel:#131c31;--line:#243354;--you:#2dd4ff;--riv:#ff4457;--gold:#ffd34d;--ink:#eaf2ff;--dim:#8da3c7}
+:root{color-scheme:dark;--bg:#0a0f1c;--panel:#131c31;--line:#243354;--you:#2dd4ff;--riv:#ff4457;--gold:#ffd34d;--ink:#eaf2ff;--dim:#8da3c7}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{height:100%}
 body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;overflow:hidden}
@@ -53,6 +54,15 @@ button{font-family:inherit;cursor:pointer;border:none}
 #crewLogos svg{width:100%;height:100%;display:block}
 @media (max-width:560px) and (orientation:portrait){#crewLogos{flex-wrap:wrap;max-width:300px;gap:14px 18px;margin-left:auto;margin-right:auto}#crewLogos .mid{display:none}#crewLogos button{width:56px;height:56px}}
 #crewLogos .mid{width:2px;height:60%;background:var(--line);border-radius:2px;margin:0 clamp(4px,1vw,10px)}
+#hero{display:none}
+/* desktop only (v0.17.7): action shot up top, the title block drops down to sit just above the crew badges */
+@media (hover:hover) and (pointer:fine) and (min-width:900px) and (min-height:780px){
+  #hero{display:block;flex:1 1 0;width:min(100%,1500px);min-height:240px;max-height:620px;margin-top:-8px;
+    -webkit-mask-image:linear-gradient(to bottom,#000 78%,transparent),linear-gradient(to right,transparent,#000 7%,#000 93%,transparent);-webkit-mask-composite:source-in;
+    mask-image:linear-gradient(to bottom,#000 78%,transparent),linear-gradient(to right,transparent,#000 7%,#000 93%,transparent);mask-composite:intersect}
+  #screen-title{padding-top:14px;max-width:none}
+  #crewLogos{margin-top:clamp(70px,13vh,150px)}
+}
 #ver{position:fixed;bottom:10px;right:14px;color:#3a4a6e;font-size:11px}
 #diffRow{display:flex;align-items:center;gap:8px}
 #diffRow span{color:var(--dim);font-size:12px;letter-spacing:1px}
@@ -264,6 +274,7 @@ body[data-screen="screen-crew"] #walletChip{right:auto;left:12px}
 <button id="walletChip"><b>200</b> CREDS</button>
 
 <div id="screen-title" class="screen active">
+  <canvas id="hero" aria-hidden="true"></canvas>
   <div id="logo">GLOVES <em>OFF</em></div>
   <div id="sub">SHOOTOUT</div>
   <div id="tag">Choose your 3 Superstars. <b>First to 5, win by 2.</b> A goal is 2 points, a KO is worth 1. Settle scores with the gloves off to get your points back. Mix and match playstyles however you want, but someone has to play in net.</div>
@@ -283,7 +294,7 @@ body[data-screen="screen-crew"] #walletChip{right:auto;left:12px}
   <div id="diffRow"><span>CPU:</span><button class="segBtn" id="segRookie">ROOKIE</button><button class="segBtn" id="segPro">PRO</button></div>
   <div id="record"></div>
   <div id="crewLogos"></div>
-  <div id="ver">v0.17.6 prototype</div>
+  <div id="ver">v0.17.7 prototype</div>
 </div>
 
 <div id="screen-roster" class="screen">
@@ -779,7 +790,7 @@ $('record').textContent=recordLine();
 
 /* ============ canvas ============ */
 const W=844,H=390;
-const cv=$('cv'),ctx=cv.getContext('2d');
+const cv=$('cv');let ctx=cv.getContext('2d'); // let: the desktop title hero borrows the 3D drawers by pointing ctx at its own canvas for a moment
 function resize(){
   const wrap=$('gameWrap');
   const availW=Math.max(60,wrap.clientWidth-6), availH=Math.max(60,wrap.clientHeight-6);
@@ -3563,6 +3574,53 @@ $('newBtn').onclick=()=>{if(crewMode){show('screen-crew');renderCrew('you');rend
 setDiff(diff);
 renderCrewLogos();
 resize();
+
+/* ============ desktop title hero (v0.17.7) ============
+   Paddy driving up the ice at Deacon, Frida waiting in the far net, the crowd losing it.
+   Uses the real game drawers: ctx is pointed at the hero canvas for one frame, the camera is set
+   lower and swung to the side, then everything is put back exactly as it was. */
+const HERO={cv:$('hero'),last:0,mq:matchMedia('(hover:hover) and (pointer:fine) and (min-width:900px) and (min-height:780px)')};
+function heroFrame(t){
+  const c=HERO.cv;
+  // keep the shot from getting letterbox thin on wide short windows: width tops out at 2.6x the height
+  const want=Math.round(Math.min(c.parentNode.clientWidth-40,1500,c.clientHeight*2.6))+'px';if(c.style.width!==want)c.style.width=want;
+  const r=c.getBoundingClientRect();if(r.width<50||r.height<50)return;
+  const dpr=Math.min(2,window.devicePixelRatio||1),pw=Math.round(r.width*dpr),ph=Math.round(r.height*dpr);
+  if(c.width!==pw||c.height!==ph){c.width=pw;c.height=ph;}
+  const hc=c.getContext('2d'),s=Math.max(pw/W,ph/H),ox=(pw/s-W)/2,oy=(ph/s-H)*.7; // cover, cropping more off the top crowd than the near ice: fill the box, crop the overflow evenly
+  const P=id=>ALLSTARS.find(p=>p.id===id)||{};
+  const pad=P('paddy'),dea=P('deacon'),fri=P('frida');
+  const netY=RB.t+78,ph2=t/26;
+  // Paddy weaves a little, Deacon shuffles to mirror him
+  const px=RX.cx+40+Math.sin(t/900)*34,py=RB.b-50,dx=RX.cx+18+Math.sin(t/900-.5)*22,dy=RB.t+210;
+  const keep=ctx,cam={...CAMV},hype=crowdHype;
+  try{
+    ctx=hc;hc.setTransform(1,0,0,1,0,0);hc.clearRect(0,0,pw,ph);hc.setTransform(s,0,0,s,ox*s,oy*s);
+    camFollow({x:-200,rise:-.45,zoom:1.4,fx:RX.cx+20,fy:RB.t+186,tx:W/2,ty:245,k:1},0,true);
+    crowdHype=.62+.25*Math.sin(t/700);
+    drawArena3D();drawBoards3D();drawIce3D(netY,false);
+    const ents=[
+      {y:netY,d:()=>drawNet3D(netY,false)},
+      {y:netY+16,d:()=>drawGoalie3D(RX.cx+Math.sin(t/900-.3)*10,netY+16,{col:C.riv,dark:C.rivDark,skin:fri.skin,num:fri.num,braid:fri.braid,view:'front'})},
+      {y:dy,d:()=>drawSkater3D(dx,dy,{col:C.riv,dark:C.rivDark,skin:dea.skin,fh:dea.fh,num:dea.num,view:'front',flip:px>dx?1:-1,vx:0,ph:ph2*.5})},
+      {y:py,d:()=>{
+        // speed streaks behind him
+        const q=proj(px,py);hc.strokeStyle='rgba(255,255,255,.55)';hc.lineCap='round';
+        for(let i=0;i<4;i++){const o=(i-1.5)*9*q.s,len=(26+((t/40+i*13)%18))*q.s;hc.lineWidth=2.2*q.s;hc.beginPath();hc.moveTo(q.x+o,q.y+6*q.s);hc.lineTo(q.x+o*1.3,q.y+6*q.s+len);hc.stroke();}
+        drawSkater3D(px,py,{col:C.you,dark:C.youDark,skin:pad.skin,fh:pad.fh,num:pad.num,view:'back',flip:Math.cos(t/900)>0?1:-1,vx:Math.cos(t/900)*120,ph:ph2,lean:Math.cos(t/900)*.5});}},
+      {y:py+3,d:()=>drawPuck3D(px+(Math.cos(t/900)>0?30:-30),py+3,0)},
+    ];
+    ents.sort((a,b)=>a.y-b.y).forEach(e=>e.d());
+  }finally{ctx=keep;Object.assign(CAMV,cam);crowdHype=hype;}
+}
+function heroLoop(t){
+  requestAnimationFrame(heroLoop);
+  if(!HERO.mq.matches||!$('screen-title').classList.contains('active')||document.hidden)return;
+  if(t-HERO.last<33)return; // about 30fps is plenty for a banner
+  HERO.last=t;
+  try{heroFrame(t);}catch(e){}
+}
+requestAnimationFrame(heroLoop);
 
 /* ============ controller (Gamepad API, standard layout: Xbox / PlayStation / most Bluetooth pads) ============ */
 /* buttons by position: A/Cross 0, B/Circle 1, X/Square 2, Y/Triangle 3, Back/Share 8, Start/Options 9, d-pad 12-15

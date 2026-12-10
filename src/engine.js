@@ -23,7 +23,7 @@ $('record').textContent=recordLine();
 
 /* ============ canvas ============ */
 const W=844,H=390;
-const cv=$('cv'),ctx=cv.getContext('2d');
+const cv=$('cv');let ctx=cv.getContext('2d'); // let: the desktop title hero borrows the 3D drawers by pointing ctx at its own canvas for a moment
 function resize(){
   const wrap=$('gameWrap');
   const availW=Math.max(60,wrap.clientWidth-6), availH=Math.max(60,wrap.clientHeight-6);
