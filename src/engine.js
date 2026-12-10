@@ -1,5 +1,5 @@
 /* ============ screens / record ============ */
-function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active');}
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active');document.body.dataset.screen=id;if(typeof updateWalletChip==='function')updateWalletChip();}
 let record={w:0,l:0};
 try{const r=JSON.parse(localStorage.getItem('go_record'));if(r&&typeof r.w==='number')record=r;}catch(e){}
 function saveRecord(){try{localStorage.setItem('go_record',JSON.stringify(record))}catch(e){}}
@@ -9,7 +9,15 @@ const CAREER0={gp:0,gf:0,ga:0,saves:0,kos:0,kod:0,fw:0,fl:0,shutouts:0,streak:0,
 let career=Object.assign({},CAREER0);
 try{const c=JSON.parse(localStorage.getItem('go_career'));if(c&&typeof c.gp==='number')career=Object.assign({},CAREER0,c);}catch(e){}
 function saveCareer(){try{localStorage.setItem('go_career',JSON.stringify(career))}catch(e){}}
-function trackFight(fr){if(practice||tutorialOn||!fr)return;const won=fr.winner==='p';
+/* ---- CREDITS (v0.17.0): closed economy, creds never cash out. 200 on first launch. localStorage go_wallet ---- */
+let wallet={creds:200,daily:null};
+try{const w=JSON.parse(localStorage.getItem('go_wallet'));if(w&&typeof w.creds==='number')wallet=Object.assign(wallet,w);}catch(e){}
+function saveWallet(){try{localStorage.setItem('go_wallet',JSON.stringify(wallet))}catch(e){}updateWalletChip();}
+function addCreds(n){wallet.creds=Math.max(0,Math.round(wallet.creds+n));saveWallet();}
+function canPay(n){return wallet.creds>=n;}
+function updateWalletChip(){const el=document.getElementById('walletChip');if(el)el.innerHTML=`<b>${wallet.creds}</b> CREDS`;}
+let mKO=0,mFW=0,mGoonG=0; // per match, for the daily challenges
+function trackFight(fr){if(practice||tutorialOn||!fr)return;const won=fr.winner==='p';if(inMatch){if(won)mFW++;if(won&&fr.how==='ko')mKO++;}
   if(won)career.fw++;else career.fl++;if(fr.how==='ko'){if(won)career.kos++;else career.kod++;}saveCareer();}
 $('record').textContent=recordLine();
 

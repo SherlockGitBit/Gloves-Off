@@ -205,6 +205,7 @@ button{font-family:inherit;cursor:pointer;border:none}
   .crewRate{padding:5px 2px}.crewRate b{font-size:21px}.crewRate span{font-size:9px}
   #crewFoot .btn{min-width:150px;padding:7px 10px;font-size:13px}
   #crewVs{font-size:18px}
+  #crewStake{font-size:9.5px}#crewStake button{padding:2px 8px;font-size:11px}
   #screen-title{padding:10px 16px;gap:6px;justify-content:center}
   #logo{font-size:min(64px,11vw);margin-top:0}
   #sub{font-size:17px;letter-spacing:8px}
@@ -230,6 +231,20 @@ button{font-family:inherit;cursor:pointer;border:none}
   #mBody{font-size:12.5px;margin-bottom:8px}
 }
 .padfocus{outline:3px solid var(--gold)!important;outline-offset:2px;box-shadow:0 0 16px rgba(255,211,77,.55)!important}
+#walletChip{display:none;position:fixed;top:calc(8px + env(safe-area-inset-top));right:92px;z-index:45;font-family:'Russo One';font-size:12px;letter-spacing:1px;color:#1a1200;background:linear-gradient(180deg,#ffe07a,var(--gold));border-radius:20px;padding:5px 12px 5px 10px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+#walletChip b{font-size:14px;margin-right:3px}
+body[data-screen="screen-title"] #walletChip,body[data-screen="screen-crew"] #walletChip,body[data-screen="screen-result"] #walletChip{display:block}
+body:not([data-screen]) #walletChip{display:block}
+body[data-screen="screen-crew"] #walletChip{right:auto;left:12px}
+#crewStake{display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px;color:var(--dim);letter-spacing:1px}
+#crewStake button{font-family:'Russo One';font-size:12px;padding:4px 10px;border-radius:8px;background:#0b1424;color:#fff;border:2px solid var(--line)}
+#crewStake button.on{border-color:var(--gold);color:var(--gold)}
+#crewStake .pays{font-family:'Russo One';color:var(--gold);font-size:12px;margin-left:6px}
+.dailyRow{display:flex;align-items:center;gap:8px;background:#0b1424;border-radius:10px;padding:8px 10px;margin:5px 0;text-align:left}
+.dailyRow b{font-family:'Russo One';font-size:10px;letter-spacing:1px;width:46px}
+.dailyRow span{flex:1;font-size:12.5px}
+.dailyRow i{font-style:normal;font-family:'Russo One';font-size:12px;color:var(--gold)}
+.dailyRow.done{opacity:.55}
 #muteBtn{position:fixed;top:calc(8px + env(safe-area-inset-top));right:10px;z-index:45;background:transparent;font-size:20px;opacity:.7}
 #musicBtn{position:fixed;top:calc(8px + env(safe-area-inset-top));right:48px;z-index:45;background:transparent;font-size:20px;opacity:.7}
 #musicBtn.off{opacity:.3}
@@ -238,6 +253,7 @@ button{font-family:inherit;cursor:pointer;border:none}
 <body>
 <button id="muteBtn">🔊</button>
 <button id="musicBtn">🎵</button>
+<button id="walletChip"><b>200</b> CREDS</button>
 
 <div id="screen-title" class="screen active">
   <div id="logo">GLOVES <em>OFF</em></div>
@@ -258,7 +274,7 @@ button{font-family:inherit;cursor:pointer;border:none}
   </div>
   <div id="diffRow"><span>CPU:</span><button class="segBtn" id="segRookie">ROOKIE</button><button class="segBtn" id="segPro">PRO</button></div>
   <div id="record"></div>
-  <div id="ver">v0.16.0 prototype</div>
+  <div id="ver">v0.17.0 prototype</div>
 </div>
 
 <div id="screen-roster" class="screen">
@@ -297,6 +313,7 @@ button{font-family:inherit;cursor:pointer;border:none}
     <div id="crewVs">VS</div>
     <div class="crewPanel cpu" id="crewCpu"></div>
   </div>
+  <div id="crewStake"></div>
   <div id="crewFoot"><button class="btn ghost" id="crewBack">BACK</button><button class="btn red" id="crewPlayoffs">PLAYOFFS</button><button class="btn" id="crewGo">DROP THE PUCK</button></div>
 </div>
 
@@ -729,7 +746,7 @@ $('musicBtn').addEventListener('click',e=>{e.stopPropagation();musicOn=!musicOn;
 
 
 /* ============ screens / record ============ */
-function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active');}
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active');document.body.dataset.screen=id;if(typeof updateWalletChip==='function')updateWalletChip();}
 let record={w:0,l:0};
 try{const r=JSON.parse(localStorage.getItem('go_record'));if(r&&typeof r.w==='number')record=r;}catch(e){}
 function saveRecord(){try{localStorage.setItem('go_record',JSON.stringify(record))}catch(e){}}
@@ -739,7 +756,15 @@ const CAREER0={gp:0,gf:0,ga:0,saves:0,kos:0,kod:0,fw:0,fl:0,shutouts:0,streak:0,
 let career=Object.assign({},CAREER0);
 try{const c=JSON.parse(localStorage.getItem('go_career'));if(c&&typeof c.gp==='number')career=Object.assign({},CAREER0,c);}catch(e){}
 function saveCareer(){try{localStorage.setItem('go_career',JSON.stringify(career))}catch(e){}}
-function trackFight(fr){if(practice||tutorialOn||!fr)return;const won=fr.winner==='p';
+/* ---- CREDITS (v0.17.0): closed economy, creds never cash out. 200 on first launch. localStorage go_wallet ---- */
+let wallet={creds:200,daily:null};
+try{const w=JSON.parse(localStorage.getItem('go_wallet'));if(w&&typeof w.creds==='number')wallet=Object.assign(wallet,w);}catch(e){}
+function saveWallet(){try{localStorage.setItem('go_wallet',JSON.stringify(wallet))}catch(e){}updateWalletChip();}
+function addCreds(n){wallet.creds=Math.max(0,Math.round(wallet.creds+n));saveWallet();}
+function canPay(n){return wallet.creds>=n;}
+function updateWalletChip(){const el=document.getElementById('walletChip');if(el)el.innerHTML=`<b>${wallet.creds}</b> CREDS`;}
+let mKO=0,mFW=0,mGoonG=0; // per match, for the daily challenges
+function trackFight(fr){if(practice||tutorialOn||!fr)return;const won=fr.winner==='p';if(inMatch){if(won)mFW++;if(won&&fr.how==='ko')mKO++;}
   if(won)career.fw++;else career.fl++;if(fr.how==='ko'){if(won)career.kos++;else career.kod++;}saveCareer();}
 $('record').textContent=recordLine();
 
@@ -2765,7 +2790,7 @@ async function runAttempt(att,goon,which){
   if(r.out==='save'&&!youAtt&&!practice){career.saves++;saveCareer();}
   if(r.out==='save'){await banner(youAtt?(D.gol?'SAVED!':'BLOCKED!'):(D.gol?'WHAT A SAVE!':'BLOCKED!'),netName+' shuts the door',1400);return;}
   score[att]+=2;
-  if(!practice){if(youAtt){career.gf++;mGF++;}else{career.ga++;mGA++;}saveCareer();}
+  if(!practice){if(youAtt){career.gf++;mGF++;if(goon)mGoonG++;}else{career.ga++;mGA++;}saveCareer();}
   const tag=(r.extra.tags&&r.extra.tags[0])?(' · '+r.extra.tags[0]):'';
   await banner('GOAL!','+2 · '+shortName(atkP)+' buries it'+tag,1600);
   if(challenges[def]<=0)return;
@@ -2826,7 +2851,7 @@ async function runMatch(opts){
   opts=opts||{};
   const g=++matchGen;inMatch=true;paused=false;
   goalieBook.clear();
-  mGF=0;mGA=0;
+  mGF=0;mGA=0;mKO=0;mFW=0;mGoonG=0;
   score={you:0,cpu:0};challenges={you:2,cpu:2};onFire={you:0,cpu:0};thirdMan={you:1,cpu:1};roundNum=1;matchNote='';practice=false;otMode=false;
   $('exitBtn').classList.remove('show');
   show('screen-match');resize();startMusic('menu');
@@ -2872,7 +2897,53 @@ async function runMatch(opts){
   $('resScore').textContent=score.you+' : '+score.cpu;
   $('resNote').textContent=matchNote||(won?'Clean night at the office. Goals 2, fights 1, no arguments.':'They had your number tonight. Deke more, shoot from the slot, or drop the CPU to Rookie.');
   $('record2').textContent=recordLine();
+  const extra=[];
+  if(activeWager&&activeWager.kind==='turf'){
+    if(won){addCreds(activeWager.pay);extra.push(`+${activeWager.pay} creds on your ${activeWager.stake} stake.`);}
+    else extra.push(`Lost your ${activeWager.stake} creds stake.`);
+    activeWager=null;
+  }
+  if(!crewMode&&!opts.cup){const dm=dailyCheck({won,you:score.you,cpu:score.cpu,gf:mGF,ga:mGA,kos:mKO,fw:mFW,goonG:mGoonG});if(dm)extra.push(dm);}
+  if(extra.length)$('resNote').textContent+=' '+extra.join(' ');
   show('screen-result');checkRotate();
+}
+
+/* ============ CREDITS: daily challenges, stakes, odds (v0.17.0). Creds never cash out. ============ */
+let activeWager=null;
+const DAILY_ROOKIE=[{txt:'Win a Quickplay game',chk:m=>m.won},{txt:'Score 3 goals in one game',chk:m=>m.gf>=3},
+  {txt:'Land a knockout',chk:m=>m.kos>=1},{txt:'Score a goal with your goon',chk:m=>m.goonG>=1},{txt:'Win a fight',chk:m=>m.fw>=1}];
+const DAILY_PRO=[{txt:'Win by 3 or more points',chk:m=>m.won&&m.you-m.cpu>=3},{txt:'Win without allowing a goal',chk:m=>m.won&&m.ga===0},
+  {txt:'Land 2 knockouts in one game',chk:m=>m.kos>=2},{txt:'Score with your goon and win',chk:m=>m.won&&m.goonG>=1},{txt:'Win a fight and the game',chk:m=>m.won&&m.fw>=1}];
+function dailyToday(){
+  const d=new Date(),key=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+  if(!wallet.daily||wallet.daily.key!==key){let h=7;for(const ch of key)h=(h*31+ch.charCodeAt(0))>>>0;
+    wallet.daily={key,r:h%DAILY_ROOKIE.length,p:(h>>>5)%DAILY_PRO.length,rd:false,pd:false};saveWallet();}
+  return wallet.daily;
+}
+function dailyCheck(m){
+  const D=dailyToday();const msgs=[];
+  if(diff==='rookie'&&!D.rd&&DAILY_ROOKIE[D.r].chk(m)){D.rd=true;addCreds(10);msgs.push('Daily Rookie challenge done: +10 creds.');}
+  if(diff==='pro'&&!D.pd&&DAILY_PRO[D.p].chk(m)){D.pd=true;addCreds(20);msgs.push('Daily Pro challenge done: +20 creds.');}
+  saveWallet();return msgs.join(' ');
+}
+function walletHTML(){
+  const D=dailyToday();
+  const row=(lbl,txt,done,rw)=>`<div class="dailyRow${done?' done':''}"><b style="color:${lbl==='PRO'?'var(--riv)':'var(--you)'}">${lbl}</b><span>${txt}</span><i>${done?'DONE':'+'+rw}</i></div>`;
+  return `<div style="text-align:center;font-family:'Russo One';font-size:34px;color:var(--gold)">${wallet.creds}<span style="font-size:13px;color:var(--dim);letter-spacing:1px"> CREDS</span></div>
+   <div class="careerHead">TODAY'S CHALLENGES · QUICKPLAY</div>
+   ${row('ROOKIE',DAILY_ROOKIE[D.r].txt+' on Rookie',D.rd,10)}${row('PRO',DAILY_PRO[D.p].txt+' on Pro',D.pd,20)}
+   <div class="careerHead">WHERE CREDS GO</div>
+   <div style="font-size:12px;line-height:1.5;text-align:left;color:#c3d3ee">Quickplay is free.<br><b>Turf War:</b> stake 50, 75 or 100. Beat a better crew and it pays more.<br><b>Turf War Playoffs:</b> one stake. Semis = stake back, final = 2x, champions = 4x.<br><b>Code of the Cup:</b> 25 to enter. Each squad you beat adds 10 to the pot, clear #1 for +50. Retry a loss for 10, restart free, or cash out the pot.</div>
+   <div class="tapClose">Creds are for bragging rights only and never cash out. TAP ANYWHERE TO CLOSE</div>`;
+}
+$('walletChip').onclick=e=>{e.stopPropagation();ensureAC();ask('YOUR CREDS',walletHTML(),[],{dismiss:true});};
+async function broke(need){await ask('NOT ENOUGH CREDS',`<div style="text-align:center">You need <b>${need}</b> creds and have <b>${wallet.creds}</b>.<br>Quickplay is always free, and today's Rookie and Pro challenges pay 10 and 20 creds.</div>`,[{label:'OK',value:1}]);}
+function turfOdds(){const a=CREWS[crewSel.you],b=CREWS[crewSel.cpu];return clamp(2+.1*(b.ovr-a.ovr),1.5,3)+(diff==='pro'?.25:0);}
+let turfStake=50;
+function renderStake(){
+  const el=$('crewStake');if(!el)return;const m=turfOdds();
+  el.innerHTML=`STAKE ${[50,75,100].map(v=>`<button data-v="${v}" class="${v===turfStake?'on':''}">${v}</button>`).join('')}<span class="pays">WIN PAYS ${Math.round(turfStake*m)} (${m.toFixed(2)}x)</span>`;
+  el.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();turfStake=+b.dataset.v;renderStake();});
 }
 
 /* ============ tutorial: both sides of the puck ============ */
@@ -3161,9 +3232,9 @@ function gauntletLoad(){try{const g=JSON.parse(localStorage.getItem('go_gauntlet
   const picks=g.picks.map(byId);if(picks.some(x=>!x))return null;
   const rivals=g.rivals.map(r=>{const t=lineup(r.ids.map(byId));t.name=r.name;t.color=r.color;return t;});
   if(rivals.some(t=>!t.fin||!t.enf||!t.gol))return null;
-  return {picks,rivals,rung:g.rung|0,losses:g.losses|0};}catch(e){return null;}}
+  return {picks,rivals,rung:g.rung|0,losses:g.losses|0,pot:g.pot|0};}catch(e){return null;}}
 function gauntletSave(G){try{localStorage.setItem('go_gauntlet',JSON.stringify({picks:G.picks.map(p=>p.id),
-  rivals:G.rivals.map(t=>({name:t.name,color:t.color,ids:[t.fin.id,t.enf.id,t.gol.id]})),rung:G.rung,losses:G.losses}));}catch(e){}}
+  rivals:G.rivals.map(t=>({name:t.name,color:t.color,ids:[t.fin.id,t.enf.id,t.gol.id]})),rung:G.rung,losses:G.losses,pot:G.pot|0}));}catch(e){}}
 function gauntletClear(){try{localStorage.removeItem('go_gauntlet');}catch(e){}}
 function powerRating(t){return Math.round(clamp(80+(teamPower(t)-96)*1.3,65,99));}
 function ladderHTML(G){
@@ -3174,46 +3245,76 @@ function ladderHTML(G){
       <b style="font-family:'Russo One';width:26px;color:${cur?'var(--you)':'var(--dim)'}">#${rank}</b>
       <span style="flex:1">${teamLine(t)}</span><b style="font-family:'Russo One';font-size:11px;color:var(--gold)">PWR ${powerRating(t)}</b>
       <span style="width:58px;text-align:right;font-size:10px;letter-spacing:1px;color:${done?'var(--gold)':cur?'var(--you)':'var(--dim)'}">${done?'BEATEN':cur?'NEXT UP':''}</span></div>`;}).join('');
-  return `<div style="text-align:left">${rows}<div style="font-size:11px;color:var(--dim);margin-top:6px">Your squad: ${G.picks.map(p=>'#'+p.num+' '+lastName(p)).join(' · ')}${G.losses?` · ${G.losses} loss${G.losses>1?'es':''} so far`:''}</div></div>`;
+  return `<div style="text-align:left">${rows}<div style="font-family:'Russo One';font-size:12px;color:var(--gold);margin-top:6px">POT ${G.pot|0} CREDS · beat #1 for +50 more</div><div style="font-size:11px;color:var(--dim);margin-top:2px">Your squad: ${G.picks.map(p=>'#'+p.num+' '+lastName(p)).join(' · ')}${G.losses?` · ${G.losses} loss${G.losses>1?'es':''} so far`:''}</div></div>`;
 }
 let gauntlet=null;
-async function runCup(){   // new run from the squad screen
+const CUP_ENTRY=25,CUP_RUNG=10,CUP_CLEAR=50,CUP_RETRY=10;
+async function runCup(){   // new run from the squad screen: costs the entry
+  if(!canPay(CUP_ENTRY)){await broke(CUP_ENTRY);show('screen-title');checkRotate();return;}
+  addCreds(-CUP_ENTRY);
   const used=sel.picks.slice();
   const rivals=cupTeams().sort((a,b)=>teamPower(b)-teamPower(a));
-  gauntlet={picks:used,rivals,rung:0,losses:0};gauntletSave(gauntlet);
+  gauntlet={picks:used,rivals,rung:0,losses:0,pot:0};gauntletSave(gauntlet);
   return gauntletLoop();
+}
+function cupCashOut(G,why){
+  const pot=G.pot|0;if(pot)addCreds(pot);gauntletClear();
+  cupResult('cash',`${why} Banked ${pot} creds from the pot.`);
 }
 async function gauntletLoop(){
   bracketKind='Cup';
-  const G=gauntlet,N=G.rivals.length;
+  const G=gauntlet,N=G.rivals.length;G.pot=G.pot|0;
   const you=lineup(G.picks);you.name='Your Squad';
   let first=true;
   while(G.rung<N){
     const opp=G.rivals[N-1-G.rung], rank=N-G.rung;
+    const btns=[{label:'DROP THE PUCK',value:'go'},{label:'SAVE & QUIT',value:'quit',cls:'ghost'}];
+    if(G.pot>0)btns.push({label:`CASH OUT ${G.pot}`,value:'cash',cls:'ghost'});
     const go=await ask(first&&G.rung===0?'CODE OF THE CUP':`RUNG ${G.rung+1} OF ${N}`,
-      `<div style="text-align:center;margin-bottom:6px">${first&&G.rung===0?'Seven squads, power ranked. Start at the bottom and fight your way to #1.':`Next up: <b>${opp.name}</b>, ranked #${rank}.`}</div>`+ladderHTML(G),
-      [{label:'DROP THE PUCK',value:'go'},{label:'SAVE & QUIT',value:'quit',cls:'ghost'}]);
+      `<div style="text-align:center;margin-bottom:6px">${first&&G.rung===0?`Seven squads, power ranked. Start at the bottom and fight your way to #1. Each win adds ${CUP_RUNG} to the pot.`:`Next up: <b>${opp.name}</b>, ranked #${rank}.`}</div>`+ladderHTML(G),btns);
     first=false;
+    if(go==='cash'){cupCashOut(G,`Walked away at rung ${G.rung+1}.`);return;}
     if(go!=='go'){gauntletSave(G);show('screen-title');$('record').textContent=recordLine();checkRotate();startMusic('menu');return;}
     teams.you=you;teams.cpu=opp;
     const res=await runMatch({cup:`GAUNTLET · #${rank}`,oppName:opp.name});
     if(!res){gauntletSave(G);return;}
     show('screen-match');
-    if(res.won){G.rung++;gauntletSave(G);
-      if(G.rung<N)await banner(`#${rank} DOWN`,`${N-G.rung} to go · progress saved`,1500);}
-    else{G.losses++;gauntletSave(G);await banner('RUN IT BACK',`${opp.name} holds #${rank} · progress saved`,1500);}
+    if(res.won){G.rung++;G.pot+=CUP_RUNG;gauntletSave(G);
+      if(G.rung<N)await banner(`#${rank} DOWN`,`+${CUP_RUNG} to the pot (${G.pot}) · progress saved`,1500);}
+    else{
+      G.losses++;gauntletSave(G);
+      const opts=[];
+      if(canPay(CUP_RETRY))opts.push({label:`RETRY #${rank} (${CUP_RETRY})`,value:'retry'});
+      opts.push({label:'RESTART FREE',value:'restart',cls:'ghost'});
+      if(G.pot>0)opts.push({label:`CASH OUT ${G.pot}`,value:'cash',cls:'ghost'});
+      opts.push({label:'SAVE & QUIT',value:'quit',cls:'ghost'});
+      const c=await ask(`${opp.name.toUpperCase()} HOLDS #${rank}`,`<div style="text-align:center">Pot: <b>${G.pot}</b> creds · you have <b>${wallet.creds}</b>.<br>Retry keeps your rung and pot for ${CUP_RETRY} creds. Restart is free, back to #7 with an empty pot.${canPay(CUP_RETRY)?'':'<br><i>Not enough creds to retry right now.</i>'}</div>`,opts);
+      if(c==='retry'){addCreds(-CUP_RETRY);gauntletSave(G);continue;}
+      if(c==='restart'){G.rung=0;G.pot=0;gauntletSave(G);continue;}
+      if(c==='cash'){cupCashOut(G,`Lost to ${opp.name} at #${rank}.`);return;}
+      gauntletSave(G);show('screen-title');$('record').textContent=recordLine();checkRotate();startMusic('menu');return;
+    }
   }
+  const total=G.pot+CUP_CLEAR;addCreds(total);
   gauntletClear();career.cups++;saveCareer();
-  cupResult('champ',`Gauntlet cleared. All seven squads beaten${G.losses?` with ${G.losses} loss${G.losses>1?'es':''} along the way`:' without a single loss'}. The code was kept.`);
+  cupResult('champ',`Gauntlet cleared${G.losses?` with ${G.losses} loss${G.losses>1?'es':''} along the way`:' without a single loss'}. +${total} creds (pot ${G.pot} + ${CUP_CLEAR} bonus). The code was kept.`);
 }
 /* Turf War playoffs: your crew against the other seven, same bracket */
+let playoffStake=0;
 async function runTurfPlayoffs(){
+  if(!canPay(turfStake)){await broke(turfStake);return;}
+  playoffStake=turfStake;addCreds(-playoffStake);
   const mine=CREWS[crewSel.you];
   const you={fin:mine.fin,enf:mine.enf,enf2:null,gol:mine.gol,name:mine.name};
   const rivals=CREWS.filter(c=>c!==mine).map(c=>({fin:c.fin,enf:c.enf,enf2:null,gol:c.gol,name:c.name}));
-  return runBracket(you,rivals,'TURF WAR PLAYOFFS','Eight crews. Three rounds. Defend your turf.','Turf');
+  return runBracket(you,rivals,'TURF WAR PLAYOFFS',`Eight crews. Three rounds. Defend your turf.<br><b>${playoffStake} creds staked</b> · semis = stake back · final = 2x · champions = 4x`,'Turf');
 }
 let bracketKind=null;
+function playoffPay(roundLost){ // roundLost: 0 qf, 1 sf, 2 final, 3 = champions
+  if(bracketKind!=='Turf'||!playoffStake)return '';
+  const mult=[0,1,2,4][roundLost],pay=playoffStake*mult;playoffStake=0;
+  if(pay)addCreds(pay);return pay?` +${pay} creds.`:' Stake lost.';
+}
 async function runBracket(you,rivals,title,sub,kind){
   bracketKind=kind;
   const field=[you,...shuffle(rivals)];
@@ -3234,10 +3335,10 @@ async function runBracket(you,rivals,title,sub,kind){
       for(let k=r+1;k<3;k++){const pairs=[];for(let i=0;i<alive.length;i+=2){const g={a:alive[i],b:alive[i+1]};g.res=simGame(g.a,g.b);pairs.push(g);}R[k]=pairs;alive=pairs.map(g=>g.res.winner);}
       const champ=alive[0];
       await ask('KNOCKED OUT',`<div style="text-align:center;margin-bottom:6px">${mine.b.name} ends your run ${res.cpu} to ${res.you}.<br>${champ.name} ${bracketKind==='Turf'?'takes the turf':'lifts the Cup'}.</div>`+bracketHTML(you,R),[{label:'OK',value:true}]);
-      cupResult(r===2?'final':r===1?'semi':'qf',r===2?`Lost the final to ${mine.b.name} ${res.cpu} to ${res.you}.`:`Out in the ${r===0?'quarterfinals':'semifinals'} to ${mine.b.name}. ${champ.name} ${bracketKind==='Turf'?'won the playoffs':'won the Cup'}.`);
+      cupResult(r===2?'final':r===1?'semi':'qf',(r===2?`Lost the final to ${mine.b.name} ${res.cpu} to ${res.you}.`:`Out in the ${r===0?'quarterfinals':'semifinals'} to ${mine.b.name}. ${champ.name} ${bracketKind==='Turf'?'won the playoffs':'won the Cup'}.`)+playoffPay(r));
       return;
     }
-    if(r===2){if(bracketKind==='Turf'){career.turfs++;saveCareer();}cupResult('champ',`Champions. Went through ${R[0][0].b.name}, ${R[1][0].b.name} and ${R[2][0].b.name}. The code was kept.`);return;}
+    if(r===2){if(bracketKind==='Turf'){career.turfs++;saveCareer();}cupResult('champ',`Champions. Went through ${R[0][0].b.name}, ${R[1][0].b.name} and ${R[2][0].b.name}. The code was kept.`+playoffPay(3));return;}
     const winners=R[r].map(g=>g.res.winner);
     R[r+1]=[];for(let i=0;i<winners.length;i+=2)R[r+1].push({a:winners[i],b:winners[i+1],res:null});
     const others=R[r].slice(1).map(g=>`${g.res.winner.name} beat ${g.res.loser.name} ${g.res.score[0]} to ${g.res.score[1]}`).join('<br>');
@@ -3246,9 +3347,9 @@ async function runBracket(you,rivals,title,sub,kind){
 }
 function cupResult(stage,note){
   startMusic('menu');
-  $('resHead').textContent=stage==='champ'?(bracketKind==='Turf'?'TURF WAR CHAMPIONS':'CUP CHAMPIONS'):stage==='final'?'RUNNERS UP':'KNOCKED OUT';
-  $('resHead').style.color=stage==='champ'?C.gold:C.riv;
-  $('resScore').textContent=stage==='champ'?'🏆':stage==='final'?'LOST THE FINAL':stage==='semi'?'OUT IN THE SEMIS':'OUT IN THE QUARTERS';
+  $('resHead').textContent=stage==='champ'?(bracketKind==='Turf'?'TURF WAR CHAMPIONS':'CUP CHAMPIONS'):stage==='cash'?'CASHED OUT':stage==='final'?'RUNNERS UP':'KNOCKED OUT';
+  $('resHead').style.color=stage==='champ'||stage==='cash'?C.gold:C.riv;
+  $('resScore').textContent=stage==='champ'?'🏆':stage==='cash'?'POT BANKED':stage==='final'?'LOST THE FINAL':stage==='semi'?'OUT IN THE SEMIS':'OUT IN THE QUARTERS';
   $('resNote').textContent=note;
   $('rematchBtn').textContent=bracketKind==='Turf'?'NEW PLAYOFF RUN':'NEW CUP RUN';
   $('record2').textContent=recordLine();
@@ -3328,6 +3429,7 @@ function crewPanelHTML(side){
      <p><b>BEST AT</b> ${CREW_SCOUT[c.name].best}</p><p><b>HOW TO BEAT THEM</b> ${CREW_SCOUT[c.name].beat}</p></div>`:''}`;
 }
 function renderCrew(side){
+  setTimeout(renderStake,0);
   const el=$(side==='you'?'crewYou':'crewCpu');el.innerHTML=crewPanelHTML(side);
   const c=CREWS[crewSel[side]];
   el.querySelectorAll('.crewMan').forEach(m=>{const p=c[m.dataset.r];m.prepend(headCanvas(p,112,96,12));m.onclick=()=>openCrewCard(p);});
@@ -3352,8 +3454,15 @@ $('crewBtn').onclick=()=>{ensureAC();startMusic('menu');crewMode=true;
   show('screen-crew');renderCrew('you');renderCrew('cpu');checkRotate();};
 $('crewBack').onclick=()=>{crewMode=false;show('screen-title');checkRotate();};
 $('crewPlayoffs').onclick=()=>{ensureAC();runTurfPlayoffs().catch(ignoreAbort);};
-$('crewGo').onclick=()=>{
+async function startTurfGame(){
+  if(!canPay(turfStake)){await broke(turfStake);return false;}
+  const pay=Math.round(turfStake*turfOdds());
+  addCreds(-turfStake);activeWager={kind:'turf',stake:turfStake,pay};
+  return true;
+}
+$('crewGo').onclick=async()=>{
   ensureAC();bracketKind=null;
+  if(!await startTurfGame())return;
   const a=CREWS[crewSel.you],b=CREWS[crewSel.cpu];
   teams.you={fin:a.fin,enf:a.enf,enf2:null,gol:a.gol,name:a.name};
   teams.cpu={fin:b.fin,enf:b.enf,enf2:null,gol:b.gol,name:b.name};
@@ -3391,7 +3500,7 @@ const RULES_HTML=`<div style="text-align:left">
     <b>Attacking:</b> left stick skates. Hold one direction and you hit a <b>BURST</b> (on a controller, squeeze a trigger to burst any time). The meter above the stick is your gas: it refills when you ease off. Right stick dekes, <b>flick it up to shoot</b>. Good dekers make goons bite, dangle mid-hit, and slip stick checks. Get past the goon and the goalie's <b>1ON1</b> aura starts working on you.<br><br>
     <b>Defending:</b> your net is at the bottom. <b>SWITCH</b> swaps goon and goalie. <b>BODY CHECK</b> is a flick at the man: right read lays him out. On a controller, pull the right stick all the way back until it says LOADED, then snap it through at him. <b>POKE</b> is the safe jab up close.<br><br>
     <b>Fighting:</b> left stick moves you. DODGE is safe and sets up a counter. PARRY at the last instant of his windup pulls his jersey over his head. Finishers hit softer but punch faster. Mashing punch on a big man gets shrugged off.<br><br>
-    <b>Code of the Cup:</b> pick your 3, and the other 21 players become seven color-coded squads, power ranked. Start at #7 and fight your way up to #1. A loss means you run that rung back, and your progress saves after every game.<br><br>
+    <b>Code of the Cup:</b> pick your 3, and the other 21 players become seven color-coded squads, power ranked. Start at #7 and fight your way up to #1. 25 creds to enter, each win adds 10 to the pot and clearing #1 adds 50. After a loss, retry for 10 creds, restart free from #7, or cash out the pot. Progress saves after every game.<br><br>
     <b>Turf War:</b> the eight regional crews as set teams. Flip through them for your side and theirs and drop the puck, or hit PLAYOFFS to take your crew through a quarterfinal, semifinal and final against the other seven.<br><br>
     <b>Cards:</b> double tap any superstar for all 12 stats. <b>CPU difficulty</b> is on the title screen.</div>`;
 function showRules(){return ask('RULES & CONTROLS',RULES_HTML,[{label:'GOT IT',value:true}]);}
@@ -3399,7 +3508,7 @@ $('rulesBtn').onclick=()=>{startMusic('menu');showRules();};
 $('rematchBtn').onclick=()=>{
   if(cupMode){runCup().catch(ignoreAbort);return;}
   if(crewMode&&bracketKind==='Turf'){runTurfPlayoffs().catch(ignoreAbort);return;}
-  if(crewMode){runMatch().catch(ignoreAbort);return;}
+  if(crewMode){startTurfGame().then(ok=>{if(ok)runMatch().catch(ignoreAbort);});return;}
   teams.cpu=cpuSquad(teams.you);
   runMatch().catch(ignoreAbort);
 };

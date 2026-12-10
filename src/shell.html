@@ -205,6 +205,7 @@ button{font-family:inherit;cursor:pointer;border:none}
   .crewRate{padding:5px 2px}.crewRate b{font-size:21px}.crewRate span{font-size:9px}
   #crewFoot .btn{min-width:150px;padding:7px 10px;font-size:13px}
   #crewVs{font-size:18px}
+  #crewStake{font-size:9.5px}#crewStake button{padding:2px 8px;font-size:11px}
   #screen-title{padding:10px 16px;gap:6px;justify-content:center}
   #logo{font-size:min(64px,11vw);margin-top:0}
   #sub{font-size:17px;letter-spacing:8px}
@@ -230,6 +231,20 @@ button{font-family:inherit;cursor:pointer;border:none}
   #mBody{font-size:12.5px;margin-bottom:8px}
 }
 .padfocus{outline:3px solid var(--gold)!important;outline-offset:2px;box-shadow:0 0 16px rgba(255,211,77,.55)!important}
+#walletChip{display:none;position:fixed;top:calc(8px + env(safe-area-inset-top));right:92px;z-index:45;font-family:'Russo One';font-size:12px;letter-spacing:1px;color:#1a1200;background:linear-gradient(180deg,#ffe07a,var(--gold));border-radius:20px;padding:5px 12px 5px 10px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+#walletChip b{font-size:14px;margin-right:3px}
+body[data-screen="screen-title"] #walletChip,body[data-screen="screen-crew"] #walletChip,body[data-screen="screen-result"] #walletChip{display:block}
+body:not([data-screen]) #walletChip{display:block}
+body[data-screen="screen-crew"] #walletChip{right:auto;left:12px}
+#crewStake{display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px;color:var(--dim);letter-spacing:1px}
+#crewStake button{font-family:'Russo One';font-size:12px;padding:4px 10px;border-radius:8px;background:#0b1424;color:#fff;border:2px solid var(--line)}
+#crewStake button.on{border-color:var(--gold);color:var(--gold)}
+#crewStake .pays{font-family:'Russo One';color:var(--gold);font-size:12px;margin-left:6px}
+.dailyRow{display:flex;align-items:center;gap:8px;background:#0b1424;border-radius:10px;padding:8px 10px;margin:5px 0;text-align:left}
+.dailyRow b{font-family:'Russo One';font-size:10px;letter-spacing:1px;width:46px}
+.dailyRow span{flex:1;font-size:12.5px}
+.dailyRow i{font-style:normal;font-family:'Russo One';font-size:12px;color:var(--gold)}
+.dailyRow.done{opacity:.55}
 #muteBtn{position:fixed;top:calc(8px + env(safe-area-inset-top));right:10px;z-index:45;background:transparent;font-size:20px;opacity:.7}
 #musicBtn{position:fixed;top:calc(8px + env(safe-area-inset-top));right:48px;z-index:45;background:transparent;font-size:20px;opacity:.7}
 #musicBtn.off{opacity:.3}
@@ -238,6 +253,7 @@ button{font-family:inherit;cursor:pointer;border:none}
 <body>
 <button id="muteBtn">🔊</button>
 <button id="musicBtn">🎵</button>
+<button id="walletChip"><b>200</b> CREDS</button>
 
 <div id="screen-title" class="screen active">
   <div id="logo">GLOVES <em>OFF</em></div>
@@ -258,7 +274,7 @@ button{font-family:inherit;cursor:pointer;border:none}
   </div>
   <div id="diffRow"><span>CPU:</span><button class="segBtn" id="segRookie">ROOKIE</button><button class="segBtn" id="segPro">PRO</button></div>
   <div id="record"></div>
-  <div id="ver">v0.16.0 prototype</div>
+  <div id="ver">v0.17.0 prototype</div>
 </div>
 
 <div id="screen-roster" class="screen">
@@ -297,6 +313,7 @@ button{font-family:inherit;cursor:pointer;border:none}
     <div id="crewVs">VS</div>
     <div class="crewPanel cpu" id="crewCpu"></div>
   </div>
+  <div id="crewStake"></div>
   <div id="crewFoot"><button class="btn ghost" id="crewBack">BACK</button><button class="btn red" id="crewPlayoffs">PLAYOFFS</button><button class="btn" id="crewGo">DROP THE PUCK</button></div>
 </div>
 

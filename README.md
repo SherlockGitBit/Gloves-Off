@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.16.0 prototype.
+Current build: v0.17.0 prototype.
+
+v0.17.0: CREDS (closed economy, never cash out). 200 creds on first launch (localStorage go_wallet), gold wallet chip on the title, Turf War and result screens; tap it for the balance, today's challenges and where creds go. Quickplay is free. TURF WAR single game: stake 50/75/100, payout = stake x clamp(2 + 0.1 x (their OVR - yours), 1.5, 3), +0.25x on Pro; shown live under the panels. TURF WAR PLAYOFFS: one stake, QF loss = lost, SF loss = stake back, final loss = 2x, champions = 4x. CODE OF THE CUP: 25 entry, each win adds 10 to the pot, clearing #1 banks the pot + 50 (120 max). After a loss: RETRY that rung for 10, RESTART FREE from #7 with an empty pot, CASH OUT the pot, or save and quit. Cash out is also offered on every rung card once the pot has creds. DAILY CHALLENGES (Quickplay, new pair every day by date): a Rookie challenge on Rookie difficulty pays 10, a Pro challenge on Pro pays 20 (win, score 3, land a KO, goon goal, win a fight / win by 3+, shutout win, 2 KOs, goon goal and win, win a fight and the game). Not enough creds shows a prompt pointing to Quickplay and the dailies.
 
 v0.16.0: name is GLOVES OFF: SHOOTOUT (title screen, page title, manifest). CAREER button on the title screen: W-L, win %, streak, best streak, goals for/against, goal diff, saves, KOs landed, times KO'd, fights W-L, shutouts, Cups, Turf titles, games per mode (localStorage go_career; trackFight in engine.js, hooks in runAttempt and runMatch; practice and tutorial never count). Add to Home Screen support: apple-mobile-web-app tags, viewport-fit=cover so the safe-area padding works around the notch, manifest.webmanifest, placeholder icons icon-180/192/512.png drawn from the game's own portrait art.
 
