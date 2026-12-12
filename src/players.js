@@ -46,6 +46,8 @@ function drawVisor(c,type,cx,cy,w,h){
 function drawChibiSkater(x,y,o){
   ctx.save();ctx.translate(x,y);
   ctx.fillStyle='rgba(20,40,70,.2)';ctx.beginPath();ctx.ellipse(0,2,17,7,0,0,7);ctx.fill();
+  // the guy you control: a ring on the ice at his skates (v0.18.2, was a dashed circle around his chest)
+  if(o.ring){ctx.save();ctx.globalAlpha=.85;ctx.strokeStyle=o.ring;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,2,27,10,0,0,7);ctx.stroke();ctx.globalAlpha=.18;ctx.fillStyle=o.ring;ctx.fill();ctx.restore();}
   if(o.spin)ctx.rotate(o.spin);
   else ctx.rotate(clamp((o.vx||0)*.0006+(o.lean||0)*.24,-.32,.32)); // skate tilt plus deke lean
   const flip=o.flip||1, skin=SKINS[o.skin||0];
@@ -99,7 +101,6 @@ function drawChibiSkater(x,y,o){
   }
   if(o.flash){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.globalAlpha=.5+.5*Math.sin(Date.now()/50);ctx.beginPath();ctx.arc(0,-30,26,0,7);ctx.stroke();ctx.globalAlpha=1;
     ctx.fillStyle='#ffd34d';ctx.font='bold 16px system-ui';ctx.textAlign='center';ctx.fillText('!',0,-78);}
-  if(o.ring){ctx.strokeStyle=o.ring;ctx.lineWidth=2.5;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(0,-28,26,0,7);ctx.stroke();ctx.setLineDash([]);}
   if(o.fire){ctx.font='14px system-ui';ctx.textAlign='center';ctx.fillText('🔥',0,-80);}
   ctx.restore();
 }

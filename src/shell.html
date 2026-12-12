@@ -307,6 +307,19 @@ body[data-screen="screen-crew"] #walletChip{right:auto;left:12px}
 #muteBtn{position:fixed;top:calc(8px + env(safe-area-inset-top));right:10px;z-index:45;background:transparent;font-size:20px;opacity:.7}
 #musicBtn{position:fixed;top:calc(8px + env(safe-area-inset-top));right:48px;z-index:45;background:transparent;font-size:20px;opacity:.7}
 #musicBtn.off{opacity:.3}
+/* phone held upright (v0.18.2): bigger crew badges, Turf War crews stacked so each card shows in full */
+@media (max-width:600px) and (orientation:portrait){
+  #crewLogos{max-width:none;gap:16px 3.5vw;padding-bottom:22px}
+  #crewLogos button{width:min(82px,19vw);height:min(82px,19vw)}
+  #screen-crew{overflow-y:auto;justify-content:flex-start}
+  #crewPanels{flex-direction:column;flex:0 0 auto;gap:6px;width:100%;align-items:stretch}
+  .crewPanel{max-width:none;flex:0 0 auto}
+  .crewScout{flex:0 0 auto;overflow:visible}
+  #crewVs{font-size:20px;line-height:1}
+  #crewStake{flex-wrap:wrap}
+  #crewFoot{flex-wrap:wrap;width:100%}
+  #crewFoot .btn{min-width:0;flex:1 1 30%;padding:12px 8px;font-size:15px}
+}
 </style>
 </head>
 <body>
@@ -336,7 +349,7 @@ body[data-screen="screen-crew"] #walletChip{right:auto;left:12px}
   <div id="kitRow" style="display:none"><span>KIT:</span><button class="segBtn" data-kit="">TEAM</button><button class="segBtn gold" data-kit="home">GOLD HOME</button><button class="segBtn gold" data-kit="away">GOLD AWAY</button></div>
   <div id="record"></div>
   <div id="crewLogos"></div>
-  <div id="ver">v0.18.1 prototype</div>
+  <div id="ver">v0.18.2 prototype</div>
 </div>
 
 <div id="screen-roster" class="screen">

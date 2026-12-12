@@ -679,7 +679,7 @@ function playRush(att,useEnf,which,tut){
           ents.push({y:puckY()+.5,draw:()=>drawPuck3D(puckX(),puckY(),0)});
         }
         ents.sort((a,b)=>a.y-b.y).forEach(e=>e.draw());
-        if(!youAtt&&st.controlled==='gol'){const q=proj(st.gx,st.gy,30);ctx.strokeStyle='#9fe3ff';ctx.lineWidth=2.5;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(q.x,q.y,30*q.s,0,7);ctx.stroke();ctx.setLineDash([]);}
+        if(!youAtt&&st.controlled==='gol'){const q=proj(st.gx,st.gy);ctx.save();ctx.globalAlpha=.85;ctx.strokeStyle='#9fe3ff';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(q.x,q.y+2*q.s,34*q.s,11*q.s,0,0,7);ctx.stroke();ctx.restore();}
         drawParts3D(st.parts);drawFloats3D(st,16);
         drawBig(st,16);
         if(st.phase==='shot'&&!youAtt&&!noG&&st.controlled==='gol')drawPanelBtn(BTN_GLOVE,padLabel('GLOVE','Y'),C.gold,st.btnFlashG,15);

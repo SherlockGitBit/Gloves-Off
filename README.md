@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.18.1 prototype.
+Current build: v0.18.2 prototype.
+
+v0.18.2: phone held upright: crew badges on the title screen are bigger (two rows of four, up to 82px), and the Turf War screen stacks your crew over theirs so both cards show in full, scouting reports included, with the stake and buttons at the bottom of a scrolling page. The player you control is now marked by a ring on the ice at his skates instead of the dashed circle around his chest (skaters and goalies).
 
 v0.18.1: Turf War playoffs drawn as a real bracket (quarterfinals, semis, final, champion box) with crew badges, scores and connector lines, in a wider modal. Every team row now has the name on top and the roster on the line below as G- F- E- (goalie first), each player kept whole so names and numbers never split across lines. Code of the Cup ladder shows your three players' faceshots down the side (in their Cup kit) against the list of squads.
 
