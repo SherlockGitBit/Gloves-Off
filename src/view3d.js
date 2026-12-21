@@ -64,10 +64,8 @@ function drawBoards3D(){
   polyW([[L,T,0],[L,B,0],[L,B,BOARD_Z],[L,T,BOARD_Z]]);ctx.fill();
   polyW([[R,T,0],[R,B,0],[R,B,BOARD_Z],[R,T,BOARD_Z]]);ctx.fill();
   // ad panels on the far boards
-  ctx.save();
-  const ads=['GLOVES OFF','BARDOWN BREWING','THE PIPES','WESLEY PIPES PLUMBING'];
-  ads.forEach((a,i)=>{const p=proj(L+(i+.5)*(R-L)/4,T,BOARD_Z*.42);ctx.fillStyle='#1b2a4d';ctx.font=Math.round(15*p.s)+"px 'Russo One'";ctx.textAlign='center';ctx.fillText(a,p.x,p.y+5*p.s);});
-  ctx.restore();
+  for(let i=0;i<4;i++){const a=proj(L+i*(R-L)/4+6,T,BOARD_Z*.88),b=proj(L+(i+1)*(R-L)/4-6,T,BOARD_Z*.14);
+    drawAdPanel(ctx,a.x,a.y,b.x-a.x,b.y-a.y,ADS[(adOffset()+i)%ADS.length]);}
   // yellow kick plate + top rail
   ctx.strokeStyle='#ffd34d';ctx.lineWidth=3;
   polyW([[L,B,2],[L,T,2],[R,T,2],[R,B,2]]);ctx.stroke();
@@ -131,4 +129,64 @@ function drawFloats3D(st,dt){
     ctx.globalAlpha=clamp(f.life/500,0,1);ctx.fillStyle=f.col;ctx.font="bold 15px 'Russo One',system-ui";ctx.textAlign='center';
     ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=3;ctx.strokeText(f.txt,q.x,q.y);ctx.fillText(f.txt,q.x,q.y);}
   ctx.globalAlpha=1;
+}
+
+/* ============ in-world rink ads (v0.18.3) ============
+   Local businesses of the 3PC world. No league or game names on the boards, just ads, like a real barn.
+   Each one has its own colors and type so the boards read as real sponsors. They rotate between rounds. */
+const ADS=[
+ {t:'BARDOWN',s:'BREWING CO.',bg:'#2b1a0e',fg:'#f2c03a',s2:'#e8d9b8',f:"bold {S}px Georgia, 'Times New Roman', serif",mark:'hop'},
+ {t:'Five Hole',s:'PIZZA · SLICES TIL 2',bg:'#c8202f',fg:'#ffffff',s2:'#ffd9a0',f:"italic 900 {S}px 'Trebuchet MS', Arial, sans-serif",mark:'slice'},
+ {t:'chirp',s:'wireless',bg:'#0fa39d',fg:'#ffffff',s2:'#d6fffb',f:"bold {S}px 'Trebuchet MS', Arial, sans-serif",mark:'bars'},
+ {t:'TOE DRAG',s:'TIRE & AUTO',bg:'#ffd200',fg:'#141414',s2:'#3a3a3a',f:"900 {S}px 'Arial Black', Arial, sans-serif",mark:'tire'},
+ {t:'SIN BIN',s:'DINER · OPEN LATE',bg:'#17121f',fg:'#ff4fa3',s2:'#7fe8ff',f:"{S}px 'Russo One', sans-serif",mark:'neon'},
+ {t:'BISCUIT',s:'CREDIT UNION',bg:'#1f6b3a',fg:'#ffffff',s2:'#bfe8c9',f:"bold {S}px Georgia, serif",mark:'disc'},
+ {t:'NORTHLINE',s:'HEATING & COOLING',bg:'#0d2a5c',fg:'#7fd3ff',s2:'#ffffff',f:"900 {S}px 'Arial Black', Arial, sans-serif",mark:'flake'},
+ {t:'Top Shelf',s:'SPIRITS & WINE',bg:'#3a0f1a',fg:'#e9d3a1',s2:'#c9a46a',f:"italic bold {S}px Georgia, serif",mark:'none'},
+ {t:'HAT TRICK',s:'HARDWARE',bg:'#e85d1a',fg:'#ffffff',s2:'#2b1405',f:"900 {S}px 'Arial Black', Arial, sans-serif",mark:'none'},
+];
+function adOffset(){return ((typeof roundNum!=='undefined'?roundNum:1)*3+(typeof adSeed!=='undefined'?adSeed:0))%ADS.length;}
+let adSeed=Math.floor(Math.random()*ADS.length);
+function drawAdPanel(c,x,y,w,h,ad){
+  if(w<8||h<4)return;
+  c.save();
+  c.fillStyle=ad.bg;c.fillRect(x,y,w,h);
+  c.strokeStyle='rgba(255,255,255,.18)';c.lineWidth=Math.max(1,h*.05);c.strokeRect(x+.5,y+.5,w-1,h-1);
+  let mx=0;const mr=h*.32;
+  if(ad.mark!=='none'){const cx=x+h*.5,cy=y+h*.5;mx=h*.85;c.fillStyle=ad.fg;c.strokeStyle=ad.fg;c.lineWidth=Math.max(1,h*.07);
+    if(ad.mark==='disc'){c.beginPath();c.ellipse(cx,cy,mr,mr*.55,0,0,7);c.fill();}
+    else if(ad.mark==='tire'){c.beginPath();c.arc(cx,cy,mr,0,7);c.stroke();c.beginPath();c.arc(cx,cy,mr*.35,0,7);c.fill();}
+    else if(ad.mark==='bars'){for(let k=0;k<3;k++){const bh=mr*(.6+k*.55);c.fillRect(cx-mr+k*mr*.75,cy+mr-bh,mr*.45,bh);}}
+    else if(ad.mark==='slice'){c.beginPath();c.moveTo(cx-mr,cy-mr*.7);c.lineTo(cx+mr,cy-mr*.7);c.lineTo(cx,cy+mr);c.closePath();c.fill();c.fillStyle=ad.bg;[[-.35,-.3],[.3,-.35],[0,.25]].forEach(([a,b])=>{c.beginPath();c.arc(cx+a*mr,cy+b*mr,mr*.16,0,7);c.fill();});}
+    else if(ad.mark==='hop'){c.beginPath();c.ellipse(cx,cy+mr*.1,mr*.62,mr*.9,0,0,7);c.fill();c.strokeStyle=ad.bg;c.lineWidth=Math.max(1,h*.04);for(let k=-1;k<=1;k++){c.beginPath();c.moveTo(cx-mr*.6,cy+k*mr*.4);c.lineTo(cx+mr*.6,cy+k*mr*.4+mr*.15);c.stroke();}}
+    else if(ad.mark==='flake'){for(let k=0;k<3;k++){const a=k*Math.PI/3;c.beginPath();c.moveTo(cx-Math.cos(a)*mr,cy-Math.sin(a)*mr);c.lineTo(cx+Math.cos(a)*mr,cy+Math.sin(a)*mr);c.stroke();}}
+    else if(ad.mark==='neon'){c.shadowColor=ad.fg;c.shadowBlur=h*.3;c.beginPath();c.arc(cx,cy,mr*.8,0,7);c.stroke();c.shadowBlur=0;}
+  }
+  const tx=x+mx+(w-mx)/2;
+  // brand name, fitted to the panel
+  let S=h*.52;c.font=ad.f.replace('{S}',S.toFixed(1));let mw=c.measureText(ad.t).width;
+  const room=(w-mx)*.9;if(mw>room){S*=room/mw;c.font=ad.f.replace('{S}',S.toFixed(1));}
+  c.textAlign='center';c.textBaseline='alphabetic';
+  if(ad.mark==='neon'){c.shadowColor=ad.fg;c.shadowBlur=h*.25;}
+  c.fillStyle=ad.fg;c.fillText(ad.t,tx,y+h*.6);c.shadowBlur=0;
+  let S2=h*.2;c.font="bold "+S2.toFixed(1)+"px Arial, sans-serif";mw=c.measureText(ad.s).width;if(mw>room){S2*=room/mw;c.font="bold "+S2.toFixed(1)+"px Arial, sans-serif";}
+  c.fillStyle=ad.s2;c.fillText(ad.s,tx,y+h*.86);
+  c.restore();
+}
+/* ============ 3PC wordmark: Professional Pugilist & Puck Circuit ============
+   Russo One, gold 3 and ice blue PC, leaned forward, a gold bar under it and the long name small underneath. */
+const LEAGUE={full:'Professional Pugilist & Puck Circuit',short:'Pro Pugilist & Puck Circuit',tiny:'3PC'};
+function draw3PC(c,cx,cy,size,sub){
+  c.save();c.translate(cx,cy);c.transform(1,0,-.14,1,0,0);
+  c.font=size+"px 'Russo One'";c.textBaseline='alphabetic';c.textAlign='left';
+  const w3=c.measureText('3').width,wP=c.measureText('PC').width,x0=-(w3+wP+size*.04)/2;
+  c.lineJoin='round';c.strokeStyle='rgba(0,0,0,.55)';c.lineWidth=size*.12;
+  c.strokeText('3',x0,0);c.strokeText('PC',x0+w3+size*.04,0);
+  const g=c.createLinearGradient(0,-size*.8,0,0);g.addColorStop(0,'#ffe58a');g.addColorStop(1,'#f2b52a');
+  c.fillStyle=g;c.fillText('3',x0,0);
+  const g2=c.createLinearGradient(0,-size*.8,0,0);g2.addColorStop(0,'#e9fbff');g2.addColorStop(1,'#7fd3ff');
+  c.fillStyle=g2;c.fillText('PC',x0+w3+size*.04,0);
+  c.fillStyle='#f2c03a';c.fillRect(x0,size*.12,w3+wP+size*.04,Math.max(1.5,size*.07));
+  if(sub){c.font=Math.max(6,size*.2)+"px 'Russo One'";c.textAlign='center';c.fillStyle='#9fe3ff';c.fillText(sub.toUpperCase(),-size*.02,size*.12+size*.34);}
+  c.restore();
 }

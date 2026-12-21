@@ -21,7 +21,7 @@ function drawLightTree(x,y,n,goFlash){
    (approach lane, deke side, deke count, shot side). Try the exact same combo on the same goalie later in the match and any
    goalie with READ 8+ stops it cold. Reset at the start of each match (runMatch). */
 const goalieBook=new Map();
-let lastCpuRoute=null;
+let lastCpuRoute=null,lastCpuPlan=null;
 function playRush(att,useEnf,which,tut){
   return new Promise(res=>{
     const youAtt=att==='you';
@@ -50,7 +50,7 @@ function playRush(att,useEnf,which,tut){
       gx:RX.cx,gy:noG?(youAtt?netY+34:netY-34):(youAtt?netY+14:netY-14),gPokeCD:900,gPokeT:300,auraOn:false,aura:0,shakeAmp:5,gLean:0,gDive:null,gWander:rnd()*6,
       controlled:'enf',behind:false,wrapT:0,
       shot:null,parts:[],floats:[],big:null,done:false,endT:0,out:null,shake:0,lamp:0,saveFlash:0,
-      aiShootT:600,aiWeavePhase:rnd()*6,aiPlanWrap:(!youAtt&&dek>=6&&chance(.3*DF.smart+.1)),aiDekeT:0,aiDekes:0,aiLastDeke:0,aiEmerge:false,aiWrapSide:1,aiCornerT:0,
+      aiShootT:600,aiWeavePhase:rnd()*6,aiDekeT:0,aiDekes:0,aiLastDeke:0,aiEmerge:false,aiWrapSide:1,aiCornerT:0,
       aimLine:0,aimX:RX.cx,cpuAim:null,btnFlashS:0,btnFlashC:0,btnFlashP:0,pokeCD:0,gSmoT:0,aiForceOut:0,aiAnchorT:0,aiAnchorX:0,aiAnchorY:0,
     };
     /* tutorial steps pass tut: {title,text,freezeE,freezeA,slowA,noShootA,check(st)}. No shot clock, short countdown. */
@@ -62,16 +62,26 @@ function playRush(att,useEnf,which,tut){
       if(cpuBig)keys=keys.filter(k=>k!=='delay');
       const k=pick(keys);lastCpuRoute=k;
       st.aiRoute=R[k].map(w=>[w[0],cpuBig?Math.max(w[1],170):w[1]]);st.aiWp=0;st.aiSide=chance(.5)?1:-1;st.aVx=0;st.aVy=0;
-      if(st.aiPlanWrap)st.aiRoute=R.drive;
+      /* v0.18.3 offense: every attempt the CPU picks a plan the way a person would, weighted by his stats, never the same plan twice running.
+         snipe: get to a spot, shoot the open side. deke: drive the goalie, fake, shoot the other way. wrap: boost around the cage.
+         speed: burst down a wing, cut to the middle. clapper (slapshot guys): wind up from range. */
+      const W={snipe:1+sht/5,deke:.5+dek/4,wrap:.25+dek/9+spd/12,speed:.35+spd/6};
+      if(cpuBig){W.clapper=3;W.deke*=.4;W.wrap*=.35;}
+      if(lastCpuPlan&&W[lastCpuPlan])W[lastCpuPlan]*=.25;
+      let tot=0;for(const q in W)tot+=W[q];let r=rnd()*tot;st.aiPlan='snipe';for(const q in W){r-=W[q];if(r<=0){st.aiPlan=q;break;}}
+      lastCpuPlan=st.aiPlan;
+      if(st.aiPlan==='wrap'||st.aiPlan==='speed')st.aiRoute=null; // these plans run their own path from the start
+      st.aiStep=0;st.aiSettle=0;st.aiBoost=0;st.aiPounce=0;st.aiDekeN=0;st.aiDekeGoal=dek>=7&&chance(.5)?2:1;st.aiPatience=.7+rnd()*.7;
+      st.aiSpot=[RX.cx+(rnd()*2-1)*(cpuBig?70:46),cpuBig?190+rnd()*50:95+rnd()*55];
     }
     st.halfD=Math.abs(st.ay-netY)*.5;st.gBite=0;st.gloveT=-1e9;st.gloveCD=0;st.btnFlashG=0;st.aiHoldShot=0;
     if(tut){st.clock=1e9;st.cdT=CD_FIRST+CD_STEP*2.6;st.tutDekes=0;st.tutPoke=0;st.tutBurstT=0;st.tutDeep=0;st.tutDrained=false;st.tutMarked=false;
       if(tut.startGoalie&&!youAtt&&!noG)st.controlled='gol';
       // tutorial live defense: the CPU runs a different real plan every rep
       if(tut.cpuPlan&&!youAtt){const pl=tut.cpuPlan;
-        if(pl==='wrap'){st.aiPlanWrap=true;st.aiHoldShot=99999;}
-        else if(pl==='dangle'){st.aiDangle=true;st.aiHoldShot=2600;}
-        else if(pl==='wide'){st.aiWeavePhase=1.6;st.aiWideBias=1;st.aiHoldShot=2000;}
+        if(pl==='wrap'){st.aiPlan='wrap';st.aiRoute=null;st.aiHoldShot=99999;}
+        else if(pl==='dangle'){st.aiPlan='deke';st.aiDekeGoal=2;st.aiHoldShot=2600;}
+        else if(pl==='wide'){st.aiPlan='speed';st.aiRoute=null;st.aiHoldShot=2000;}
         else st.aiHoldShot=1300;}if(tut.freezeE&&youAtt){st.ex=RX.r-70;st.ey=netY+150;}}
     const maxV=(95+spd*8);
     const cpuAtkV=(72+spd*7)*DF.atkV;
@@ -292,6 +302,11 @@ function playRush(att,useEnf,which,tut){
       ctx.fillStyle=st.bursting?'#9fe3ff':'rgba(207,228,255,.75)';ctx.font="9px 'Russo One'";ctx.textAlign='center';
       ctx.fillText(st.bursting?'BURST!':(padOn?'BURST [TRIGGER]':'BURST · HOLD A DIRECTION'),STICK_L.x,y-5);
     }
+    function aiStreaks(){ // CPU attacker on a burst: streaks trail behind him (he skates toward the camera)
+      if(!(st.aiBoost>0)||st.phase!=='live')return;
+      const q=proj(st.ax,st.ay,20);ctx.strokeStyle='rgba(255,200,200,.7)';ctx.lineWidth=2;
+      for(let i=0;i<5;i++){const o=(Date.now()/40+i*17)%30;const sx=q.x+(i-2)*9*q.s,sy=q.y-(40+o)*q.s;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx,sy-16*q.s);ctx.stroke();}
+    }
     function burstStreaks(x,y){
       if(!st.bursting)return;
       const q=proj(x,y,20);ctx.strokeStyle='rgba(200,235,255,.7)';ctx.lineWidth=2;
@@ -336,88 +351,111 @@ function playRush(att,useEnf,which,tut){
       if(dist2(st.ex,st.ey,puckX(),puckY())<18){st.eState='chase';st.eCD=1300;st.eStumble=400;pokeBattle();return;}
       if(st.eLungeT<=0){st.eState='chase';st.eStumble=900;st.eCD=1200;floatAdd(st,st.ex,st.ey-70,'WHIFF!','#ffd34d');}
     }
-    function attackerAI(dt){
-      st.aiDekeT-=dt;
-      const enfD=dist2(st.ax,st.ay,st.ex,st.ey);
-      if(st.behind){
-        const targetX=RX.cx+st.aiWrapSide*(MOUTH_HALF+30);
-        st.ax+=Math.sign(targetX-st.ax)*Math.min(Math.abs(targetX-st.ax),cpuAtkV*dt/1000);
-        st.ay+=(netY+dirY*24-st.ay)*clamp(dt/200,0,1);
-        if(Math.abs(st.ax-targetX)<8)st.aiEmerge=true;
-        if(st.aiEmerge){
-          st.ay-=dirY*cpuAtkV*dt/1000;
-          st.ay=clamp(st.ay,RB.t+18,RB.b-18);
-          if(frontDepth()>6){st.behind=false;st.wrapT=700;if(chance(.85)){cpuShoot(1.02);} }
-        }
-        return;
-      }
-      const fd=frontDepth();
-      const wideNow=Math.abs(st.ax-RX.cx), angRatio=wideNow/Math.max(26,fd);
-      let tx,ty,evading=false;
-      // ROUTE phase (v0.11.3): each attempt runs a real approach (curl, drive, delay loop, cut back) with curved steering
-      if(st.aiRoute&&st.aiWp<st.aiRoute.length){
-        const w=st.aiRoute[st.aiWp];
-        tx=RX.cx+w[0]*st.aiSide;ty=netY-dirY*w[1];
-        if(dist2(st.ax,st.ay,tx,ty)<46)st.aiWp++;
-      }else{
-        const weaveX=RX.cx+Math.sin(st.clockT*.0022+st.aiWeavePhase)*(40+dek*5)*(st.aiWideBias?2:1);
-        tx=weaveX;ty=netY-dirY*(st.aiPlanWrap?-26:(cpuBig?150:84));
-      }
-      if(enfD<85&&fd>45){
-        evading=true;
-        tx=st.ax+(st.ax>=st.ex?1:-1)*70;ty=st.ay+dirY*50;
-        if(dirY===1)ty=Math.min(ty,netY-48);else ty=Math.max(ty,netY+48);
-        if(st.aiDekeT<=0&&chance(st.aiDangle?.8:.4*DF.smart)){st.aiDekeT=1000;st.aiDekes=Math.min(2,st.aiDekes+1);st.aiLastDeke=Date.now();st.puckOx=-st.puckOx;floatAdd(st,st.ax,st.ay-70,'DEKE','#ffd34d');}
-      }
-      if(!st.aiPlanWrap){
-        // never aim into the crease corners: the slot is the destination, not the post
-        const tfd=dirY*(netY-ty);
-        if(tfd<56){ty=netY-dirY*56;}
-        if(Math.abs(tx-RX.cx)>MOUTH_HALF+10&&tfd<130)tx=RX.cx+Math.sign(tx-RX.cx)*(MOUTH_HALF+4);
-        // drifted wide and shallow (bad angle): carve back up into the slot instead of grinding the post
-        if(angRatio>1.05&&fd<150&&!evading){tx=RX.cx+(st.ax>RX.cx?22:-22);ty=netY-dirY*Math.max(100,fd+40);st.aiCarve=true;}
-        else st.aiCarve=false;
-        if(fd<30&&!evading){tx=RX.cx+(st.ax>RX.cx?30:-30);ty=netY-dirY*105;}
-      }
-      if(st.aiPlanWrap&&fd<70&&!st.behind){
-        const side=st.ax>=RX.cx?1:-1, hw=MOUTH_HALF+16;
-        if(Math.abs(st.ax-RX.cx)<hw+2){tx=RX.cx+side*(hw+12);ty=netY-dirY*12;}
-        else{tx=RX.cx+side*(hw+12);ty=netY+dirY*24;}
-        if(fd<-6&&Math.abs(st.ax-RX.cx)>hw){st.behind=true;st.aiWrapSide=-side;st.aiEmerge=false;}
-      }
-      // stuck guard: barely moved for a while = skate back out to the high slot and reset the route (no panic shots)
-      st.aiAnchorT+=dt;
-      if(dist2(st.ax,st.ay,st.aiAnchorX,st.aiAnchorY)>34){st.aiAnchorT=0;st.aiAnchorX=st.ax;st.aiAnchorY=st.ay;}
-      if(st.aiAnchorT>1100){
-        st.aiAnchorT=0;st.aiAnchorX=st.ax;st.aiAnchorY=st.ay;st.aiPlanWrap=false;st.aiRoute=null;
-        if(angRatio<=.9&&fd>=40&&fd<200)cpuShoot(.95);else st.aiForceOut=800;
-      }
-      if(st.aiForceOut>0){st.aiForceOut-=dt;tx=RX.cx+(st.ax>RX.cx?36:-36);ty=netY-dirY*120;}
-      tx=clamp(tx,RX.l+40,RX.r-40);ty=clamp(ty,RB.t+18,RB.b-18);
-      // steering: velocity eases toward the target direction, so paths curve instead of snapping in straight lines
+    /* ---------- CPU attacker (v0.18.3) ---------- */
+    const GW=noG?16:24; // how much net the goalie (or the net-front goon) covers either side of his body
+    function netGaps(){const L=(st.gx-GW)-(RX.cx-MOUTH_HALF),R=(RX.cx+MOUTH_HALF)-(st.gx+GW);return {L,R};}
+    function laneBlocked(){ // is your enforcer standing in the line from the puck to the net?
+      const px=puckX(),py=puckY(),tx=RX.cx,ty=netY,vx=tx-px,vy=ty-py,l2=vx*vx+vy*vy||1;
+      const k=clamp(((st.ex-px)*vx+(st.ey-py)*vy)/l2,0,1);
+      return k>.08&&k<.92&&dist2(st.ex,st.ey,px+vx*k,py+vy*k)<22;
+    }
+    function aiSteer(tx,ty,dt,mult){
+      // never path through the cage: if he is beside or behind it and the target is on the other side, go around the post first
+      const fd=frontDepth(),tfd=dirY*(netY-ty),hw=MOUTH_HALF+30;
+      if(fd<18&&tfd>18&&Math.abs(st.ax-RX.cx)<hw){tx=RX.cx+(st.ax>=RX.cx?1:-1)*(hw+8);ty=netY-dirY*Math.max(fd+30,10);}
+      else if(fd>-4&&tfd<-4&&Math.abs(st.ax-RX.cx)<hw){tx=RX.cx+(st.ax>=RX.cx?1:-1)*(hw+8);ty=netY-dirY*Math.min(fd,6);}
+      tx=clamp(tx,RX.l+30,RX.r-30);ty=clamp(ty,RB.t+18,RB.b-18);
       const d=Math.max(1,dist2(st.ax,st.ay,tx,ty));
-      const v=cpuAtkV*(st.weak?.75:1)*(st.pokeSlow>0?.6:1)*(d<30?.6+d/75:1);
-      const turn=clamp(dt/(evading?120:230),0,1);
+      const v=cpuAtkV*(st.weak?.75:1)*(st.pokeSlow>0?.6:1)*(mult||1)*(d<26?.55+d/60:1);
+      const turn=clamp(dt/(st.aiBoost>0?110:170),0,1);
       st.aVx=lerp(st.aVx||0,(tx-st.ax)/d*v,turn);st.aVy=lerp(st.aVy||0,(ty-st.ay)/d*v,turn);
       st.ax+=st.aVx*dt/1000;st.ay+=st.aVy*dt/1000;
-      st.ax=clamp(st.ax,RX.l+16,RX.r-16);st.ay=clamp(st.ay,RB.t+16,RB.b-16);
-      st.puckOx=lerp(st.puckOx,(st.aiDekeT>350?-12:12),dt/140);st.puckOy=lerp(st.puckOy,dirY*14,dt/200);
-      st.aiShootT-=dt;
-      if(st.aiHoldShot>0){st.aiHoldShot-=dt;}
-      else if(st.aiShootT<=0){
-        st.aiShootT=300;
-        const routeDone=!st.aiRoute||st.aiWp>=st.aiRoute.length;
-        const inZone=cpuBig?(fd>110&&fd<280):(fd>40&&fd<190);
-        const goodAngle=angRatio<=(cpuBig?1.3:1.0);
-        const open=enfD>70;
-        if(inZone&&goodAngle&&(routeDone||st.clock<3500)&&(st.clock<2200||(open&&chance((.1+sht*.022)*DF.smart))||chance(.02))){cpuShoot(1);}
-      }
+      return d;
     }
-    function cpuShoot(powerMult){
+    function aiDeke(){
+      st.aiDekeT=520;st.aiDekes=Math.min(2,st.aiDekes+1);st.aiDekeN++;st.aiLastDeke=Date.now();
+      const side=st.puckOx>0?-1:1;st.aiDekeDir=side;st.aiDekeX=st.ax+side*(26+dek*2.2);
+      floatAdd(st,st.ax,st.ay-70,'DEKE','#ffd34d');sfx.whoosh();
+    }
+    function attackerAI(dt){
+      if(st.aiDekeT>0)st.aiDekeT-=dt;if(st.aiBoost>0)st.aiBoost-=dt;if(st.aiSettle>0)st.aiSettle-=dt;
+      const fd=frontDepth(),across=Math.abs(st.ax-RX.cx),angRatio=across/Math.max(26,fd),enfD=dist2(st.ax,st.ay,st.ex,st.ey);
+      const hw=MOUTH_HALF+30;
+      let tx=st.ax,ty=st.ay,mult=1,wantShot=false,power=1;
+      const shootOK=()=>st.aiHoldShot<=0&&st.aimLine<=0&&st.phase==='live'&&fd>22;
+      // --- opportunism, whatever the plan: an open net, or your goon whiffing, gets punished
+      // out of position = the goalie is well off the line between the puck and the net (you dragged him, or he bit)
+      const gIdeal=clamp(puckX(),RX.cx-MOUTH_HALF+GW-4,RX.cx+MOUTH_HALF-GW+4),gOff=Math.abs(st.gx-gIdeal);
+      const reactOK=chance(clamp(dt/(260/DF.smart),0,1));
+      if(st.aiPlan!=='wrap'||st.aiStep===0){
+        if(gOff>34&&fd>22&&fd<210&&angRatio<1.25&&!laneBlocked()&&shootOK()&&reactOK){cpuShoot(1.05);return;}
+        if(st.controlled==='enf'&&st.eStumble>0&&!st.aiPounce&&fd>60){st.aiPounce=1;st.aiRoute=null;st.aiBoost=700;}
+      }
+      if(st.aiPounce){
+        // goon is down: straight to the slot with a burst and let it go
+        tx=RX.cx+(st.ax>RX.cx?18:-18);ty=netY-dirY*78;mult=1.25;
+        if(fd<150&&angRatio<1&&shootOK()){cpuShoot(1.05);st.aiPounce=0;return;}
+        if(st.eStumble<=0&&fd>150)st.aiPounce=0;
+      }else if(st.aiRoute&&st.aiWp<st.aiRoute.length){
+        // entry: a real approach path (curl, drive, cut), curved
+        const w=st.aiRoute[st.aiWp];tx=RX.cx+w[0]*st.aiSide;ty=netY-dirY*w[1];
+        if(dist2(st.ax,st.ay,tx,ty)<46||fd<w[1]-30)st.aiWp++;
+      }else if(st.aiPlan==='wrap'){
+        const sd=st.aiSide,back=netY+dirY*(NET_D+28);
+        const P=[[RX.cx+sd*(hw+18),netY-dirY*50],[RX.cx+sd*(hw+16),back],[RX.cx-sd*(hw+16),back],[RX.cx-sd*(MOUTH_HALF+34),netY-dirY*44]];
+        const w=P[st.aiStep];tx=w[0];ty=w[1];
+        if(st.aiStep>=1){mult=1.6;st.aiBoost=Math.max(st.aiBoost,120);} // boost around the cage
+        // coming out the far side: tuck it in quick before the goalie gets across
+        if(st.aiStep===3&&fd>3&&st.aimLine<=0){st.wrapT=700;st.aiPlan='snipe';st.aiSpot=[RX.cx-sd*40,90];st.aiSettled=true;st.aiHoldShot=0;cpuShoot(1.02,-sd,140);return;}
+        if(dist2(st.ax,st.ay,tx,ty)<26){st.aiStep++;
+          if(st.aiStep>=P.length){st.wrapT=700;st.aiPlan='snipe';st.aiSpot=[RX.cx-sd*30,80];
+            if(st.aimLine<=0){st.aiHoldShot=0;cpuShoot(1.02,-sd);}return;}}
+      }else if(st.aiPlan==='speed'){
+        const sd=st.aiSide;
+        if(st.aiStep===0){tx=RX.cx+sd*150;ty=netY-dirY*130;mult=1.45;st.aiBoost=Math.max(st.aiBoost,120);if(fd<160)st.aiStep=1;}
+        else{tx=RX.cx-sd*25;ty=netY-dirY*82;mult=1.2;
+          if(fd<140&&across<70&&shootOK())wantShot=true;}
+      }else if(st.aiPlan==='deke'){
+        if(st.aiDekeT>0){tx=st.aiDekeX;ty=st.ay+dirY*14;mult=1.3;}
+        else{tx=RX.cx+Math.sin(st.clockT*.003+st.aiWeavePhase)*22;ty=netY-dirY*58;
+          if(fd<115&&st.aiDekeN<st.aiDekeGoal&&across<80)aiDeke();
+          else if(st.aiDekeN>=st.aiDekeGoal&&shootOK())wantShot=true;}
+        if(enfD<70&&st.aiDekeT<=0&&st.aiDekeN<3&&fd>60)aiDeke(); // dangle the goon too
+      }else{
+        // snipe / clapper: get to a spot, settle, rip it to the open side
+        const sp=st.aiSpot;tx=sp[0];ty=netY-dirY*sp[1];
+        if(laneBlocked()){tx=st.ex+(st.ax>=st.ex?1:-1)*80;}         // step out of his lane
+        if(st.aiPlan==='clapper'){power=1.15;}
+        const near=dist2(st.ax,st.ay,tx,ty)<44||Math.abs(fd-sp[1])<30;
+        if(near&&st.aiSettle<=0&&!st.aiSettled){st.aiSettled=true;st.aiSettle=(st.aiPlan==='clapper'?420:180)*st.aiPatience;}
+        if(st.aiSettled&&st.aiSettle<=0&&shootOK()&&!laneBlocked())wantShot=true;
+        if(enfD<75&&fd>60&&st.aiDekeT<=0&&chance(.5*DF.smart))aiDeke();
+      }
+      // nobody skates into the crease corners: slide back up to the slot
+      if(st.aiPlan!=='wrap'&&fd<38&&across>MOUTH_HALF-14&&across<hw+10){tx=RX.cx+(st.ax>RX.cx?20:-20);ty=netY-dirY*90;if(angRatio<1.2&&fd>22&&shootOK())wantShot=true;}
+      // the clock is running out: shoot from anywhere reasonable
+      if(st.clock<2600&&fd>25&&fd<260&&angRatio<1.4&&shootOK())wantShot=true;
+      // stuck guard: if he has not really moved for a beat, do something (shoot if he can, otherwise drive the slot)
+      st.aiAnchorT+=dt;
+      if(dist2(st.ax,st.ay,st.aiAnchorX,st.aiAnchorY)>30){st.aiAnchorT=0;st.aiAnchorX=st.ax;st.aiAnchorY=st.ay;}
+      if(st.aiAnchorT>700){st.aiAnchorT=0;st.aiAnchorX=st.ax;st.aiAnchorY=st.ay;st.aiRoute=null;
+        if(fd>25&&fd<230&&angRatio<1.1&&shootOK())wantShot=true;else{st.aiPlan='deke';st.aiDekeN=0;st.aiDekeGoal=1;}}
+      if(st.aiHoldShot>0)st.aiHoldShot-=dt;
+      if(wantShot){cpuShoot(power);}
+      aiSteer(tx,ty,dt,mult);
+      st.ax=clamp(st.ax,RX.l+16,RX.r-16);st.ay=clamp(st.ay,RB.t+16,RB.b-16);
+      st.puckOx=lerp(st.puckOx,st.aiDekeT>0?st.aiDekeDir*(20+dek):(st.aiPlan==='wrap'&&st.aiStep>0?14:12)*(st.ax>RX.cx?(st.aiPlan==='wrap'&&st.aiStep>0?1:-1):(st.aiPlan==='wrap'&&st.aiStep>0?-1:1)),dt/(st.aiDekeT>0?70:160));st.puckOy=lerp(st.puckOy,dirY*14,dt/200);
+    }
+    function cpuShoot(powerMult,forceSide,quick){
       if(st.aimLine>0||st.phase!=='live')return;
-      st.cpuAim={power:(.85+rnd()*.35)*powerMult};
-      st.aimX=clamp(RX.cx+(rnd()*2-1)*(MOUTH_HALF-8)*(chance(.6)?1:.5),RX.cx-MOUTH_HALF+6,RX.cx+MOUTH_HALF-6);
-      st.aimLine=200+G.red*42;
+      st.cpuAim={power:(.9+rnd()*.25)*powerMult};
+      // pick the open side of the goalie, not the middle of him. Better shooters put it closer to the post.
+      const g=netGaps();let side=forceSide||(g.L>g.R?-1:1);
+      if(!forceSide&&Math.abs(g.L-g.R)<10&&chance(.35))side=-side;
+      const gap=Math.max(6,side<0?g.L:g.R),edge=side<0?RX.cx-MOUTH_HALF:RX.cx+MOUTH_HALF;
+      const err=(rnd()*2-1)*(12-sht)*2.2;
+      st.aimX=clamp(edge-side*(gap*.4)+err,RX.cx-MOUTH_HALF+6,RX.cx+MOUTH_HALF-6);
+      st.aimLine=quick||(200+G.red*42);
     }
     function fireCpuShot(){
       if(st.phase!=='live'||frontDepth()<10){st.cpuAim=null;return;}
@@ -656,7 +694,7 @@ function playRush(att,useEnf,which,tut){
         }
         // draw far-to-near (by y); the net is one of the layers so wraparounds and the goalie sort right
         // while dekeing, the stick and body follow the puck; otherwise they follow skating direction
-        const dekeLean=youAtt&&st.phase==='live'&&sticks.R.active?clamp(st.puckOx/(22+dek*1.2),-1,1):0;
+        const dekeLean=st.phase!=='live'?0:youAtt?(sticks.R.active?clamp(st.puckOx/(22+dek*1.2),-1,1):0):(st.aiDekeT>0?clamp(st.puckOx/24,-1,1):0);
         const flipA=Math.abs(dekeLean)>.25?(dekeLean>0?1:-1):st.avx>8?1:st.avx<-8?-1:1;
         const ents=[
           {y:netY,draw:()=>drawNet3D(netY,!youAtt)},
@@ -667,7 +705,7 @@ function playRush(att,useEnf,which,tut){
           {y:st.ey,draw:()=>(!youAtt&&st.controlled==='enf'&&burstStreaks(st.ex,st.ey),0)||drawSkater3D(st.ex,st.ey,{...KE,skin:E.skin,fh:E.fh,num:E.num,view:youAtt?'front':'back',flip:st.ax>st.ex?1:-1,flash:st.eState==='tele',spin:st.eStumble>0?.5:0,ring:(!youAtt&&st.controlled==='enf')?'#9fe3ff':null,vx:0,ph:st.ePh||0})},
         ];
         if(st.out!=='flat'||st.endT>400)
-          ents.push({y:st.ay,draw:()=>(youAtt&&burstStreaks(st.ax,st.ay),0)||drawSkater3D(st.ax,st.ay,{...KA,skin:A.skin,fh:A.fh,num:A.num,view:youAtt?'back':'front',flip:flipA,fire:fire>0,spin:st.out==='flat'?(900-st.endT)/90:0,vx:youAtt?st.avx:0,lean:dekeLean,ph:st.aPh||0})});
+          ents.push({y:st.ay,draw:()=>(youAtt?burstStreaks(st.ax,st.ay):aiStreaks(),0)||drawSkater3D(st.ax,st.ay,{...KA,skin:A.skin,fh:A.fh,num:A.num,view:youAtt?'back':'front',flip:flipA,fire:fire>0,spin:st.out==='flat'?(900-st.endT)/90:0,vx:youAtt?st.avx:0,lean:dekeLean,ph:st.aPh||0})});
         if(st.phase==='shot'&&st.shot){
           const k=clamp(st.shot.fly/st.shot.dur,0,1);
           const z=Math.sin(Math.PI*k)*10+(st.shot.pending==='goal'&&st.shot.bardown?k*26:k*8);

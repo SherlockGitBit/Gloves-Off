@@ -94,12 +94,17 @@ async function runAttempt(att,goon,which){
   if(avWon){score[att]+=1;await banner('POINT BACK!','+1 · '+shortName(avenger)+' evens the ledger',1600);}
   else{score[def]+=1;await banner('DOUBLED UP!','+1 · '+shortName(enf)+' answers again',1600);}
 }
+/* every way one attempt can swing the score, as [attacker gets, defender gets]: nothing, a goal, a goal answered by a
+   challenge fight, a goal plus a third man in win, a goal plus a third man in loss */
+const ATTEMPT_SWINGS=[[0,0],[2,0],[2,1],[3,1],[2,2]];
+function cantCatchUp(nextAtt){const d=other(nextAtt);
+  return ATTEMPT_SWINGS.every(([a,b])=>{const s={you:score.you,cpu:score.cpu};s[nextAtt]+=a;s[d]+=b;return Math.max(s.you,s.cpu)>=5&&Math.abs(s.you-s.cpu)>=2;});}
 function matchOver(){const a=score.you,b=score.cpu;return Math.max(a,b)>=5&&Math.abs(a-b)>=2;}
 async function runMatch(opts){
   opts=opts||{};
   const g=++matchGen;inMatch=true;paused=false;
   goalieBook.clear();
-  mGF=0;mGA=0;mKO=0;mFW=0;mGoonG=0;
+  mGF=0;mGA=0;mKO=0;mFW=0;mGoonG=0;adSeed=Math.floor(Math.random()*ADS.length); // new mix of board ads every game
   score={you:0,cpu:0};challenges={you:2,cpu:2};onFire={you:0,cpu:0};thirdMan={you:1,cpu:1};roundNum=1;matchNote='';practice=false;otMode=false;
   $('exitBtn').classList.remove('show');
   show('screen-match');resize();startMusic('menu');
@@ -117,7 +122,14 @@ async function runMatch(opts){
     const close=Math.max(score.you,score.cpu)>=3;
     await banner('ROUND '+roundNum,goon?(roundNum===4?'GOON ROUND · the heavyweights take this one':'GOON ROUND'):(roundNum===1?'First to 5 · win by 2 · goons take the even rounds from 4':(roundNum>=5?(close?'Finishers are back · win by 2':'Finishers are back'):(close?'Win by 2':''))),1200);
     const order=roundNum%2===1?[first,other(first)]:[other(first),first];
-    for(const side of order)await runAttempt(side,goon,teams[side][which]?which:'enf');
+    let mercy=false;
+    for(let oi=0;oi<order.length;oi++){
+      const side=order[oi];
+      await runAttempt(side,goon,teams[side][which]?which:'enf');
+      // mercy (v0.18.3): after the first attempt of a round, if nothing the other side can do on its attempt changes the result, the game ends now
+      if(oi===0&&cantCatchUp(order[1])){mercy=true;break;}
+    }
+    if(mercy){const lead=score.you>score.cpu;await banner("THAT'S THE GAME",lead?'They cannot catch up. No need to play it out.':'You cannot catch up from here.',1700);break;}
     if(matchOver())break;
     if(roundNum>=15)break;  // safety valve: leader takes it, a tie goes to the overtime fight
   }
@@ -543,7 +555,7 @@ async function gauntletLoop(){
     const btns=[{label:'DROP THE PUCK',value:'go'},{label:'SAVE & QUIT',value:'quit',cls:'ghost'}];
     if(G.pot>0)btns.push({label:`CASH OUT ${G.pot}`,value:'cash',cls:'ghost'});
     const go=await ask(first&&G.rung===0?'CODE OF THE CUP':`RUNG ${G.rung+1} OF ${N}`,
-      `<div style="text-align:center;margin-bottom:6px">${first&&G.rung===0?`Seven squads, power ranked. Start at the bottom and fight your way to #1. Each win adds ${CUP_RUNG} to the pot.`:`Next up: <b>${opp.name}</b>, ranked #${rank}.`}</div>`+ladderHTML(G),btns,{wide:true});
+      `<div style="text-align:center;margin-bottom:6px">${first&&G.rung===0?`Welcome to the Pro Pugilist &amp; Puck Circuit. Seven squads, power ranked. Start at the bottom and fight your way to #1. Each win adds ${CUP_RUNG} to the pot.`:`Next up: <b>${opp.name}</b>, ranked #${rank}.`}</div>`+ladderHTML(G),btns,{wide:true});
     first=false;
     if(go==='cash'){cupCashOut(G,`Walked away at rung ${G.rung+1}.`);return;}
     if(go!=='go'){gauntletSave(G);show('screen-title');$('record').textContent=recordLine();checkRotate();startMusic('menu');return;}
@@ -579,7 +591,7 @@ async function runTurfPlayoffs(){
   const mine=CREWS[crewSel.you];
   const you={fin:mine.fin,enf:mine.enf,enf2:null,gol:mine.gol,name:mine.name};
   const rivals=CREWS.filter(c=>c!==mine).map(c=>({fin:c.fin,enf:c.enf,enf2:null,gol:c.gol,name:c.name}));
-  return runBracket(you,rivals,'TURF WAR PLAYOFFS',`Eight crews. Three rounds. Defend your turf.<br><b>${playoffStake} creds staked</b> · semis = stake back · final = 2x · champions = 4x`,'Turf');
+  return runBracket(you,rivals,'TURF WAR PLAYOFFS',`Welcome to the Pro Pugilist &amp; Puck Circuit.<br>Eight crews. Three rounds. Defend your turf.<br><b>${playoffStake} creds staked</b> · semis = stake back · final = 2x · champions = 4x`,'Turf');
 }
 let bracketKind=null;
 function playoffPay(roundLost){ // roundLost: 0 qf, 1 sf, 2 final, 3 = champions
@@ -805,7 +817,8 @@ $('practiceBtn').onclick=async()=>{
   if(kind)runPractice(kind).catch(reportErr);
 };
 const RULES_HTML=`<div style="text-align:left">
-    <b>The game.</b> Choose any 3 superstars. The classic squad is a Goalie, a Finisher and an Enforcer, but it's your call: the best goalie stats go in net, the best enforcer stats take goon duty, and the other one shoots. An Enforcer in net is a bad idea, a Finisher in net is worse. First to <b>5</b>, <b>win by 2</b>. A goal is <b>2 points</b>. A coin drops from the scoreboard: the <b>comet</b> means you shoot first, the <b>goalie mask</b> means you defend first. Every attempt starts on the light tree.<br><br>
+    <div style="text-align:center;margin-bottom:8px"><span class="w3pc"><b>3</b>PC</span><br>Welcome to the <b>Professional Pugilist &amp; Puck Circuit</b> (3PC).</div>
+    <b>The game.</b> Choose any 3 superstars. The classic squad is a Goalie, a Finisher and an Enforcer, but it's your call: the best goalie stats go in net, the best enforcer stats take goon duty, and the other one shoots. An Enforcer in net is a bad idea, a Finisher in net is worse. First to <b>5</b>, <b>win by 2</b>. A goal is <b>2 points</b>. If the trailing side can't catch up even with its next attempt, the game ends right there. A coin drops from the scoreboard: the <b>comet</b> means you shoot first, the <b>goalie mask</b> means you defend first. Every attempt starts on the light tree.<br><br>
     <b>Gloves off.</b> Give up a goal and you can send a goon after the scorer, <b>twice per game</b>: win that fight for <b>+1</b>, lose it and the scorer goes <b>ON FIRE</b>: his speed, deke, shot and grit double next attempt (10 is still the max). If your goon <b>knocks out</b> their Finisher, their goon can come in as the <b>THIRD MAN IN</b>, once per game: if he wins, his team gets <b>+1</b> back, if he loses, yours gets another. A Finisher who beats your goon can't be avenged. Rounds <b>4, 6 and on are GOON ROUNDS</b>: the enforcers take the attempts. Goons score with <b>slap shots from distance</b>, longer reach means a harder clapper.<br><br>
     <b>Attacking:</b> left stick skates. Hold one direction and you hit a <b>BURST</b> (on a controller, squeeze a trigger to burst any time). The meter above the stick is your gas: it refills when you ease off. Right stick dekes, <b>flick it up to shoot</b>. Good dekers make goons bite, dangle mid-hit, and slip stick checks. Get past the goon and the goalie's <b>1ON1</b> aura starts working on you.<br><br>
     <b>Defending:</b> your net is at the bottom. <b>SWITCH</b> swaps goon and goalie. <b>BODY CHECK</b> is a flick at the man: right read lays him out. On a controller, pull the right stick all the way back until it says LOADED, then snap it through at him. <b>POKE</b> is the safe jab up close.<br><br>
@@ -856,7 +869,7 @@ function heroFrame(t){
   try{
     ctx=hc;hc.setTransform(1,0,0,1,0,0);hc.clearRect(0,0,pw,ph);hc.setTransform(s,0,0,s,ox*s,oy*s);
     camFollow({x:-200,rise:-.45,zoom:1.4,fx:RX.cx+20,fy:RB.t+186,tx:W/2,ty:245,k:1},0,true);
-    crowdHype=.62+.25*Math.sin(t/700);
+    crowdHype=.5+.12*Math.sin(t/2600);
     drawArena3D();drawBoards3D();drawIce3D(netY,false);
     const ents=[
       {y:netY,d:()=>drawNet3D(netY,false)},

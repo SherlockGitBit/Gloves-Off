@@ -34,6 +34,9 @@ button{font-family:inherit;cursor:pointer;border:none}
 #logo{font-family:'Russo One';font-size:clamp(58px,15vw,118px);line-height:.95;white-space:nowrap;margin-top:6px;background:linear-gradient(180deg,#ffffff 0%,#e4f6ff 45%,#a8e2ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45)) drop-shadow(0 0 10px rgba(80,200,255,.22));transform:skewX(-6deg)} /* glow via filter: text-shadow on clipped text paints over the letters in Chrome */
 #logo em{font-style:normal;background:linear-gradient(180deg,#ffd0d4 0%,#ff7f8b 45%,#ff4a5c 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
 #sub{font-family:'Russo One';color:var(--gold);font-size:clamp(18px,4.6vw,30px);letter-spacing:10px;margin-right:-10px}
+#league{display:flex;align-items:center;gap:8px;color:#9fb3d6;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;margin:2px 0 6px}
+.w3pc{display:inline-block;font-family:'Russo One';font-size:17px;letter-spacing:0;text-transform:none;color:#9fe3ff;transform:skewX(-8deg);border-bottom:2px solid var(--gold);line-height:1;padding-bottom:1px}
+.w3pc b{color:var(--gold);font-weight:normal;margin-right:1px}
 #tag{color:#c3d3ee;font-size:14px;line-height:1.5;max-width:620px}
 #tag b{color:#fff}
 #titleBtns{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:4px;width:100%;max-width:760px}
@@ -331,6 +334,7 @@ body[data-screen="screen-crew"] #walletChip{right:auto;left:12px}
   <canvas id="hero" aria-hidden="true"></canvas>
   <div id="logo">GLOVES <em>OFF</em></div>
   <div id="sub">SHOOTOUT</div>
+  <div id="league"><span class="w3pc"><b>3</b>PC</span> A Pro Pugilist &amp; Puck Circuit event</div>
   <div id="tag">Choose your 3 Superstars. <b>First to 5, win by 2.</b> A goal is 2 points, a KO is worth 1. Settle scores with the gloves off to get your points back. Mix and match playstyles however you want, but someone has to play in net.</div>
   <div id="titleBtns">
     <div class="modeRow">
@@ -349,7 +353,7 @@ body[data-screen="screen-crew"] #walletChip{right:auto;left:12px}
   <div id="kitRow" style="display:none"><span>KIT:</span><button class="segBtn" data-kit="">TEAM</button><button class="segBtn gold" data-kit="home">GOLD HOME</button><button class="segBtn gold" data-kit="away">GOLD AWAY</button></div>
   <div id="record"></div>
   <div id="crewLogos"></div>
-  <div id="ver">v0.18.2 prototype</div>
+  <div id="ver">v0.18.3 prototype</div>
 </div>
 
 <div id="screen-roster" class="screen">
@@ -1065,13 +1069,18 @@ function drawCrowd(x0,y0,w,h,rowH,seed){
     for(let k=0,x=x0+(r%2)*step*.5;x<x0+w;k++,x+=step){
       const i=seed+r*997+k, hv=h1(i);
       if(hv<.1)continue;
-      const bob=Math.max(0,Math.sin(t*.006*(1+crowdHype)+i))*rowH*(.08+.3*crowdHype);
+      // v0.18.3: calmer crowd. Slow bob, and each fan throws his arms up now and then (some one arm, some both), not all at once
+      const bob=Math.max(0,Math.sin(t*.0024*(1+crowdHype*.7)+i))*rowH*(.04+.16*crowdHype);
       const yy=y-bob, hr=rowH*.3;
       ctx.fillStyle=CROWD_COLS[(hv*97|0)%CROWD_COLS.length];
       ctx.fillRect(x-hr*1.1,yy-hr*.6,hr*2.2,hr*1.6);
       ctx.fillStyle=SKINS[(hv*13|0)%3];ctx.beginPath();ctx.arc(x,yy-hr*1.2,hr*.85,0,7);ctx.fill();
-      if(crowdHype>.3&&hv>.72){ctx.strokeStyle=SKINS[(hv*13|0)%3];ctx.lineWidth=Math.max(1,hr*.45);
-        ctx.beginPath();ctx.moveTo(x-hr,yy-hr*.4);ctx.lineTo(x-hr*1.3,yy-hr*2.6);ctx.moveTo(x+hr,yy-hr*.4);ctx.lineTo(x+hr*1.3,yy-hr*2.6);ctx.stroke();}
+      const cheer=Math.sin(t*.0013*(1+(hv*7%1)*.6)+i*2.3);
+      if(crowdHype>.2&&cheer>1.05-crowdHype*.75){const up=clamp((cheer-(1.05-crowdHype*.75))*6,0,1),h2=h1(i*3.17);
+        ctx.strokeStyle=SKINS[(hv*13|0)%3];ctx.lineWidth=Math.max(1,hr*.45);ctx.beginPath();
+        const arm=sd=>{ctx.moveTo(x+sd*hr,yy-hr*.4);ctx.lineTo(x+sd*hr*(1+.3*up),yy-hr*(.4+2.2*up));};
+        if(h2<.45)arm(h2<.22?-1:1);else{arm(-1);arm(1);}
+        ctx.stroke();}
       if(h1(i*1.618+Math.floor(t/140)*7.31)>.997){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,yy-hr*1.2,hr*1.3,0,7);ctx.fill();}
     }
   }
@@ -1475,10 +1484,8 @@ function drawBoards3D(){
   polyW([[L,T,0],[L,B,0],[L,B,BOARD_Z],[L,T,BOARD_Z]]);ctx.fill();
   polyW([[R,T,0],[R,B,0],[R,B,BOARD_Z],[R,T,BOARD_Z]]);ctx.fill();
   // ad panels on the far boards
-  ctx.save();
-  const ads=['GLOVES OFF','BARDOWN BREWING','THE PIPES','WESLEY PIPES PLUMBING'];
-  ads.forEach((a,i)=>{const p=proj(L+(i+.5)*(R-L)/4,T,BOARD_Z*.42);ctx.fillStyle='#1b2a4d';ctx.font=Math.round(15*p.s)+"px 'Russo One'";ctx.textAlign='center';ctx.fillText(a,p.x,p.y+5*p.s);});
-  ctx.restore();
+  for(let i=0;i<4;i++){const a=proj(L+i*(R-L)/4+6,T,BOARD_Z*.88),b=proj(L+(i+1)*(R-L)/4-6,T,BOARD_Z*.14);
+    drawAdPanel(ctx,a.x,a.y,b.x-a.x,b.y-a.y,ADS[(adOffset()+i)%ADS.length]);}
   // yellow kick plate + top rail
   ctx.strokeStyle='#ffd34d';ctx.lineWidth=3;
   polyW([[L,B,2],[L,T,2],[R,T,2],[R,B,2]]);ctx.stroke();
@@ -1544,6 +1551,66 @@ function drawFloats3D(st,dt){
   ctx.globalAlpha=1;
 }
 
+/* ============ in-world rink ads (v0.18.3) ============
+   Local businesses of the 3PC world. No league or game names on the boards, just ads, like a real barn.
+   Each one has its own colors and type so the boards read as real sponsors. They rotate between rounds. */
+const ADS=[
+ {t:'BARDOWN',s:'BREWING CO.',bg:'#2b1a0e',fg:'#f2c03a',s2:'#e8d9b8',f:"bold {S}px Georgia, 'Times New Roman', serif",mark:'hop'},
+ {t:'Five Hole',s:'PIZZA · SLICES TIL 2',bg:'#c8202f',fg:'#ffffff',s2:'#ffd9a0',f:"italic 900 {S}px 'Trebuchet MS', Arial, sans-serif",mark:'slice'},
+ {t:'chirp',s:'wireless',bg:'#0fa39d',fg:'#ffffff',s2:'#d6fffb',f:"bold {S}px 'Trebuchet MS', Arial, sans-serif",mark:'bars'},
+ {t:'TOE DRAG',s:'TIRE & AUTO',bg:'#ffd200',fg:'#141414',s2:'#3a3a3a',f:"900 {S}px 'Arial Black', Arial, sans-serif",mark:'tire'},
+ {t:'SIN BIN',s:'DINER · OPEN LATE',bg:'#17121f',fg:'#ff4fa3',s2:'#7fe8ff',f:"{S}px 'Russo One', sans-serif",mark:'neon'},
+ {t:'BISCUIT',s:'CREDIT UNION',bg:'#1f6b3a',fg:'#ffffff',s2:'#bfe8c9',f:"bold {S}px Georgia, serif",mark:'disc'},
+ {t:'NORTHLINE',s:'HEATING & COOLING',bg:'#0d2a5c',fg:'#7fd3ff',s2:'#ffffff',f:"900 {S}px 'Arial Black', Arial, sans-serif",mark:'flake'},
+ {t:'Top Shelf',s:'SPIRITS & WINE',bg:'#3a0f1a',fg:'#e9d3a1',s2:'#c9a46a',f:"italic bold {S}px Georgia, serif",mark:'none'},
+ {t:'HAT TRICK',s:'HARDWARE',bg:'#e85d1a',fg:'#ffffff',s2:'#2b1405',f:"900 {S}px 'Arial Black', Arial, sans-serif",mark:'none'},
+];
+function adOffset(){return ((typeof roundNum!=='undefined'?roundNum:1)*3+(typeof adSeed!=='undefined'?adSeed:0))%ADS.length;}
+let adSeed=Math.floor(Math.random()*ADS.length);
+function drawAdPanel(c,x,y,w,h,ad){
+  if(w<8||h<4)return;
+  c.save();
+  c.fillStyle=ad.bg;c.fillRect(x,y,w,h);
+  c.strokeStyle='rgba(255,255,255,.18)';c.lineWidth=Math.max(1,h*.05);c.strokeRect(x+.5,y+.5,w-1,h-1);
+  let mx=0;const mr=h*.32;
+  if(ad.mark!=='none'){const cx=x+h*.5,cy=y+h*.5;mx=h*.85;c.fillStyle=ad.fg;c.strokeStyle=ad.fg;c.lineWidth=Math.max(1,h*.07);
+    if(ad.mark==='disc'){c.beginPath();c.ellipse(cx,cy,mr,mr*.55,0,0,7);c.fill();}
+    else if(ad.mark==='tire'){c.beginPath();c.arc(cx,cy,mr,0,7);c.stroke();c.beginPath();c.arc(cx,cy,mr*.35,0,7);c.fill();}
+    else if(ad.mark==='bars'){for(let k=0;k<3;k++){const bh=mr*(.6+k*.55);c.fillRect(cx-mr+k*mr*.75,cy+mr-bh,mr*.45,bh);}}
+    else if(ad.mark==='slice'){c.beginPath();c.moveTo(cx-mr,cy-mr*.7);c.lineTo(cx+mr,cy-mr*.7);c.lineTo(cx,cy+mr);c.closePath();c.fill();c.fillStyle=ad.bg;[[-.35,-.3],[.3,-.35],[0,.25]].forEach(([a,b])=>{c.beginPath();c.arc(cx+a*mr,cy+b*mr,mr*.16,0,7);c.fill();});}
+    else if(ad.mark==='hop'){c.beginPath();c.ellipse(cx,cy+mr*.1,mr*.62,mr*.9,0,0,7);c.fill();c.strokeStyle=ad.bg;c.lineWidth=Math.max(1,h*.04);for(let k=-1;k<=1;k++){c.beginPath();c.moveTo(cx-mr*.6,cy+k*mr*.4);c.lineTo(cx+mr*.6,cy+k*mr*.4+mr*.15);c.stroke();}}
+    else if(ad.mark==='flake'){for(let k=0;k<3;k++){const a=k*Math.PI/3;c.beginPath();c.moveTo(cx-Math.cos(a)*mr,cy-Math.sin(a)*mr);c.lineTo(cx+Math.cos(a)*mr,cy+Math.sin(a)*mr);c.stroke();}}
+    else if(ad.mark==='neon'){c.shadowColor=ad.fg;c.shadowBlur=h*.3;c.beginPath();c.arc(cx,cy,mr*.8,0,7);c.stroke();c.shadowBlur=0;}
+  }
+  const tx=x+mx+(w-mx)/2;
+  // brand name, fitted to the panel
+  let S=h*.52;c.font=ad.f.replace('{S}',S.toFixed(1));let mw=c.measureText(ad.t).width;
+  const room=(w-mx)*.9;if(mw>room){S*=room/mw;c.font=ad.f.replace('{S}',S.toFixed(1));}
+  c.textAlign='center';c.textBaseline='alphabetic';
+  if(ad.mark==='neon'){c.shadowColor=ad.fg;c.shadowBlur=h*.25;}
+  c.fillStyle=ad.fg;c.fillText(ad.t,tx,y+h*.6);c.shadowBlur=0;
+  let S2=h*.2;c.font="bold "+S2.toFixed(1)+"px Arial, sans-serif";mw=c.measureText(ad.s).width;if(mw>room){S2*=room/mw;c.font="bold "+S2.toFixed(1)+"px Arial, sans-serif";}
+  c.fillStyle=ad.s2;c.fillText(ad.s,tx,y+h*.86);
+  c.restore();
+}
+/* ============ 3PC wordmark: Professional Pugilist & Puck Circuit ============
+   Russo One, gold 3 and ice blue PC, leaned forward, a gold bar under it and the long name small underneath. */
+const LEAGUE={full:'Professional Pugilist & Puck Circuit',short:'Pro Pugilist & Puck Circuit',tiny:'3PC'};
+function draw3PC(c,cx,cy,size,sub){
+  c.save();c.translate(cx,cy);c.transform(1,0,-.14,1,0,0);
+  c.font=size+"px 'Russo One'";c.textBaseline='alphabetic';c.textAlign='left';
+  const w3=c.measureText('3').width,wP=c.measureText('PC').width,x0=-(w3+wP+size*.04)/2;
+  c.lineJoin='round';c.strokeStyle='rgba(0,0,0,.55)';c.lineWidth=size*.12;
+  c.strokeText('3',x0,0);c.strokeText('PC',x0+w3+size*.04,0);
+  const g=c.createLinearGradient(0,-size*.8,0,0);g.addColorStop(0,'#ffe58a');g.addColorStop(1,'#f2b52a');
+  c.fillStyle=g;c.fillText('3',x0,0);
+  const g2=c.createLinearGradient(0,-size*.8,0,0);g2.addColorStop(0,'#e9fbff');g2.addColorStop(1,'#7fd3ff');
+  c.fillStyle=g2;c.fillText('PC',x0+w3+size*.04,0);
+  c.fillStyle='#f2c03a';c.fillRect(x0,size*.12,w3+wP+size*.04,Math.max(1.5,size*.07));
+  if(sub){c.font=Math.max(6,size*.2)+"px 'Russo One'";c.textAlign='center';c.fillStyle='#9fe3ff';c.fillText(sub.toUpperCase(),-size*.02,size*.12+size*.34);}
+  c.restore();
+}
+
 /* ============ THE RUSH ============ */
 const CD_FIRST=350,CD_STEP=520;
 function drawLightTree(x,y,n,goFlash){
@@ -1567,7 +1634,7 @@ function drawLightTree(x,y,n,goFlash){
    (approach lane, deke side, deke count, shot side). Try the exact same combo on the same goalie later in the match and any
    goalie with READ 8+ stops it cold. Reset at the start of each match (runMatch). */
 const goalieBook=new Map();
-let lastCpuRoute=null;
+let lastCpuRoute=null,lastCpuPlan=null;
 function playRush(att,useEnf,which,tut){
   return new Promise(res=>{
     const youAtt=att==='you';
@@ -1596,7 +1663,7 @@ function playRush(att,useEnf,which,tut){
       gx:RX.cx,gy:noG?(youAtt?netY+34:netY-34):(youAtt?netY+14:netY-14),gPokeCD:900,gPokeT:300,auraOn:false,aura:0,shakeAmp:5,gLean:0,gDive:null,gWander:rnd()*6,
       controlled:'enf',behind:false,wrapT:0,
       shot:null,parts:[],floats:[],big:null,done:false,endT:0,out:null,shake:0,lamp:0,saveFlash:0,
-      aiShootT:600,aiWeavePhase:rnd()*6,aiPlanWrap:(!youAtt&&dek>=6&&chance(.3*DF.smart+.1)),aiDekeT:0,aiDekes:0,aiLastDeke:0,aiEmerge:false,aiWrapSide:1,aiCornerT:0,
+      aiShootT:600,aiWeavePhase:rnd()*6,aiDekeT:0,aiDekes:0,aiLastDeke:0,aiEmerge:false,aiWrapSide:1,aiCornerT:0,
       aimLine:0,aimX:RX.cx,cpuAim:null,btnFlashS:0,btnFlashC:0,btnFlashP:0,pokeCD:0,gSmoT:0,aiForceOut:0,aiAnchorT:0,aiAnchorX:0,aiAnchorY:0,
     };
     /* tutorial steps pass tut: {title,text,freezeE,freezeA,slowA,noShootA,check(st)}. No shot clock, short countdown. */
@@ -1608,16 +1675,26 @@ function playRush(att,useEnf,which,tut){
       if(cpuBig)keys=keys.filter(k=>k!=='delay');
       const k=pick(keys);lastCpuRoute=k;
       st.aiRoute=R[k].map(w=>[w[0],cpuBig?Math.max(w[1],170):w[1]]);st.aiWp=0;st.aiSide=chance(.5)?1:-1;st.aVx=0;st.aVy=0;
-      if(st.aiPlanWrap)st.aiRoute=R.drive;
+      /* v0.18.3 offense: every attempt the CPU picks a plan the way a person would, weighted by his stats, never the same plan twice running.
+         snipe: get to a spot, shoot the open side. deke: drive the goalie, fake, shoot the other way. wrap: boost around the cage.
+         speed: burst down a wing, cut to the middle. clapper (slapshot guys): wind up from range. */
+      const W={snipe:1+sht/5,deke:.5+dek/4,wrap:.25+dek/9+spd/12,speed:.35+spd/6};
+      if(cpuBig){W.clapper=3;W.deke*=.4;W.wrap*=.35;}
+      if(lastCpuPlan&&W[lastCpuPlan])W[lastCpuPlan]*=.25;
+      let tot=0;for(const q in W)tot+=W[q];let r=rnd()*tot;st.aiPlan='snipe';for(const q in W){r-=W[q];if(r<=0){st.aiPlan=q;break;}}
+      lastCpuPlan=st.aiPlan;
+      if(st.aiPlan==='wrap'||st.aiPlan==='speed')st.aiRoute=null; // these plans run their own path from the start
+      st.aiStep=0;st.aiSettle=0;st.aiBoost=0;st.aiPounce=0;st.aiDekeN=0;st.aiDekeGoal=dek>=7&&chance(.5)?2:1;st.aiPatience=.7+rnd()*.7;
+      st.aiSpot=[RX.cx+(rnd()*2-1)*(cpuBig?70:46),cpuBig?190+rnd()*50:95+rnd()*55];
     }
     st.halfD=Math.abs(st.ay-netY)*.5;st.gBite=0;st.gloveT=-1e9;st.gloveCD=0;st.btnFlashG=0;st.aiHoldShot=0;
     if(tut){st.clock=1e9;st.cdT=CD_FIRST+CD_STEP*2.6;st.tutDekes=0;st.tutPoke=0;st.tutBurstT=0;st.tutDeep=0;st.tutDrained=false;st.tutMarked=false;
       if(tut.startGoalie&&!youAtt&&!noG)st.controlled='gol';
       // tutorial live defense: the CPU runs a different real plan every rep
       if(tut.cpuPlan&&!youAtt){const pl=tut.cpuPlan;
-        if(pl==='wrap'){st.aiPlanWrap=true;st.aiHoldShot=99999;}
-        else if(pl==='dangle'){st.aiDangle=true;st.aiHoldShot=2600;}
-        else if(pl==='wide'){st.aiWeavePhase=1.6;st.aiWideBias=1;st.aiHoldShot=2000;}
+        if(pl==='wrap'){st.aiPlan='wrap';st.aiRoute=null;st.aiHoldShot=99999;}
+        else if(pl==='dangle'){st.aiPlan='deke';st.aiDekeGoal=2;st.aiHoldShot=2600;}
+        else if(pl==='wide'){st.aiPlan='speed';st.aiRoute=null;st.aiHoldShot=2000;}
         else st.aiHoldShot=1300;}if(tut.freezeE&&youAtt){st.ex=RX.r-70;st.ey=netY+150;}}
     const maxV=(95+spd*8);
     const cpuAtkV=(72+spd*7)*DF.atkV;
@@ -1838,6 +1915,11 @@ function playRush(att,useEnf,which,tut){
       ctx.fillStyle=st.bursting?'#9fe3ff':'rgba(207,228,255,.75)';ctx.font="9px 'Russo One'";ctx.textAlign='center';
       ctx.fillText(st.bursting?'BURST!':(padOn?'BURST [TRIGGER]':'BURST · HOLD A DIRECTION'),STICK_L.x,y-5);
     }
+    function aiStreaks(){ // CPU attacker on a burst: streaks trail behind him (he skates toward the camera)
+      if(!(st.aiBoost>0)||st.phase!=='live')return;
+      const q=proj(st.ax,st.ay,20);ctx.strokeStyle='rgba(255,200,200,.7)';ctx.lineWidth=2;
+      for(let i=0;i<5;i++){const o=(Date.now()/40+i*17)%30;const sx=q.x+(i-2)*9*q.s,sy=q.y-(40+o)*q.s;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx,sy-16*q.s);ctx.stroke();}
+    }
     function burstStreaks(x,y){
       if(!st.bursting)return;
       const q=proj(x,y,20);ctx.strokeStyle='rgba(200,235,255,.7)';ctx.lineWidth=2;
@@ -1882,88 +1964,111 @@ function playRush(att,useEnf,which,tut){
       if(dist2(st.ex,st.ey,puckX(),puckY())<18){st.eState='chase';st.eCD=1300;st.eStumble=400;pokeBattle();return;}
       if(st.eLungeT<=0){st.eState='chase';st.eStumble=900;st.eCD=1200;floatAdd(st,st.ex,st.ey-70,'WHIFF!','#ffd34d');}
     }
-    function attackerAI(dt){
-      st.aiDekeT-=dt;
-      const enfD=dist2(st.ax,st.ay,st.ex,st.ey);
-      if(st.behind){
-        const targetX=RX.cx+st.aiWrapSide*(MOUTH_HALF+30);
-        st.ax+=Math.sign(targetX-st.ax)*Math.min(Math.abs(targetX-st.ax),cpuAtkV*dt/1000);
-        st.ay+=(netY+dirY*24-st.ay)*clamp(dt/200,0,1);
-        if(Math.abs(st.ax-targetX)<8)st.aiEmerge=true;
-        if(st.aiEmerge){
-          st.ay-=dirY*cpuAtkV*dt/1000;
-          st.ay=clamp(st.ay,RB.t+18,RB.b-18);
-          if(frontDepth()>6){st.behind=false;st.wrapT=700;if(chance(.85)){cpuShoot(1.02);} }
-        }
-        return;
-      }
-      const fd=frontDepth();
-      const wideNow=Math.abs(st.ax-RX.cx), angRatio=wideNow/Math.max(26,fd);
-      let tx,ty,evading=false;
-      // ROUTE phase (v0.11.3): each attempt runs a real approach (curl, drive, delay loop, cut back) with curved steering
-      if(st.aiRoute&&st.aiWp<st.aiRoute.length){
-        const w=st.aiRoute[st.aiWp];
-        tx=RX.cx+w[0]*st.aiSide;ty=netY-dirY*w[1];
-        if(dist2(st.ax,st.ay,tx,ty)<46)st.aiWp++;
-      }else{
-        const weaveX=RX.cx+Math.sin(st.clockT*.0022+st.aiWeavePhase)*(40+dek*5)*(st.aiWideBias?2:1);
-        tx=weaveX;ty=netY-dirY*(st.aiPlanWrap?-26:(cpuBig?150:84));
-      }
-      if(enfD<85&&fd>45){
-        evading=true;
-        tx=st.ax+(st.ax>=st.ex?1:-1)*70;ty=st.ay+dirY*50;
-        if(dirY===1)ty=Math.min(ty,netY-48);else ty=Math.max(ty,netY+48);
-        if(st.aiDekeT<=0&&chance(st.aiDangle?.8:.4*DF.smart)){st.aiDekeT=1000;st.aiDekes=Math.min(2,st.aiDekes+1);st.aiLastDeke=Date.now();st.puckOx=-st.puckOx;floatAdd(st,st.ax,st.ay-70,'DEKE','#ffd34d');}
-      }
-      if(!st.aiPlanWrap){
-        // never aim into the crease corners: the slot is the destination, not the post
-        const tfd=dirY*(netY-ty);
-        if(tfd<56){ty=netY-dirY*56;}
-        if(Math.abs(tx-RX.cx)>MOUTH_HALF+10&&tfd<130)tx=RX.cx+Math.sign(tx-RX.cx)*(MOUTH_HALF+4);
-        // drifted wide and shallow (bad angle): carve back up into the slot instead of grinding the post
-        if(angRatio>1.05&&fd<150&&!evading){tx=RX.cx+(st.ax>RX.cx?22:-22);ty=netY-dirY*Math.max(100,fd+40);st.aiCarve=true;}
-        else st.aiCarve=false;
-        if(fd<30&&!evading){tx=RX.cx+(st.ax>RX.cx?30:-30);ty=netY-dirY*105;}
-      }
-      if(st.aiPlanWrap&&fd<70&&!st.behind){
-        const side=st.ax>=RX.cx?1:-1, hw=MOUTH_HALF+16;
-        if(Math.abs(st.ax-RX.cx)<hw+2){tx=RX.cx+side*(hw+12);ty=netY-dirY*12;}
-        else{tx=RX.cx+side*(hw+12);ty=netY+dirY*24;}
-        if(fd<-6&&Math.abs(st.ax-RX.cx)>hw){st.behind=true;st.aiWrapSide=-side;st.aiEmerge=false;}
-      }
-      // stuck guard: barely moved for a while = skate back out to the high slot and reset the route (no panic shots)
-      st.aiAnchorT+=dt;
-      if(dist2(st.ax,st.ay,st.aiAnchorX,st.aiAnchorY)>34){st.aiAnchorT=0;st.aiAnchorX=st.ax;st.aiAnchorY=st.ay;}
-      if(st.aiAnchorT>1100){
-        st.aiAnchorT=0;st.aiAnchorX=st.ax;st.aiAnchorY=st.ay;st.aiPlanWrap=false;st.aiRoute=null;
-        if(angRatio<=.9&&fd>=40&&fd<200)cpuShoot(.95);else st.aiForceOut=800;
-      }
-      if(st.aiForceOut>0){st.aiForceOut-=dt;tx=RX.cx+(st.ax>RX.cx?36:-36);ty=netY-dirY*120;}
-      tx=clamp(tx,RX.l+40,RX.r-40);ty=clamp(ty,RB.t+18,RB.b-18);
-      // steering: velocity eases toward the target direction, so paths curve instead of snapping in straight lines
+    /* ---------- CPU attacker (v0.18.3) ---------- */
+    const GW=noG?16:24; // how much net the goalie (or the net-front goon) covers either side of his body
+    function netGaps(){const L=(st.gx-GW)-(RX.cx-MOUTH_HALF),R=(RX.cx+MOUTH_HALF)-(st.gx+GW);return {L,R};}
+    function laneBlocked(){ // is your enforcer standing in the line from the puck to the net?
+      const px=puckX(),py=puckY(),tx=RX.cx,ty=netY,vx=tx-px,vy=ty-py,l2=vx*vx+vy*vy||1;
+      const k=clamp(((st.ex-px)*vx+(st.ey-py)*vy)/l2,0,1);
+      return k>.08&&k<.92&&dist2(st.ex,st.ey,px+vx*k,py+vy*k)<22;
+    }
+    function aiSteer(tx,ty,dt,mult){
+      // never path through the cage: if he is beside or behind it and the target is on the other side, go around the post first
+      const fd=frontDepth(),tfd=dirY*(netY-ty),hw=MOUTH_HALF+30;
+      if(fd<18&&tfd>18&&Math.abs(st.ax-RX.cx)<hw){tx=RX.cx+(st.ax>=RX.cx?1:-1)*(hw+8);ty=netY-dirY*Math.max(fd+30,10);}
+      else if(fd>-4&&tfd<-4&&Math.abs(st.ax-RX.cx)<hw){tx=RX.cx+(st.ax>=RX.cx?1:-1)*(hw+8);ty=netY-dirY*Math.min(fd,6);}
+      tx=clamp(tx,RX.l+30,RX.r-30);ty=clamp(ty,RB.t+18,RB.b-18);
       const d=Math.max(1,dist2(st.ax,st.ay,tx,ty));
-      const v=cpuAtkV*(st.weak?.75:1)*(st.pokeSlow>0?.6:1)*(d<30?.6+d/75:1);
-      const turn=clamp(dt/(evading?120:230),0,1);
+      const v=cpuAtkV*(st.weak?.75:1)*(st.pokeSlow>0?.6:1)*(mult||1)*(d<26?.55+d/60:1);
+      const turn=clamp(dt/(st.aiBoost>0?110:170),0,1);
       st.aVx=lerp(st.aVx||0,(tx-st.ax)/d*v,turn);st.aVy=lerp(st.aVy||0,(ty-st.ay)/d*v,turn);
       st.ax+=st.aVx*dt/1000;st.ay+=st.aVy*dt/1000;
-      st.ax=clamp(st.ax,RX.l+16,RX.r-16);st.ay=clamp(st.ay,RB.t+16,RB.b-16);
-      st.puckOx=lerp(st.puckOx,(st.aiDekeT>350?-12:12),dt/140);st.puckOy=lerp(st.puckOy,dirY*14,dt/200);
-      st.aiShootT-=dt;
-      if(st.aiHoldShot>0){st.aiHoldShot-=dt;}
-      else if(st.aiShootT<=0){
-        st.aiShootT=300;
-        const routeDone=!st.aiRoute||st.aiWp>=st.aiRoute.length;
-        const inZone=cpuBig?(fd>110&&fd<280):(fd>40&&fd<190);
-        const goodAngle=angRatio<=(cpuBig?1.3:1.0);
-        const open=enfD>70;
-        if(inZone&&goodAngle&&(routeDone||st.clock<3500)&&(st.clock<2200||(open&&chance((.1+sht*.022)*DF.smart))||chance(.02))){cpuShoot(1);}
-      }
+      return d;
     }
-    function cpuShoot(powerMult){
+    function aiDeke(){
+      st.aiDekeT=520;st.aiDekes=Math.min(2,st.aiDekes+1);st.aiDekeN++;st.aiLastDeke=Date.now();
+      const side=st.puckOx>0?-1:1;st.aiDekeDir=side;st.aiDekeX=st.ax+side*(26+dek*2.2);
+      floatAdd(st,st.ax,st.ay-70,'DEKE','#ffd34d');sfx.whoosh();
+    }
+    function attackerAI(dt){
+      if(st.aiDekeT>0)st.aiDekeT-=dt;if(st.aiBoost>0)st.aiBoost-=dt;if(st.aiSettle>0)st.aiSettle-=dt;
+      const fd=frontDepth(),across=Math.abs(st.ax-RX.cx),angRatio=across/Math.max(26,fd),enfD=dist2(st.ax,st.ay,st.ex,st.ey);
+      const hw=MOUTH_HALF+30;
+      let tx=st.ax,ty=st.ay,mult=1,wantShot=false,power=1;
+      const shootOK=()=>st.aiHoldShot<=0&&st.aimLine<=0&&st.phase==='live'&&fd>22;
+      // --- opportunism, whatever the plan: an open net, or your goon whiffing, gets punished
+      // out of position = the goalie is well off the line between the puck and the net (you dragged him, or he bit)
+      const gIdeal=clamp(puckX(),RX.cx-MOUTH_HALF+GW-4,RX.cx+MOUTH_HALF-GW+4),gOff=Math.abs(st.gx-gIdeal);
+      const reactOK=chance(clamp(dt/(260/DF.smart),0,1));
+      if(st.aiPlan!=='wrap'||st.aiStep===0){
+        if(gOff>34&&fd>22&&fd<210&&angRatio<1.25&&!laneBlocked()&&shootOK()&&reactOK){cpuShoot(1.05);return;}
+        if(st.controlled==='enf'&&st.eStumble>0&&!st.aiPounce&&fd>60){st.aiPounce=1;st.aiRoute=null;st.aiBoost=700;}
+      }
+      if(st.aiPounce){
+        // goon is down: straight to the slot with a burst and let it go
+        tx=RX.cx+(st.ax>RX.cx?18:-18);ty=netY-dirY*78;mult=1.25;
+        if(fd<150&&angRatio<1&&shootOK()){cpuShoot(1.05);st.aiPounce=0;return;}
+        if(st.eStumble<=0&&fd>150)st.aiPounce=0;
+      }else if(st.aiRoute&&st.aiWp<st.aiRoute.length){
+        // entry: a real approach path (curl, drive, cut), curved
+        const w=st.aiRoute[st.aiWp];tx=RX.cx+w[0]*st.aiSide;ty=netY-dirY*w[1];
+        if(dist2(st.ax,st.ay,tx,ty)<46||fd<w[1]-30)st.aiWp++;
+      }else if(st.aiPlan==='wrap'){
+        const sd=st.aiSide,back=netY+dirY*(NET_D+28);
+        const P=[[RX.cx+sd*(hw+18),netY-dirY*50],[RX.cx+sd*(hw+16),back],[RX.cx-sd*(hw+16),back],[RX.cx-sd*(MOUTH_HALF+34),netY-dirY*44]];
+        const w=P[st.aiStep];tx=w[0];ty=w[1];
+        if(st.aiStep>=1){mult=1.6;st.aiBoost=Math.max(st.aiBoost,120);} // boost around the cage
+        // coming out the far side: tuck it in quick before the goalie gets across
+        if(st.aiStep===3&&fd>3&&st.aimLine<=0){st.wrapT=700;st.aiPlan='snipe';st.aiSpot=[RX.cx-sd*40,90];st.aiSettled=true;st.aiHoldShot=0;cpuShoot(1.02,-sd,140);return;}
+        if(dist2(st.ax,st.ay,tx,ty)<26){st.aiStep++;
+          if(st.aiStep>=P.length){st.wrapT=700;st.aiPlan='snipe';st.aiSpot=[RX.cx-sd*30,80];
+            if(st.aimLine<=0){st.aiHoldShot=0;cpuShoot(1.02,-sd);}return;}}
+      }else if(st.aiPlan==='speed'){
+        const sd=st.aiSide;
+        if(st.aiStep===0){tx=RX.cx+sd*150;ty=netY-dirY*130;mult=1.45;st.aiBoost=Math.max(st.aiBoost,120);if(fd<160)st.aiStep=1;}
+        else{tx=RX.cx-sd*25;ty=netY-dirY*82;mult=1.2;
+          if(fd<140&&across<70&&shootOK())wantShot=true;}
+      }else if(st.aiPlan==='deke'){
+        if(st.aiDekeT>0){tx=st.aiDekeX;ty=st.ay+dirY*14;mult=1.3;}
+        else{tx=RX.cx+Math.sin(st.clockT*.003+st.aiWeavePhase)*22;ty=netY-dirY*58;
+          if(fd<115&&st.aiDekeN<st.aiDekeGoal&&across<80)aiDeke();
+          else if(st.aiDekeN>=st.aiDekeGoal&&shootOK())wantShot=true;}
+        if(enfD<70&&st.aiDekeT<=0&&st.aiDekeN<3&&fd>60)aiDeke(); // dangle the goon too
+      }else{
+        // snipe / clapper: get to a spot, settle, rip it to the open side
+        const sp=st.aiSpot;tx=sp[0];ty=netY-dirY*sp[1];
+        if(laneBlocked()){tx=st.ex+(st.ax>=st.ex?1:-1)*80;}         // step out of his lane
+        if(st.aiPlan==='clapper'){power=1.15;}
+        const near=dist2(st.ax,st.ay,tx,ty)<44||Math.abs(fd-sp[1])<30;
+        if(near&&st.aiSettle<=0&&!st.aiSettled){st.aiSettled=true;st.aiSettle=(st.aiPlan==='clapper'?420:180)*st.aiPatience;}
+        if(st.aiSettled&&st.aiSettle<=0&&shootOK()&&!laneBlocked())wantShot=true;
+        if(enfD<75&&fd>60&&st.aiDekeT<=0&&chance(.5*DF.smart))aiDeke();
+      }
+      // nobody skates into the crease corners: slide back up to the slot
+      if(st.aiPlan!=='wrap'&&fd<38&&across>MOUTH_HALF-14&&across<hw+10){tx=RX.cx+(st.ax>RX.cx?20:-20);ty=netY-dirY*90;if(angRatio<1.2&&fd>22&&shootOK())wantShot=true;}
+      // the clock is running out: shoot from anywhere reasonable
+      if(st.clock<2600&&fd>25&&fd<260&&angRatio<1.4&&shootOK())wantShot=true;
+      // stuck guard: if he has not really moved for a beat, do something (shoot if he can, otherwise drive the slot)
+      st.aiAnchorT+=dt;
+      if(dist2(st.ax,st.ay,st.aiAnchorX,st.aiAnchorY)>30){st.aiAnchorT=0;st.aiAnchorX=st.ax;st.aiAnchorY=st.ay;}
+      if(st.aiAnchorT>700){st.aiAnchorT=0;st.aiAnchorX=st.ax;st.aiAnchorY=st.ay;st.aiRoute=null;
+        if(fd>25&&fd<230&&angRatio<1.1&&shootOK())wantShot=true;else{st.aiPlan='deke';st.aiDekeN=0;st.aiDekeGoal=1;}}
+      if(st.aiHoldShot>0)st.aiHoldShot-=dt;
+      if(wantShot){cpuShoot(power);}
+      aiSteer(tx,ty,dt,mult);
+      st.ax=clamp(st.ax,RX.l+16,RX.r-16);st.ay=clamp(st.ay,RB.t+16,RB.b-16);
+      st.puckOx=lerp(st.puckOx,st.aiDekeT>0?st.aiDekeDir*(20+dek):(st.aiPlan==='wrap'&&st.aiStep>0?14:12)*(st.ax>RX.cx?(st.aiPlan==='wrap'&&st.aiStep>0?1:-1):(st.aiPlan==='wrap'&&st.aiStep>0?-1:1)),dt/(st.aiDekeT>0?70:160));st.puckOy=lerp(st.puckOy,dirY*14,dt/200);
+    }
+    function cpuShoot(powerMult,forceSide,quick){
       if(st.aimLine>0||st.phase!=='live')return;
-      st.cpuAim={power:(.85+rnd()*.35)*powerMult};
-      st.aimX=clamp(RX.cx+(rnd()*2-1)*(MOUTH_HALF-8)*(chance(.6)?1:.5),RX.cx-MOUTH_HALF+6,RX.cx+MOUTH_HALF-6);
-      st.aimLine=200+G.red*42;
+      st.cpuAim={power:(.9+rnd()*.25)*powerMult};
+      // pick the open side of the goalie, not the middle of him. Better shooters put it closer to the post.
+      const g=netGaps();let side=forceSide||(g.L>g.R?-1:1);
+      if(!forceSide&&Math.abs(g.L-g.R)<10&&chance(.35))side=-side;
+      const gap=Math.max(6,side<0?g.L:g.R),edge=side<0?RX.cx-MOUTH_HALF:RX.cx+MOUTH_HALF;
+      const err=(rnd()*2-1)*(12-sht)*2.2;
+      st.aimX=clamp(edge-side*(gap*.4)+err,RX.cx-MOUTH_HALF+6,RX.cx+MOUTH_HALF-6);
+      st.aimLine=quick||(200+G.red*42);
     }
     function fireCpuShot(){
       if(st.phase!=='live'||frontDepth()<10){st.cpuAim=null;return;}
@@ -2202,7 +2307,7 @@ function playRush(att,useEnf,which,tut){
         }
         // draw far-to-near (by y); the net is one of the layers so wraparounds and the goalie sort right
         // while dekeing, the stick and body follow the puck; otherwise they follow skating direction
-        const dekeLean=youAtt&&st.phase==='live'&&sticks.R.active?clamp(st.puckOx/(22+dek*1.2),-1,1):0;
+        const dekeLean=st.phase!=='live'?0:youAtt?(sticks.R.active?clamp(st.puckOx/(22+dek*1.2),-1,1):0):(st.aiDekeT>0?clamp(st.puckOx/24,-1,1):0);
         const flipA=Math.abs(dekeLean)>.25?(dekeLean>0?1:-1):st.avx>8?1:st.avx<-8?-1:1;
         const ents=[
           {y:netY,draw:()=>drawNet3D(netY,!youAtt)},
@@ -2213,7 +2318,7 @@ function playRush(att,useEnf,which,tut){
           {y:st.ey,draw:()=>(!youAtt&&st.controlled==='enf'&&burstStreaks(st.ex,st.ey),0)||drawSkater3D(st.ex,st.ey,{...KE,skin:E.skin,fh:E.fh,num:E.num,view:youAtt?'front':'back',flip:st.ax>st.ex?1:-1,flash:st.eState==='tele',spin:st.eStumble>0?.5:0,ring:(!youAtt&&st.controlled==='enf')?'#9fe3ff':null,vx:0,ph:st.ePh||0})},
         ];
         if(st.out!=='flat'||st.endT>400)
-          ents.push({y:st.ay,draw:()=>(youAtt&&burstStreaks(st.ax,st.ay),0)||drawSkater3D(st.ax,st.ay,{...KA,skin:A.skin,fh:A.fh,num:A.num,view:youAtt?'back':'front',flip:flipA,fire:fire>0,spin:st.out==='flat'?(900-st.endT)/90:0,vx:youAtt?st.avx:0,lean:dekeLean,ph:st.aPh||0})});
+          ents.push({y:st.ay,draw:()=>(youAtt?burstStreaks(st.ax,st.ay):aiStreaks(),0)||drawSkater3D(st.ax,st.ay,{...KA,skin:A.skin,fh:A.fh,num:A.num,view:youAtt?'back':'front',flip:flipA,fire:fire>0,spin:st.out==='flat'?(900-st.endT)/90:0,vx:youAtt?st.avx:0,lean:dekeLean,ph:st.aPh||0})});
         if(st.phase==='shot'&&st.shot){
           const k=clamp(st.shot.fly/st.shot.dur,0,1);
           const z=Math.sin(Math.PI*k)*10+(st.shot.pending==='goal'&&st.shot.bardown?k*26:k*8);
@@ -2677,7 +2782,7 @@ function drawJumbotron(cx,y,t){
   ctx.fillStyle='#05080f';ctx.fillRect(cx-150,y+4,300,14);
   ctx.save();ctx.beginPath();ctx.rect(cx-150,y+4,300,14);ctx.clip();
   ctx.fillStyle='#ffd34d';ctx.font="11px 'Russo One'";ctx.textAlign='left';
-  const msg='GLOVES OFF  ·  3-STAR SHOOTOUT  ·  COIN TOSS  ·  ';
+  const msg='3PC  ·  PRO PUGILIST & PUCK CIRCUIT  ·  COIN TOSS  ·  ';
   const off=-(t*.06%420);
   for(let k=0;k<3;k++)ctx.fillText(msg,cx-150+off+k*420,y+15);
   ctx.restore();
@@ -2686,17 +2791,38 @@ function drawJumbotron(cx,y,t){
   ctx.strokeStyle='#2dd4ff';ctx.globalAlpha=.4;ctx.lineWidth=1;
   for(let sy=y+26;sy<y+116;sy+=3){ctx.beginPath();ctx.moveTo(cx-132,sy);ctx.lineTo(cx+132,sy);ctx.stroke();}
   ctx.globalAlpha=1;
+  // idle: the screen cycles the league mark and the matchup
+  if(Math.floor(t/3200)%2===0){draw3PC(ctx,cx,y+80,46,'Pro Pugilist & Puck Circuit');}else{
   ctx.textAlign='center';ctx.font="13px 'Russo One'";
   ctx.fillStyle=C.you;ctx.fillText(teams.you.fin?shortName(teams.you.fin).toUpperCase():'YOU',cx-66,y+48);
   ctx.fillStyle=C.riv;ctx.fillText(teams.cpu.fin?shortName(teams.cpu.fin).toUpperCase():'RIV',cx+66,y+48);
   ctx.fillStyle='#fff';ctx.font="22px 'Russo One'";ctx.fillText('VS',cx,y+56);
-  ctx.globalAlpha=.6+.4*Math.sin(t/180);ctx.fillStyle=C.gold;ctx.font="16px 'Russo One'";ctx.fillText('COIN TOSS',cx,y+92);ctx.globalAlpha=1;
+  ctx.globalAlpha=.6+.4*Math.sin(t/180);ctx.fillStyle=C.gold;ctx.font="16px 'Russo One'";ctx.fillText('COIN TOSS',cx,y+92);ctx.globalAlpha=1;}
   ctx.fillStyle='#0d1424';rr2(cx-60,y+126,120,12,4);
+}
+/* the shower light: a soft column of light straight down from the underside of the center-hung scoreboard onto the coin */
+function showerLight(cy,t,a){
+  const top=168-cy,bot=IN_DOT-cy+10;
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  const g=ctx.createLinearGradient(0,top,0,bot);g.addColorStop(0,'rgba(255,236,170,'+(.20*a)+')');g.addColorStop(1,'rgba(255,236,170,'+(.07*a)+')');
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(W/2-70,top);ctx.lineTo(W/2+70,top);ctx.lineTo(W/2+125,bot);ctx.lineTo(W/2-125,bot);ctx.closePath();ctx.fill();
+  // the bright core of the beam
+  const g2=ctx.createLinearGradient(0,top,0,bot);g2.addColorStop(0,'rgba(255,250,225,'+(.16*a)+')');g2.addColorStop(1,'rgba(255,250,225,'+(.04*a)+')');
+  ctx.fillStyle=g2;ctx.beginPath();ctx.moveTo(W/2-22,top);ctx.lineTo(W/2+22,top);ctx.lineTo(W/2+48,bot);ctx.lineTo(W/2-48,bot);ctx.closePath();ctx.fill();
+  // drifting specks in the beam, like a shower
+  ctx.fillStyle='rgba(255,245,210,'+(.5*a)+')';
+  for(let k=0;k<26;k++){const f=((t*.00011*(1+(k%5)*.25)+k*.137)%1),yy=top+(bot-top)*f,spread=70+55*f;
+    const xx=W/2+(((k*.618)%1)*2-1)*spread*.9;ctx.fillRect(xx,yy,1.4,1.4+3*f);}
+  // pool of light on the ice
+  const pg=ctx.createRadialGradient(W/2,IN_DOT-cy,4,W/2,IN_DOT-cy,140);pg.addColorStop(0,'rgba(255,240,190,'+(.30*a)+')');pg.addColorStop(1,'rgba(255,240,190,0)');
+  ctx.fillStyle=pg;ctx.beginPath();ctx.ellipse(W/2,IN_DOT-cy,140,34,0,0,7);ctx.fill();
+  ctx.restore();
 }
 function drawTossArena(cy,t){
   ctx.fillStyle='#070b16';ctx.fillRect(0,0,W,H);
   // spotlights sweeping the rafters
-  ctx.save();ctx.globalAlpha=.08;ctx.fillStyle='#bfe8ff';
+  ctx.save();ctx.beginPath();ctx.rect(0,-cy-200,W,440+200);ctx.clip(); // rafter lights stay up in the stands, off the ice
+  ctx.globalAlpha=.06;ctx.fillStyle='#bfe8ff';
   [0,1,2].forEach(i=>{const a=Math.sin(t*.0007+i*2)*.5;ctx.save();ctx.translate(140+i*280,-cy);ctx.rotate(a);
     ctx.beginPath();ctx.moveTo(-10,0);ctx.lineTo(10,0);ctx.lineTo(90,620);ctx.lineTo(-90,620);ctx.closePath();ctx.fill();ctx.restore();});
   ctx.restore();
@@ -2707,8 +2833,7 @@ function drawTossArena(cy,t){
   ctx.fillStyle='rgba(170,210,240,.14)';ctx.fillRect(0,440-cy,W,30);
   ctx.fillStyle='#e8f1fb';ctx.fillRect(0,470-cy,W,26);
   ctx.fillStyle='#ffd34d';ctx.fillRect(0,492-cy,W,5);
-  ctx.fillStyle='#1b2a4d';ctx.font="12px 'Russo One'";ctx.textAlign='center';
-  ['GLOVES OFF','BARDOWN BREWING','THE PIPES','WESLEY PIPES PLUMBING'].forEach((s,i)=>ctx.fillText(s,105+i*211,488-cy));
+  for(let i=0;i<4;i++)drawAdPanel(ctx,8+i*211,472-cy,195,19,ADS[(adOffset()+i)%ADS.length]);
   // ice
   const g=ctx.createLinearGradient(0,IN_ICE-cy,0,IN_CAM_END+H-cy);g.addColorStop(0,'#c9dcee');g.addColorStop(1,'#f2f8ff');
   ctx.fillStyle=g;ctx.fillRect(0,IN_ICE-cy,W,400);
@@ -2772,13 +2897,13 @@ function playPregame(){
         // broadcast bug
         ctx.fillStyle='rgba(8,12,24,.85)';rr2(W-170,8,118,22,6);
         ctx.fillStyle='#ff4457';ctx.beginPath();ctx.arc(W-158,19,4,0,7);ctx.fill();
-        ctx.fillStyle='#fff';ctx.font="11px 'Russo One'";ctx.textAlign='left';ctx.fillText('LIVE · GLOVES OFF',W-150,23);
+        ctx.fillStyle='#fff';ctx.font="11px 'Russo One'";ctx.textAlign='left';ctx.fillText('LIVE · 3PC',W-150,23);
         const a=clamp((st.t-500)/600,0,1);
         drawSquads(a);
         ctx.save();ctx.globalAlpha=a;
         // lower third
         ctx.fillStyle='rgba(8,12,24,.9)';rr2(W/2-200,168,400,54,10);
-        ctx.fillStyle=C.gold;ctx.font="11px 'Russo One'";ctx.textAlign='center';ctx.fillText('SUPERSTAR HOCKEY SHOOTOUT · FIRST TO 5, WIN BY 2',W/2,186);
+        ctx.fillStyle=C.gold;ctx.font="11px 'Russo One'";ctx.textAlign='center';ctx.fillText('PRO PUGILIST & PUCK CIRCUIT · FIRST TO 5, WIN BY 2',W/2,186);
         ctx.font="20px 'Russo One'";ctx.fillStyle=C.you;ctx.textAlign='right';ctx.fillText('YOU',W/2-22,212);
         ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText('VS',W/2,212);
         ctx.fillStyle=C.riv;ctx.textAlign='left';ctx.fillText('RIVALS',W/2+22,212);
@@ -2844,9 +2969,7 @@ function playCoinToss(){
         drawTossArena(cy,t);
         // coin, with a light beam while it drops
         const coinSy=st.coinY-cy-st.lift;
-        if(st.phase==='drop'&&st.t>900){
-          ctx.fillStyle='rgba(255,211,77,.10)';ctx.beginPath();ctx.moveTo(W/2-30,168-cy);ctx.lineTo(W/2+30,168-cy);ctx.lineTo(W/2+60,coinSy);ctx.lineTo(W/2-60,coinSy);ctx.closePath();ctx.fill();
-        }
+        if(st.phase!=='drop'||st.t>500)showerLight(cy,t,1);
         const r=st.phase==='drop'?lerp(22,COIN_R,clamp((st.coinY-170)/(IN_HOVER-170),0,1)):COIN_R;
         let sx=1,face='fire';
         if(st.phase==='drop'){const a=Math.max(0,st.t-600)*.0035;sx=Math.cos(a);face=sx>=0?'fire':'skull';}
@@ -2867,9 +2990,10 @@ function playCoinToss(){
         if(st.phase==='wait'){
           // freeze frame: dim everything but the coin, ring it, TAP COIN
           const cyS=IN_HOVER-cy, pul=.5+.5*Math.sin(t/160);
-          ctx.fillStyle='rgba(5,8,16,.45)';ctx.beginPath();ctx.rect(0,0,W,H);ctx.arc(W/2,cyS,COIN_R+16,0,7,true);ctx.fill('evenodd');
+          ctx.fillStyle='rgba(5,8,16,.45)';ctx.beginPath();ctx.rect(0,0,W,H);ctx.moveTo(W/2+COIN_R+16,cyS);ctx.arc(W/2,cyS,COIN_R+16,0,Math.PI*2,true);ctx.fill('evenodd'); // moveTo: no stray wedge from the corner
           ctx.strokeStyle=C.gold;ctx.lineWidth=3;ctx.globalAlpha=.5+.5*pul;
           ctx.beginPath();ctx.arc(W/2,cyS,COIN_R+10+pul*8,0,7);ctx.stroke();ctx.globalAlpha=1;
+          showerLight(cy,t,.55);
           ctx.save();ctx.translate(W/2,cyS-COIN_R-34);ctx.scale(1+pul*.06,1+pul*.06);ctx.transform(1,0,-.12,1,0,0);
           ctx.font="30px 'Russo One'";ctx.strokeStyle='rgba(0,0,0,.85)';ctx.lineWidth=7;const tc=padOn?'PRESS A':'TAP COIN';ctx.strokeText(tc,0,0);
           ctx.fillStyle='#fff';ctx.fillText(tc,0,0);ctx.restore();
@@ -2987,12 +3111,17 @@ async function runAttempt(att,goon,which){
   if(avWon){score[att]+=1;await banner('POINT BACK!','+1 · '+shortName(avenger)+' evens the ledger',1600);}
   else{score[def]+=1;await banner('DOUBLED UP!','+1 · '+shortName(enf)+' answers again',1600);}
 }
+/* every way one attempt can swing the score, as [attacker gets, defender gets]: nothing, a goal, a goal answered by a
+   challenge fight, a goal plus a third man in win, a goal plus a third man in loss */
+const ATTEMPT_SWINGS=[[0,0],[2,0],[2,1],[3,1],[2,2]];
+function cantCatchUp(nextAtt){const d=other(nextAtt);
+  return ATTEMPT_SWINGS.every(([a,b])=>{const s={you:score.you,cpu:score.cpu};s[nextAtt]+=a;s[d]+=b;return Math.max(s.you,s.cpu)>=5&&Math.abs(s.you-s.cpu)>=2;});}
 function matchOver(){const a=score.you,b=score.cpu;return Math.max(a,b)>=5&&Math.abs(a-b)>=2;}
 async function runMatch(opts){
   opts=opts||{};
   const g=++matchGen;inMatch=true;paused=false;
   goalieBook.clear();
-  mGF=0;mGA=0;mKO=0;mFW=0;mGoonG=0;
+  mGF=0;mGA=0;mKO=0;mFW=0;mGoonG=0;adSeed=Math.floor(Math.random()*ADS.length); // new mix of board ads every game
   score={you:0,cpu:0};challenges={you:2,cpu:2};onFire={you:0,cpu:0};thirdMan={you:1,cpu:1};roundNum=1;matchNote='';practice=false;otMode=false;
   $('exitBtn').classList.remove('show');
   show('screen-match');resize();startMusic('menu');
@@ -3010,7 +3139,14 @@ async function runMatch(opts){
     const close=Math.max(score.you,score.cpu)>=3;
     await banner('ROUND '+roundNum,goon?(roundNum===4?'GOON ROUND · the heavyweights take this one':'GOON ROUND'):(roundNum===1?'First to 5 · win by 2 · goons take the even rounds from 4':(roundNum>=5?(close?'Finishers are back · win by 2':'Finishers are back'):(close?'Win by 2':''))),1200);
     const order=roundNum%2===1?[first,other(first)]:[other(first),first];
-    for(const side of order)await runAttempt(side,goon,teams[side][which]?which:'enf');
+    let mercy=false;
+    for(let oi=0;oi<order.length;oi++){
+      const side=order[oi];
+      await runAttempt(side,goon,teams[side][which]?which:'enf');
+      // mercy (v0.18.3): after the first attempt of a round, if nothing the other side can do on its attempt changes the result, the game ends now
+      if(oi===0&&cantCatchUp(order[1])){mercy=true;break;}
+    }
+    if(mercy){const lead=score.you>score.cpu;await banner("THAT'S THE GAME",lead?'They cannot catch up. No need to play it out.':'You cannot catch up from here.',1700);break;}
     if(matchOver())break;
     if(roundNum>=15)break;  // safety valve: leader takes it, a tie goes to the overtime fight
   }
@@ -3436,7 +3572,7 @@ async function gauntletLoop(){
     const btns=[{label:'DROP THE PUCK',value:'go'},{label:'SAVE & QUIT',value:'quit',cls:'ghost'}];
     if(G.pot>0)btns.push({label:`CASH OUT ${G.pot}`,value:'cash',cls:'ghost'});
     const go=await ask(first&&G.rung===0?'CODE OF THE CUP':`RUNG ${G.rung+1} OF ${N}`,
-      `<div style="text-align:center;margin-bottom:6px">${first&&G.rung===0?`Seven squads, power ranked. Start at the bottom and fight your way to #1. Each win adds ${CUP_RUNG} to the pot.`:`Next up: <b>${opp.name}</b>, ranked #${rank}.`}</div>`+ladderHTML(G),btns,{wide:true});
+      `<div style="text-align:center;margin-bottom:6px">${first&&G.rung===0?`Welcome to the Pro Pugilist &amp; Puck Circuit. Seven squads, power ranked. Start at the bottom and fight your way to #1. Each win adds ${CUP_RUNG} to the pot.`:`Next up: <b>${opp.name}</b>, ranked #${rank}.`}</div>`+ladderHTML(G),btns,{wide:true});
     first=false;
     if(go==='cash'){cupCashOut(G,`Walked away at rung ${G.rung+1}.`);return;}
     if(go!=='go'){gauntletSave(G);show('screen-title');$('record').textContent=recordLine();checkRotate();startMusic('menu');return;}
@@ -3472,7 +3608,7 @@ async function runTurfPlayoffs(){
   const mine=CREWS[crewSel.you];
   const you={fin:mine.fin,enf:mine.enf,enf2:null,gol:mine.gol,name:mine.name};
   const rivals=CREWS.filter(c=>c!==mine).map(c=>({fin:c.fin,enf:c.enf,enf2:null,gol:c.gol,name:c.name}));
-  return runBracket(you,rivals,'TURF WAR PLAYOFFS',`Eight crews. Three rounds. Defend your turf.<br><b>${playoffStake} creds staked</b> · semis = stake back · final = 2x · champions = 4x`,'Turf');
+  return runBracket(you,rivals,'TURF WAR PLAYOFFS',`Welcome to the Pro Pugilist &amp; Puck Circuit.<br>Eight crews. Three rounds. Defend your turf.<br><b>${playoffStake} creds staked</b> · semis = stake back · final = 2x · champions = 4x`,'Turf');
 }
 let bracketKind=null;
 function playoffPay(roundLost){ // roundLost: 0 qf, 1 sf, 2 final, 3 = champions
@@ -3698,7 +3834,8 @@ $('practiceBtn').onclick=async()=>{
   if(kind)runPractice(kind).catch(reportErr);
 };
 const RULES_HTML=`<div style="text-align:left">
-    <b>The game.</b> Choose any 3 superstars. The classic squad is a Goalie, a Finisher and an Enforcer, but it's your call: the best goalie stats go in net, the best enforcer stats take goon duty, and the other one shoots. An Enforcer in net is a bad idea, a Finisher in net is worse. First to <b>5</b>, <b>win by 2</b>. A goal is <b>2 points</b>. A coin drops from the scoreboard: the <b>comet</b> means you shoot first, the <b>goalie mask</b> means you defend first. Every attempt starts on the light tree.<br><br>
+    <div style="text-align:center;margin-bottom:8px"><span class="w3pc"><b>3</b>PC</span><br>Welcome to the <b>Professional Pugilist &amp; Puck Circuit</b> (3PC).</div>
+    <b>The game.</b> Choose any 3 superstars. The classic squad is a Goalie, a Finisher and an Enforcer, but it's your call: the best goalie stats go in net, the best enforcer stats take goon duty, and the other one shoots. An Enforcer in net is a bad idea, a Finisher in net is worse. First to <b>5</b>, <b>win by 2</b>. A goal is <b>2 points</b>. If the trailing side can't catch up even with its next attempt, the game ends right there. A coin drops from the scoreboard: the <b>comet</b> means you shoot first, the <b>goalie mask</b> means you defend first. Every attempt starts on the light tree.<br><br>
     <b>Gloves off.</b> Give up a goal and you can send a goon after the scorer, <b>twice per game</b>: win that fight for <b>+1</b>, lose it and the scorer goes <b>ON FIRE</b>: his speed, deke, shot and grit double next attempt (10 is still the max). If your goon <b>knocks out</b> their Finisher, their goon can come in as the <b>THIRD MAN IN</b>, once per game: if he wins, his team gets <b>+1</b> back, if he loses, yours gets another. A Finisher who beats your goon can't be avenged. Rounds <b>4, 6 and on are GOON ROUNDS</b>: the enforcers take the attempts. Goons score with <b>slap shots from distance</b>, longer reach means a harder clapper.<br><br>
     <b>Attacking:</b> left stick skates. Hold one direction and you hit a <b>BURST</b> (on a controller, squeeze a trigger to burst any time). The meter above the stick is your gas: it refills when you ease off. Right stick dekes, <b>flick it up to shoot</b>. Good dekers make goons bite, dangle mid-hit, and slip stick checks. Get past the goon and the goalie's <b>1ON1</b> aura starts working on you.<br><br>
     <b>Defending:</b> your net is at the bottom. <b>SWITCH</b> swaps goon and goalie. <b>BODY CHECK</b> is a flick at the man: right read lays him out. On a controller, pull the right stick all the way back until it says LOADED, then snap it through at him. <b>POKE</b> is the safe jab up close.<br><br>
@@ -3749,7 +3886,7 @@ function heroFrame(t){
   try{
     ctx=hc;hc.setTransform(1,0,0,1,0,0);hc.clearRect(0,0,pw,ph);hc.setTransform(s,0,0,s,ox*s,oy*s);
     camFollow({x:-200,rise:-.45,zoom:1.4,fx:RX.cx+20,fy:RB.t+186,tx:W/2,ty:245,k:1},0,true);
-    crowdHype=.62+.25*Math.sin(t/700);
+    crowdHype=.5+.12*Math.sin(t/2600);
     drawArena3D();drawBoards3D();drawIce3D(netY,false);
     const ents=[
       {y:netY,d:()=>drawNet3D(netY,false)},

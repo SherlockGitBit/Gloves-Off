@@ -243,13 +243,18 @@ function drawCrowd(x0,y0,w,h,rowH,seed){
     for(let k=0,x=x0+(r%2)*step*.5;x<x0+w;k++,x+=step){
       const i=seed+r*997+k, hv=h1(i);
       if(hv<.1)continue;
-      const bob=Math.max(0,Math.sin(t*.006*(1+crowdHype)+i))*rowH*(.08+.3*crowdHype);
+      // v0.18.3: calmer crowd. Slow bob, and each fan throws his arms up now and then (some one arm, some both), not all at once
+      const bob=Math.max(0,Math.sin(t*.0024*(1+crowdHype*.7)+i))*rowH*(.04+.16*crowdHype);
       const yy=y-bob, hr=rowH*.3;
       ctx.fillStyle=CROWD_COLS[(hv*97|0)%CROWD_COLS.length];
       ctx.fillRect(x-hr*1.1,yy-hr*.6,hr*2.2,hr*1.6);
       ctx.fillStyle=SKINS[(hv*13|0)%3];ctx.beginPath();ctx.arc(x,yy-hr*1.2,hr*.85,0,7);ctx.fill();
-      if(crowdHype>.3&&hv>.72){ctx.strokeStyle=SKINS[(hv*13|0)%3];ctx.lineWidth=Math.max(1,hr*.45);
-        ctx.beginPath();ctx.moveTo(x-hr,yy-hr*.4);ctx.lineTo(x-hr*1.3,yy-hr*2.6);ctx.moveTo(x+hr,yy-hr*.4);ctx.lineTo(x+hr*1.3,yy-hr*2.6);ctx.stroke();}
+      const cheer=Math.sin(t*.0013*(1+(hv*7%1)*.6)+i*2.3);
+      if(crowdHype>.2&&cheer>1.05-crowdHype*.75){const up=clamp((cheer-(1.05-crowdHype*.75))*6,0,1),h2=h1(i*3.17);
+        ctx.strokeStyle=SKINS[(hv*13|0)%3];ctx.lineWidth=Math.max(1,hr*.45);ctx.beginPath();
+        const arm=sd=>{ctx.moveTo(x+sd*hr,yy-hr*.4);ctx.lineTo(x+sd*hr*(1+.3*up),yy-hr*(.4+2.2*up));};
+        if(h2<.45)arm(h2<.22?-1:1);else{arm(-1);arm(1);}
+        ctx.stroke();}
       if(h1(i*1.618+Math.floor(t/140)*7.31)>.997){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,yy-hr*1.2,hr*1.3,0,7);ctx.fill();}
     }
   }

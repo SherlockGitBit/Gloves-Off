@@ -83,7 +83,7 @@ function drawJumbotron(cx,y,t){
   ctx.fillStyle='#05080f';ctx.fillRect(cx-150,y+4,300,14);
   ctx.save();ctx.beginPath();ctx.rect(cx-150,y+4,300,14);ctx.clip();
   ctx.fillStyle='#ffd34d';ctx.font="11px 'Russo One'";ctx.textAlign='left';
-  const msg='GLOVES OFF  ·  3-STAR SHOOTOUT  ·  COIN TOSS  ·  ';
+  const msg='3PC  ·  PRO PUGILIST & PUCK CIRCUIT  ·  COIN TOSS  ·  ';
   const off=-(t*.06%420);
   for(let k=0;k<3;k++)ctx.fillText(msg,cx-150+off+k*420,y+15);
   ctx.restore();
@@ -92,17 +92,38 @@ function drawJumbotron(cx,y,t){
   ctx.strokeStyle='#2dd4ff';ctx.globalAlpha=.4;ctx.lineWidth=1;
   for(let sy=y+26;sy<y+116;sy+=3){ctx.beginPath();ctx.moveTo(cx-132,sy);ctx.lineTo(cx+132,sy);ctx.stroke();}
   ctx.globalAlpha=1;
+  // idle: the screen cycles the league mark and the matchup
+  if(Math.floor(t/3200)%2===0){draw3PC(ctx,cx,y+80,46,'Pro Pugilist & Puck Circuit');}else{
   ctx.textAlign='center';ctx.font="13px 'Russo One'";
   ctx.fillStyle=C.you;ctx.fillText(teams.you.fin?shortName(teams.you.fin).toUpperCase():'YOU',cx-66,y+48);
   ctx.fillStyle=C.riv;ctx.fillText(teams.cpu.fin?shortName(teams.cpu.fin).toUpperCase():'RIV',cx+66,y+48);
   ctx.fillStyle='#fff';ctx.font="22px 'Russo One'";ctx.fillText('VS',cx,y+56);
-  ctx.globalAlpha=.6+.4*Math.sin(t/180);ctx.fillStyle=C.gold;ctx.font="16px 'Russo One'";ctx.fillText('COIN TOSS',cx,y+92);ctx.globalAlpha=1;
+  ctx.globalAlpha=.6+.4*Math.sin(t/180);ctx.fillStyle=C.gold;ctx.font="16px 'Russo One'";ctx.fillText('COIN TOSS',cx,y+92);ctx.globalAlpha=1;}
   ctx.fillStyle='#0d1424';rr2(cx-60,y+126,120,12,4);
+}
+/* the shower light: a soft column of light straight down from the underside of the center-hung scoreboard onto the coin */
+function showerLight(cy,t,a){
+  const top=168-cy,bot=IN_DOT-cy+10;
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  const g=ctx.createLinearGradient(0,top,0,bot);g.addColorStop(0,'rgba(255,236,170,'+(.20*a)+')');g.addColorStop(1,'rgba(255,236,170,'+(.07*a)+')');
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(W/2-70,top);ctx.lineTo(W/2+70,top);ctx.lineTo(W/2+125,bot);ctx.lineTo(W/2-125,bot);ctx.closePath();ctx.fill();
+  // the bright core of the beam
+  const g2=ctx.createLinearGradient(0,top,0,bot);g2.addColorStop(0,'rgba(255,250,225,'+(.16*a)+')');g2.addColorStop(1,'rgba(255,250,225,'+(.04*a)+')');
+  ctx.fillStyle=g2;ctx.beginPath();ctx.moveTo(W/2-22,top);ctx.lineTo(W/2+22,top);ctx.lineTo(W/2+48,bot);ctx.lineTo(W/2-48,bot);ctx.closePath();ctx.fill();
+  // drifting specks in the beam, like a shower
+  ctx.fillStyle='rgba(255,245,210,'+(.5*a)+')';
+  for(let k=0;k<26;k++){const f=((t*.00011*(1+(k%5)*.25)+k*.137)%1),yy=top+(bot-top)*f,spread=70+55*f;
+    const xx=W/2+(((k*.618)%1)*2-1)*spread*.9;ctx.fillRect(xx,yy,1.4,1.4+3*f);}
+  // pool of light on the ice
+  const pg=ctx.createRadialGradient(W/2,IN_DOT-cy,4,W/2,IN_DOT-cy,140);pg.addColorStop(0,'rgba(255,240,190,'+(.30*a)+')');pg.addColorStop(1,'rgba(255,240,190,0)');
+  ctx.fillStyle=pg;ctx.beginPath();ctx.ellipse(W/2,IN_DOT-cy,140,34,0,0,7);ctx.fill();
+  ctx.restore();
 }
 function drawTossArena(cy,t){
   ctx.fillStyle='#070b16';ctx.fillRect(0,0,W,H);
   // spotlights sweeping the rafters
-  ctx.save();ctx.globalAlpha=.08;ctx.fillStyle='#bfe8ff';
+  ctx.save();ctx.beginPath();ctx.rect(0,-cy-200,W,440+200);ctx.clip(); // rafter lights stay up in the stands, off the ice
+  ctx.globalAlpha=.06;ctx.fillStyle='#bfe8ff';
   [0,1,2].forEach(i=>{const a=Math.sin(t*.0007+i*2)*.5;ctx.save();ctx.translate(140+i*280,-cy);ctx.rotate(a);
     ctx.beginPath();ctx.moveTo(-10,0);ctx.lineTo(10,0);ctx.lineTo(90,620);ctx.lineTo(-90,620);ctx.closePath();ctx.fill();ctx.restore();});
   ctx.restore();
@@ -113,8 +134,7 @@ function drawTossArena(cy,t){
   ctx.fillStyle='rgba(170,210,240,.14)';ctx.fillRect(0,440-cy,W,30);
   ctx.fillStyle='#e8f1fb';ctx.fillRect(0,470-cy,W,26);
   ctx.fillStyle='#ffd34d';ctx.fillRect(0,492-cy,W,5);
-  ctx.fillStyle='#1b2a4d';ctx.font="12px 'Russo One'";ctx.textAlign='center';
-  ['GLOVES OFF','BARDOWN BREWING','THE PIPES','WESLEY PIPES PLUMBING'].forEach((s,i)=>ctx.fillText(s,105+i*211,488-cy));
+  for(let i=0;i<4;i++)drawAdPanel(ctx,8+i*211,472-cy,195,19,ADS[(adOffset()+i)%ADS.length]);
   // ice
   const g=ctx.createLinearGradient(0,IN_ICE-cy,0,IN_CAM_END+H-cy);g.addColorStop(0,'#c9dcee');g.addColorStop(1,'#f2f8ff');
   ctx.fillStyle=g;ctx.fillRect(0,IN_ICE-cy,W,400);
@@ -178,13 +198,13 @@ function playPregame(){
         // broadcast bug
         ctx.fillStyle='rgba(8,12,24,.85)';rr2(W-170,8,118,22,6);
         ctx.fillStyle='#ff4457';ctx.beginPath();ctx.arc(W-158,19,4,0,7);ctx.fill();
-        ctx.fillStyle='#fff';ctx.font="11px 'Russo One'";ctx.textAlign='left';ctx.fillText('LIVE · GLOVES OFF',W-150,23);
+        ctx.fillStyle='#fff';ctx.font="11px 'Russo One'";ctx.textAlign='left';ctx.fillText('LIVE · 3PC',W-150,23);
         const a=clamp((st.t-500)/600,0,1);
         drawSquads(a);
         ctx.save();ctx.globalAlpha=a;
         // lower third
         ctx.fillStyle='rgba(8,12,24,.9)';rr2(W/2-200,168,400,54,10);
-        ctx.fillStyle=C.gold;ctx.font="11px 'Russo One'";ctx.textAlign='center';ctx.fillText('SUPERSTAR HOCKEY SHOOTOUT · FIRST TO 5, WIN BY 2',W/2,186);
+        ctx.fillStyle=C.gold;ctx.font="11px 'Russo One'";ctx.textAlign='center';ctx.fillText('PRO PUGILIST & PUCK CIRCUIT · FIRST TO 5, WIN BY 2',W/2,186);
         ctx.font="20px 'Russo One'";ctx.fillStyle=C.you;ctx.textAlign='right';ctx.fillText('YOU',W/2-22,212);
         ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText('VS',W/2,212);
         ctx.fillStyle=C.riv;ctx.textAlign='left';ctx.fillText('RIVALS',W/2+22,212);
@@ -250,9 +270,7 @@ function playCoinToss(){
         drawTossArena(cy,t);
         // coin, with a light beam while it drops
         const coinSy=st.coinY-cy-st.lift;
-        if(st.phase==='drop'&&st.t>900){
-          ctx.fillStyle='rgba(255,211,77,.10)';ctx.beginPath();ctx.moveTo(W/2-30,168-cy);ctx.lineTo(W/2+30,168-cy);ctx.lineTo(W/2+60,coinSy);ctx.lineTo(W/2-60,coinSy);ctx.closePath();ctx.fill();
-        }
+        if(st.phase!=='drop'||st.t>500)showerLight(cy,t,1);
         const r=st.phase==='drop'?lerp(22,COIN_R,clamp((st.coinY-170)/(IN_HOVER-170),0,1)):COIN_R;
         let sx=1,face='fire';
         if(st.phase==='drop'){const a=Math.max(0,st.t-600)*.0035;sx=Math.cos(a);face=sx>=0?'fire':'skull';}
@@ -273,9 +291,10 @@ function playCoinToss(){
         if(st.phase==='wait'){
           // freeze frame: dim everything but the coin, ring it, TAP COIN
           const cyS=IN_HOVER-cy, pul=.5+.5*Math.sin(t/160);
-          ctx.fillStyle='rgba(5,8,16,.45)';ctx.beginPath();ctx.rect(0,0,W,H);ctx.arc(W/2,cyS,COIN_R+16,0,7,true);ctx.fill('evenodd');
+          ctx.fillStyle='rgba(5,8,16,.45)';ctx.beginPath();ctx.rect(0,0,W,H);ctx.moveTo(W/2+COIN_R+16,cyS);ctx.arc(W/2,cyS,COIN_R+16,0,Math.PI*2,true);ctx.fill('evenodd'); // moveTo: no stray wedge from the corner
           ctx.strokeStyle=C.gold;ctx.lineWidth=3;ctx.globalAlpha=.5+.5*pul;
           ctx.beginPath();ctx.arc(W/2,cyS,COIN_R+10+pul*8,0,7);ctx.stroke();ctx.globalAlpha=1;
+          showerLight(cy,t,.55);
           ctx.save();ctx.translate(W/2,cyS-COIN_R-34);ctx.scale(1+pul*.06,1+pul*.06);ctx.transform(1,0,-.12,1,0,0);
           ctx.font="30px 'Russo One'";ctx.strokeStyle='rgba(0,0,0,.85)';ctx.lineWidth=7;const tc=padOn?'PRESS A':'TAP COIN';ctx.strokeText(tc,0,0);
           ctx.fillStyle='#fff';ctx.fillText(tc,0,0);ctx.restore();
