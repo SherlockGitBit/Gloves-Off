@@ -76,13 +76,16 @@ function glove(c,K,x,y,ang,face){
     part(c,rr(-9,-8,18,15,5),K.glove,{box:[-9,-8,18,15]});
     part(c,rr(-6.5,-5,13,10,3),'#d8cfc2',{box:[-6.5,-5,13,10],lw:1.2,hi:.25,lo:.3});      // tan palm leather
     c.strokeStyle='rgba(0,0,0,.3)';c.lineWidth=1;c.beginPath();c.moveTo(-5,-1);c.lineTo(5,-1);c.moveTo(-5,2);c.lineTo(5,2);c.stroke();
-    part(c,rr(-11,-9,7,9,3),K.glove,{box:[-11,-9,7,9],lw:1.4});                         // thumb over the shaft
+    // thumb is drawn separately, on top of the shaft (thumbOver)
   }else{
     part(c,rr(-9,-9,18,17,5),K.glove,{box:[-9,-9,18,17]});
     c.fillStyle='rgba(255,255,255,.18)';for(let i=0;i<3;i++)c.fillRect(-7,-7+i*4.4,14,2.2); // knuckle rolls on the back
     c.fillStyle='rgba(0,0,0,.28)';for(let i=0;i<3;i++)c.fillRect(-7,-4.8+i*4.4,14,1);
   }
   c.restore();
+}
+function thumbOver(c,K,x,y,dir){ // the bottom hand's thumb wrapped over the shaft
+  c.save();c.translate(x,y);c.rotate(dir);part(c,rr(-4.5,-5,9,10,3.5),K.glove,{box:[-4.5,-5,9,10],lw:1.4});c.restore();
 }
 function stick(c,top,heel,toe){
   c.save();c.lineCap='round';
@@ -196,8 +199,13 @@ function drawBody(c,K,P,view,ph,pose){
   if(front){
     arm(c,K,P,shL,elL,gT,true);arm(c,K,P,shR,elR,gB,true);
     stick(c,stTop,heel,toe);
+    const sd=Math.atan2(heel[1]-stTop[1],heel[0]-stTop[0]);
     const ga=(e,g)=>Math.atan2(e[1]-g[1],e[0]-g[0])-Math.PI/2; // cuff toward the elbow, fingers wrapped across the shaft
-    glove(c,K,gT[0],gT[1],ga(elL,gT),'back');glove(c,K,gB[0],gB[1],ga(elR,gB),'palm');
+    // bottom hand: open palm behind the shaft, the shaft resting across it, thumb wrapped over the top
+    glove(c,K,gB[0],gB[1],ga(elR,gB),'palm');
+    c.save();c.beginPath();c.arc(gB[0],gB[1],12,0,7);c.clip();stick(c,stTop,heel,toe);c.restore();
+    thumbOver(c,K,gB[0]-Math.cos(sd)*3,gB[1]-Math.sin(sd)*3,sd);
+    glove(c,K,gT[0],gT[1],ga(elL,gT),'back');
     // shoulder numbers
     c.fillStyle=K.num;c.font="bold 8px Arial";c.textAlign='center';c.fillText(P.num,shL[0]+2,shL[1]+3);c.fillText(P.num,shR[0]-2,shR[1]+3);
   }else{
