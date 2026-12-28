@@ -4,7 +4,7 @@ Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an 
 
 Current build: v0.18.5 prototype.
 
-v0.18.5: Deacon Boardwalker wears a dark visor.
+v0.18.5: new visors: Deacon Boardwalker dark, Hank Steelhanger clear, Luca Brunner dark.
 
 v0.18.4: the desktop title banner is now a 3PC highlight reel. It cycles five made-up clips (a goal, an open-ice hit, a glove save, a jersey-pull fight, a wraparound), each about 5 seconds, every clip re-cast with real players from two crews in home and away kits, with a 3PC HIGHLIGHTS caption and a gold broadcast stinger between clips.
 
