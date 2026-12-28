@@ -1,0 +1,125 @@
+{
+ "note": "Made-up heights and weights for the sprite builds. Enforcers tall except Rip (the skater) and Rocco (short and wide); finishers lean. Body scale in the sprites: height (in/72)^2.4, width (BMI ratio)^1.1, heads stay the same size.",
+ "players": {
+  "dash": {
+   "height_in": 70,
+   "weight_lb": 175,
+   "height": "5'10\""
+  },
+  "buck": {
+   "height_in": 73,
+   "weight_lb": 208,
+   "height": "6'1\""
+  },
+  "silk": {
+   "height_in": 69,
+   "weight_lb": 168,
+   "height": "5'9\""
+  },
+  "tommy": {
+   "height_in": 71,
+   "weight_lb": 184,
+   "height": "5'11\""
+  },
+  "paddy": {
+   "height_in": 71,
+   "weight_lb": 178,
+   "height": "5'11\""
+  },
+  "kai": {
+   "height_in": 72,
+   "weight_lb": 192,
+   "height": "6'0\""
+  },
+  "ricky": {
+   "height_in": 68,
+   "weight_lb": 170,
+   "height": "5'8\""
+  },
+  "luca": {
+   "height_in": 72,
+   "weight_lb": 182,
+   "height": "6'0\""
+  },
+  "wall": {
+   "height_in": 76,
+   "weight_lb": 236,
+   "height": "6'4\""
+  },
+  "reach": {
+   "height_in": 79,
+   "weight_lb": 226,
+   "height": "6'7\""
+  },
+  "rip": {
+   "height_in": 72,
+   "weight_lb": 198,
+   "height": "6'0\""
+  },
+  "deacon": {
+   "height_in": 75,
+   "weight_lb": 232,
+   "height": "6'3\""
+  },
+  "mort": {
+   "height_in": 77,
+   "weight_lb": 242,
+   "height": "6'5\""
+  },
+  "bo": {
+   "height_in": 74,
+   "weight_lb": 252,
+   "height": "6'2\""
+  },
+  "hank": {
+   "height_in": 75,
+   "weight_lb": 238,
+   "height": "6'3\""
+  },
+  "fritz": {
+   "height_in": 71,
+   "weight_lb": 228,
+   "height": "5'11\""
+  },
+  "octo": {
+   "height_in": 73,
+   "weight_lb": 196,
+   "height": "6'1\""
+  },
+  "brick": {
+   "height_in": 72,
+   "weight_lb": 212,
+   "height": "6'0\""
+  },
+  "frida": {
+   "height_in": 74,
+   "weight_lb": 186,
+   "height": "6'2\""
+  },
+  "zero": {
+   "height_in": 75,
+   "weight_lb": 204,
+   "height": "6'3\""
+  },
+  "flam": {
+   "height_in": 76,
+   "weight_lb": 190,
+   "height": "6'4\""
+  },
+  "mari": {
+   "height_in": 70,
+   "weight_lb": 170,
+   "height": "5'10\""
+  },
+  "lonnie": {
+   "height_in": 72,
+   "weight_lb": 200,
+   "height": "6'0\""
+  },
+  "anne": {
+   "height_in": 71,
+   "weight_lb": 176,
+   "height": "5'11\""
+  }
+ }
+}
