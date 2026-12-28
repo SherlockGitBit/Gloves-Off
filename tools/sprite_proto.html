@@ -40,6 +40,33 @@ function leg(K,c,hipX,hipY,footX,footY,lift){
   part(c,cc=>cc.ellipse(kneeX,kneeY+2,9,7,0,0,7),K.sock,{box:[kneeX-9,kneeY-5,18,14],hi:.35,lw:1.6}); // knee cap of the shin pad
   return [kneeX,kneeY];
 }
+function ink(c,x1,y1,x2,y2,w,style,t0,t1){ // tattoo work laid along a bare limb
+  const a=Math.atan2(y2-y1,x2-x1);c.save();c.translate(x1,y1);c.rotate(a);const L=Math.hypot(x2-x1,y2-y1);
+  c.strokeStyle='rgba(22,30,50,.85)';c.fillStyle='rgba(22,30,50,.85)';c.lineWidth=1.8;
+  if(style==='tribal'){for(let k=0;k<3;k++){const x=L*(t0+(t1-t0)*k/2.4);c.beginPath();c.moveTo(x,-w);for(let j=-w;j<=w;j+=3)c.lineTo(x+((j/3)%2?3:0),j);c.stroke();}
+    c.beginPath();c.moveTo(L*t0,-w*.2);c.quadraticCurveTo(L*(t0+t1)/2,-w*.9,L*t1,-w*.1);c.quadraticCurveTo(L*(t0+t1)/2,w*.5,L*t0,-w*.2);c.fill();}
+  else if(style==='knot'){ // norse knotwork band and a rune
+    for(let k=0;k<2;k++){const x=L*(t0+(t1-t0)*k*.8);c.beginPath();c.moveTo(x,-w);c.bezierCurveTo(x+5,-w*.3,x-5,w*.3,x,w);c.moveTo(x+5,-w);c.bezierCurveTo(x,-w*.3,x+10,w*.3,x+5,w);c.stroke();}
+    const x=L*(t0+t1)/2;c.beginPath();c.moveTo(x,-w*.6);c.lineTo(x,w*.6);c.moveTo(x,-w*.6);c.lineTo(x+4,-w*.2);c.moveTo(x,0);c.lineTo(x+4,w*.4);c.stroke();}
+  else if(style==='skull'){const x=L*(t0+t1)/2;c.beginPath();c.arc(x,0,w*.55,0,7);c.fill();c.fillStyle='rgba(230,200,170,.9)';c.beginPath();c.arc(x-2,-1.5,1.4,0,7);c.arc(x+2,-1.5,1.4,0,7);c.fill();
+    c.beginPath();c.moveTo(x-w*.9,w*.8);c.lineTo(x+w*.9,-w*.8);c.moveTo(x-w*.9,-w*.8);c.lineTo(x+w*.9,w*.8);c.stroke();}
+  c.restore();
+}
+function arm(c,K,P,sh,el,gl,front){
+  if(K.short){ // short sleeve: jersey cap, then bare muscled arm with ink
+    const cap=[sh[0]+(el[0]-sh[0])*.42,sh[1]+(el[1]-sh[1])*.42];
+    limb(c,cap[0],cap[1],el[0],el[1],13,10,P.skin,{hi:.28,lo:.32});
+    // biceps bulge
+    c.fillStyle='rgba(255,255,255,.16)';c.beginPath();c.ellipse((cap[0]+el[0])/2-2,(cap[1]+el[1])/2,4,7,.3,0,7);c.fill();
+    limb(c,el[0],el[1],gl[0],gl[1],10.5,8,P.skin,{hi:.25,lo:.32});
+    if(P.tattoo){ink(c,cap[0],cap[1],el[0],el[1],10,P.tattoo,.15,.85);ink(c,el[0],el[1],gl[0],gl[1],8,P.tattoo==='skull'?'tribal':P.tattoo,.2,.75);}
+    limb(c,sh[0],sh[1],cap[0],cap[1],12,13.5,K.sleeve);
+    c.fillStyle=K.stripe;c.save();c.translate(cap[0],cap[1]);c.rotate(Math.atan2(el[1]-sh[1],el[0]-sh[0])-Math.PI/2);c.fillRect(-11.5,-3.5,23,3.5);c.restore();
+  }else{
+    limb(c,sh[0],sh[1],el[0],el[1],10,8.5,K.sleeve);limb(c,el[0],el[1],gl[0],gl[1],8.5,7.5,K.sleeve);
+    c.fillStyle=K.stripe;c.beginPath();c.ellipse(el[0],el[1],9,3.6,0,0,7);c.fill();
+  }
+}
 function glove(c,K,x,y,ang){
   c.save();c.translate(x,y);c.rotate(ang||0);
   part(c,rr(-9,-8,18,16,5),K.glove,{box:[-9,-8,18,16]});
@@ -72,9 +99,12 @@ function head(c,K,P,x,y,view){
     c.strokeStyle=shade(P.skin,.7);c.lineWidth=1.6;c.beginPath();c.moveTo(x,y+3);c.quadraticCurveTo(x+3,y+9,x-1,y+10.5);c.stroke();
     c.strokeStyle='#7a3a2a';c.lineWidth=2;c.beginPath();c.moveTo(x-6,y+15);c.quadraticCurveTo(x,y+17.5,x+6,y+14.5);c.stroke();
     if(P.freckles){c.fillStyle='rgba(170,90,50,.55)';[[-10,7],[-8,9],[-12,9.5],[9,7],[11,9],[7,9.5],[-4,8],[4,8.5]].forEach(([a,b])=>{c.beginPath();c.arc(x+a,y+b,.9,0,7);c.fill();});}
+    if(P.beard){c.fillStyle=P.hair;c.beginPath();c.moveTo(x-R*.8,y+4);c.quadraticCurveTo(x-R*.85,y+22,x,y+27);c.quadraticCurveTo(x+R*.85,y+22,x+R*.8,y+4);c.lineTo(x+R*.6,y+9);c.quadraticCurveTo(x,y+12,x-R*.6,y+9);c.closePath();c.fill();
+      c.fillStyle=shade(P.skin,.75);c.beginPath();c.ellipse(x,y+16,5,1.6,0,0,7);c.fill();}
     if(P.stubble){c.fillStyle='rgba(110,55,25,.35)';c.beginPath();c.ellipse(x,y+15,13,7,0,0,Math.PI);c.fill();}
     // chin strap
-    c.strokeStyle='#14161c';c.lineWidth=2.4;c.beginPath();c.moveTo(x-R*.82,y+6);c.quadraticCurveTo(x,y+26,x+R*.82,y+6);c.stroke();
+    c.strokeStyle='#14161c';c.lineWidth=2.2;c.beginPath();c.moveTo(x-R*.84,y+4);c.bezierCurveTo(x-R*.8,y+20,x-9,y+25.5,x,y+25.5);c.bezierCurveTo(x+9,y+25.5,x+R*.8,y+20,x+R*.84,y+4);c.stroke(); // under the chin, not over the mouth
+    c.fillStyle='#14161c';c.beginPath();c.ellipse(x,y+25,4.5,2.2,0,0,7);c.fill(); // chin cup
   }else{
     c.fillStyle=shade(P.skin,.85);c.fillRect(x-7,y+12,14,6);c.fillStyle=P.hair;c.fillRect(x-9,y+10,18,4); // neck and a bit of hair under the helmet
   }
@@ -94,7 +124,7 @@ function head(c,K,P,x,y,view){
     c.fillStyle='#c9d1dd';[-1,1].forEach(s=>{c.beginPath();c.arc(x+s*R*.95,y+1,2.4,0,7);c.fill();});
   }
 }
-function drawPlayer(c,K,P,view,ph,pose){
+function drawBody(c,K,P,view,ph,pose){
   pose=pose||'skate';
   const s=Math.sin(ph),bob=-2.5*Math.abs(Math.sin(ph))+ (pose==='skate'?0:0),feetY=238;
   const crouch=8; // knees bent, torso low like a real skater
@@ -117,6 +147,9 @@ function drawPlayer(c,K,P,view,ph,pose){
   c.fillStyle=K.pantsStripe;[-1,1].forEach(d=>{c.beginPath();c.moveTo(96+d*34,hipY-18);c.lineTo(96+d*30,hipY-18);c.lineTo(96+d*29,hipY+22);c.lineTo(96+d*34,hipY+19);c.closePath();c.fill();});
   // torso: shoulder pads make it broad, jersey hangs over the pants
   const shY=84+crouch+bob;
+  if(!front){ // from behind his arms reach forward to the stick, so they go behind his back: only the shoulders and elbows show
+    arm(c,K,P,[96-34+sh,shY+4],[96-44+sh,shY+36],[96-24,hipY-8],false);arm(c,K,P,[96+34+sh,shY+4],[96+44+sh,shY+36],[96+26,hipY-4],false);
+  }
   part(c,cc=>{cc.moveTo(96-38+sh,shY+6);cc.quadraticCurveTo(96-40+sh,shY-6,96-22+sh,shY-8);cc.lineTo(96+22+sh,shY-8);cc.quadraticCurveTo(96+40+sh,shY-6,96+38+sh,shY+6);cc.lineTo(96+33,hipY-12);cc.quadraticCurveTo(96,hipY-6,96-33,hipY-12);},K.jersey,{box:[56,shY-10,80,hipY-shY+10]});
   // yoke and hem stripes
   c.save();c.beginPath();c.moveTo(96-38+sh,shY+6);c.quadraticCurveTo(96-40+sh,shY-6,96-22+sh,shY-8);c.lineTo(96+22+sh,shY-8);c.quadraticCurveTo(96+40+sh,shY-6,96+38+sh,shY+6);c.lineTo(96+33,hipY-12);c.quadraticCurveTo(96,hipY-6,96-33,hipY-12);c.closePath();c.clip();
@@ -135,33 +168,44 @@ function drawPlayer(c,K,P,view,ph,pose){
   }
   // arms: upper arm, elbow pad, forearm into the gloves on the stick
   const shL=[96-34+sh,shY+4],shR=[96+34+sh,shY+4];
-  const gT=pose==='shot'?[96+4,hipY-36]:[top[0],top[1]],gB=pose==='shot'?[96+30,hipY-2]:[bot[0],bot[1]];
+  const stTop=pose==='shot'?[96+4,hipY-42]:[top[0]-2,top[1]-6];
+  const onStick=f=>[stTop[0]+(heel[0]-stTop[0])*f,stTop[1]+(heel[1]-stTop[1])*f];
+  const gT=onStick(.07),gB=onStick(.4); // both hands on the stick
   const elL=[shL[0]-6,(shL[1]+gT[1])/2+2],elR=[shR[0]+4,(shR[1]+gB[1])/2];
   if(front){
-    const st=pose==='shot'?[[96+4,hipY-42],heel,toe]:[[top[0]-2,top[1]-6],heel,toe];
-    limb(c,shL[0],shL[1],elL[0],elL[1],10,8.5,K.sleeve);limb(c,elL[0],elL[1],gT[0],gT[1],8.5,7.5,K.sleeve);
-    limb(c,shR[0],shR[1],elR[0],elR[1],10,8.5,K.sleeve);limb(c,elR[0],elR[1],gB[0],gB[1],8.5,7.5,K.sleeve);
-    [elL,elR].forEach(e=>{c.fillStyle=K.stripe;c.beginPath();c.ellipse(e[0],e[1],9,3.6,0,0,7);c.fill();});
-    stick(c,st[0],st[1],st[2]);
+    arm(c,K,P,shL,elL,gT,true);arm(c,K,P,shR,elR,gB,true);
+    stick(c,stTop,heel,toe);
     glove(c,K,gT[0],gT[1],-.3);glove(c,K,gB[0],gB[1],.2);
     // shoulder numbers
     c.fillStyle=K.num;c.font="bold 8px Arial";c.textAlign='center';c.fillText(P.num,shL[0]+2,shL[1]+3);c.fillText(P.num,shR[0]-2,shR[1]+3);
   }else{
-    limb(c,shL[0],shL[1],elL[0]+2,elL[1],10,8.5,K.sleeve);limb(c,shR[0],shR[1],elR[0]-2,elR[1],10,8.5,K.sleeve);
-    [elL,elR].forEach(e=>{c.fillStyle=K.stripe;c.beginPath();c.ellipse(e[0],e[1],9,3.6,0,0,7);c.fill();});
-    glove(c,K,elL[0]+4,elL[1]+18,.2);glove(c,K,elR[0]-4,elR[1]+18,-.2);
+
   }
-  head(c,K,P,96+sh,shY-30,front?'front':'back');
   c.restore();
+  return {neck:[96+sh,shY-6]};
 }
 // Paddy Hatricks, North Atlantic Gales home
 const K={jersey:'#0f7d86',yoke:'#0b5f66',sleeve:'#0f7d86',stripe:'#e8fbff',stripe2:'#0b5f66',pants:'#123a4a',pantsStripe:'#e8fbff',
   sock:'#0f7d86',sockStripe:'#e8fbff',sockStripe2:'#0b5f66',glove:'#123a4a',gloveCuff:'#0f7d86',helm:'#0f7d86',helm2:'#e8fbff',
   num:'#ffffff',numOut:'#0b5f66',crestBg:'#e8fbff',crestFg:'#0f7d86',crest:'G'};
 const P={skin:'#e8c39a',hair:'#b5562a',freckles:true,stubble:true,visor:'dark',num:19,name:'HATRICKS'};
+// bigger head, smaller body: the body is drawn at BS around the skates, the head at HS on top of the neck
+const BS=.74,HS=1.42;
+function drawPlayer(c,K,P,view,ph,pose){
+  c.save();c.translate(96,238);c.scale(BS,BS);c.translate(-96,-238);
+  const r=drawBody(c,K,P,view,ph,pose);c.restore();
+  const nx=96+(r.neck[0]-96)*BS,ny=238+(r.neck[1]-238)*BS;
+  c.save();c.translate(nx,ny);c.scale(HS,HS);head(c,K,P,0,-24,view==='front'?'front':'back');c.restore();
+}
+const PL={
+ paddy:{K:{jersey:'#0f7d86',yoke:'#0b5f66',sleeve:'#0f7d86',stripe:'#e8fbff',stripe2:'#0b5f66',pants:'#123a4a',pantsStripe:'#e8fbff',sock:'#0f7d86',sockStripe:'#e8fbff',sockStripe2:'#0b5f66',glove:'#123a4a',gloveCuff:'#0f7d86',helm:'#0f7d86',helm2:'#e8fbff',num:'#ffffff',numOut:'#0b5f66',crestBg:'#e8fbff',crestFg:'#0f7d86',crest:'G'},
+   P:{skin:'#e8c39a',hair:'#b5562a',freckles:true,stubble:true,visor:'dark',num:19,name:'HATRICKS'}},
+ mort:{K:{short:true,jersey:'#a3202f',yoke:'#7a1622',sleeve:'#a3202f',stripe:'#f2c03a',stripe2:'#7a1622',pants:'#2a0d12',pantsStripe:'#f2c03a',sock:'#a3202f',sockStripe:'#f2c03a',sockStripe2:'#7a1622',glove:'#2a0d12',gloveCuff:'#a3202f',helm:'#a3202f',helm2:'#f2c03a',num:'#f2c03a',numOut:'#5a0f18',crestBg:'#f2c03a',crestFg:'#a3202f',crest:'E'},
+   P:{skin:'#e3b892',hair:'#2a1a10',beard:true,tattoo:'skull',num:55,name:'CROZCEK'}},
+};
 window.render=(rows)=>{
   const c=document.getElementById('c'),S=2,cols=Math.max(...rows.map(r=>r.length));
   c.width=FW*S*cols;c.height=FH*S*rows.length;const x=c.getContext('2d');x.scale(S,S);
-  rows.forEach((r,j)=>r.forEach((f,i)=>{x.save();x.translate(i*FW,j*FH);drawPlayer(x,K,P,f.view,f.ph,f.pose);x.restore();}));
+  rows.forEach((r,j)=>r.forEach((f,i)=>{const Q=PL[f.who||'paddy'];x.save();x.translate(i*FW,j*FH);drawPlayer(x,Q.K,Q.P,f.view,f.ph,f.pose);x.restore();}));
 };
 </script></body></html>
