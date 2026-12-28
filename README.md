@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.19.3 prototype.
+Current build: v0.19.4 prototype.
+
+v0.19.4: title line now reads: The 3PC - an international Pro Puck & Pugilist Circuit.
 
 v0.19.3: the info button is the filled light blue circled i.
 

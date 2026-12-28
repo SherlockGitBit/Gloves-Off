@@ -325,7 +325,9 @@ body[data-screen="screen-crew"] #walletChip{right:auto;left:12px}
 }
 
 /* v0.19.2: the how-it-works blurb lives in a bubble behind a little circled i on the league line */
-#league{position:relative}
+#league{position:relative;display:block;text-align:center;line-height:1.6}
+#league .w3pc{margin:0 3px;vertical-align:-1px}
+#infoBtn{vertical-align:middle}
 #infoBtn{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--you);background:var(--you);color:#04121c;box-shadow:0 0 8px rgba(45,212,255,.45);font-family:Georgia,serif;font-style:italic;font-weight:bold;font-size:12px;line-height:1;padding:0;display:inline-flex;align-items:center;justify-content:center;margin-left:2px;letter-spacing:0;flex:0 0 auto}
 #infoBtn[aria-expanded=true]{background:#fff;border-color:#fff}
 #infoBubble{position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);width:min(330px,88vw);z-index:30;background:#13203a;border:1px solid #2d4470;border-radius:12px;padding:12px 14px;
@@ -339,7 +341,7 @@ body[data-screen="screen-crew"] #walletChip{right:auto;left:12px}
   #screen-title{padding-top:12px;gap:7px}
   #logo{font-size:12.5vw;margin-top:0}
   #sub{font-size:16px;letter-spacing:8px}
-  #league{font-size:10.5px;letter-spacing:1.2px;gap:6px}
+  #league{font-size:10px;letter-spacing:.4px;white-space:nowrap}
   .w3pc{font-size:15px}
   .modeRow{gap:7px}
   .modeRow .btn{padding:11px 8px;font-size:16px}
@@ -358,7 +360,7 @@ body[data-screen="screen-crew"] #walletChip{right:auto;left:12px}
   <canvas id="hero" aria-hidden="true"></canvas>
   <div id="logo">GLOVES <em>OFF</em></div>
   <div id="sub">SHOOTOUT</div>
-  <div id="league"><span class="w3pc"><b>3</b>PC</span> A Pro Pugilist &amp; Puck Circuit event<button id="infoBtn" aria-label="How it works" aria-expanded="false">i</button>
+  <div id="league">The <span class="w3pc"><b>3</b>PC</span> - an international Pro Puck &amp; Pugilist Circuit <button id="infoBtn" aria-label="How it works" aria-expanded="false">i</button>
     <div id="infoBubble" role="dialog" hidden>Choose your 3 Superstars. <b>First to 5, win by 2.</b> A goal is 2 points, a KO is worth 1. Settle scores with the gloves off to get your points back. Mix and match playstyles however you want, but someone has to play in net.</div></div>
   <div id="titleBtns">
     <div class="modeRow">
@@ -377,7 +379,7 @@ body[data-screen="screen-crew"] #walletChip{right:auto;left:12px}
   <div id="kitRow" style="display:none"><span>KIT:</span><button class="segBtn" data-kit="">TEAM</button><button class="segBtn gold" data-kit="home">GOLD HOME</button><button class="segBtn gold" data-kit="away">GOLD AWAY</button></div>
   <div id="record"></div>
   <div id="crewLogos"></div>
-  <div id="ver">v0.19.3 prototype</div>
+  <div id="ver">v0.19.4 prototype</div>
 </div>
 
 <div id="screen-roster" class="screen">
