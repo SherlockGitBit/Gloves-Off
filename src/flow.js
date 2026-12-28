@@ -924,15 +924,12 @@ function heroReel(t,hc,s,ox,oy,pw,ph){
       hype=1;}
   }else if(c.kind==='fight'){
     const y0=netY+220,lunge=Math.sin(t/180),who=Math.sin(t/900)>0;
-    const ax=cx-24+(who?lunge*8:0),ex=cx+24-(!who?lunge*8:0);
+    const ax=cx-17+(who?lunge*5:0),ex=cx+17-(!who?lunge*5:0);
     // gloves and a stick on the ice
     E.push({y:y0+30,d:()=>{[[-60,40],[52,46],[-30,58]].forEach(([dx,dy],i)=>{const q=proj(cx+dx,y0+dy);ctx.fillStyle=i===2?'#2a2a2a':(i?c.eK.col:c.aK.col);ctx.beginPath();ctx.ellipse(q.x,q.y,9*q.s,5*q.s,.3*i,0,7);ctx.fill();});
       const a=proj(cx+70,y0+20),b=proj(cx+10,y0+60);ctx.strokeStyle='#8a5a2b';ctx.lineWidth=4*a.s;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}});
-    E.push({y:y0,d:()=>sk(c.a,c.aK,ax,y0,{view:'front',flip:1,stick:false,lean:who?.35*lunge:-.15})});
-    E.push({y:y0+1,d:()=>sk(c.e,c.eK,ex,y0,{view:'front',flip:-1,stick:false,lean:who?.15:-.35*lunge})});
-    // the jersey pull: a fistful of sweater stretched between them
-    E.push({y:y0+2,d:()=>{const p1=proj(ex-8,y0,30),p2=proj(ax+6,y0,34),w=6*p1.s;ctx.fillStyle=c.eK.col; /* his sweater, yanked toward the other guy's fist */ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1;
-      ctx.beginPath();ctx.moveTo(p1.x,p1.y-w);ctx.quadraticCurveTo((p1.x+p2.x)/2,(p1.y+p2.y)/2-w*2,p2.x,p2.y-w*.4);ctx.lineTo(p2.x,p2.y+w*.4);ctx.quadraticCurveTo((p1.x+p2.x)/2,(p1.y+p2.y)/2+w,p1.x,p1.y+w);ctx.closePath();ctx.fill();ctx.stroke();}});
+    E.push({y:y0,d:()=>sk(c.a,c.aK,ax,y0,{view:'front',flip:1,stick:false,pose:who&&lunge>.6?'fightRp':'fightR',lean:who?.35*lunge:-.15})});
+    E.push({y:y0+1,d:()=>sk(c.e,c.eK,ex,y0,{view:'front',flip:1,stick:false,pose:!who&&lunge>.6?'fightLp':'fightL',lean:who?.15:-.35*lunge})});
     if(lunge>.85){const q=proj(who?ex-4:ax+4,y0,40);E.push({y:y0+3,d:()=>{ctx.fillStyle='#fff3b0';ctx.font=`${Math.round(14*q.s)}px 'Russo One'`;ctx.textAlign='center';ctx.fillText(chance(.5)?'POW':'WHAM',q.x,q.y);}});}
     hype=1;
   }else{ // wrap

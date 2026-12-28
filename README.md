@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.19.0 prototype.
+Current build: v0.19.1 prototype.
+
+v0.19.1: highlight reel fights: the white cloth is gone. Gloves and sticks are dropped, each fighter has a bare fist full of the other guy's sweater and the other fist cocked or thrown (new fight poses in the sprites).
 
 v0.19.0: the new players are in the game. src/sprites.js draws every player with real gear, shading and outlines (padded shoulders, pants, shin pads, skates, gloves, taped sticks, a proper two-hand grip), his own height and build, short sleeves and ink on the bruisers, and a big expressive head with its own proportions and base expression (brow shelves, deep-set eyes, jaw muscles, cauliflower ears, stitches and nose tape on the tough guys). Goalies get pads, blocker, catcher, a paddle stick and a cage (half cage under a visor). Frames are drawn once and cached (12-frame stride, front and back). Used on the ice, in the highlight reel, on roster cards, the intro squads, the Cup faces and the fight heads. Players are drawn a little bigger than the old chibis so the detail reads on a phone. Flamingeau's beak is smaller.
 

@@ -276,7 +276,8 @@ function drawBody(c,K,P,view,ph,pose){
   // stick goes behind the body when he skates away
   const top=[96-20+sh,hipY-14],bot=[96+14+sh+6*s,hipY+6];
   const heel=pose==='shot'?[96+40,feetY-3]:[96+50+10*s,feetY-3],toe=pose==='shot'?[96+62,feetY-1]:[96+74+10*s,feetY-2]; // blade out wide, shaft at about 45 degrees
-  if(!front)stick(c,[top[0]+4,top[1]],heel,toe);
+  const fp=pose&&pose.indexOf('fight')===0; // gloves dropped: no stick, bare fists
+  if(!front&&!fp)stick(c,[top[0]+4,top[1]],heel,toe);
   leg(K,c,96-14,hipY,fl[0],fl[1],liftL);
   leg(K,c,96+14,hipY,fr[0],fr[1],liftR);
   // pants (breezers): wide, with a side stripe
@@ -320,7 +321,17 @@ function drawBody(c,K,P,view,ph,pose){
   // keep daylight between the top arm and the body
   // elbow out and DOWN, so the forearm angles down into the grip instead of lying flat across the chest (the mop look)
   elL[0]=Math.min(elL[0],shL[0]-17);elL[1]=Math.max(elL[1],shL[1]+30);
-  if(front){
+  if(fp&&front){
+    // jersey pull: the near-side hand has a fistful of the other guy's sweater, the other fist cocked by the chin (or thrown)
+    const d=pose.indexOf('R')>0?1:-1,thrown=pose.slice(-1)==='p';
+    const shG=d>0?shR:shL,shP=d>0?shL:shR;
+    const grab=[96+d*74,shY+16],grabEl=[96+d*52,shY+30];
+    const fist=thrown?[96+d*70,shY-20]:[96-d*8,shY-14],fistEl=thrown?[96+d*30,shY-6]:[shP[0]-d*14,shY+24];
+    arm(c,K,P,shG,grabEl,grab,true);arm(c,K,P,shP,fistEl,fist,true);
+    [grab,fist].forEach(f=>{part(c,cc=>cc.arc(f[0],f[1],7.5,0,7),P.skin,{box:[f[0]-8,f[1]-8,16,16],lw:1.6,hi:.3,lo:.25});
+      c.strokeStyle='rgba(0,0,0,.3)';c.lineWidth=1;for(let k=-1;k<=1;k++){c.beginPath();c.moveTo(f[0]-3,f[1]+k*2.6);c.lineTo(f[0]+3,f[1]+k*2.6);c.stroke();}});
+    c.fillStyle=K.num;c.font="bold 8px Arial";c.textAlign='center';c.fillText(P.num,shL[0]+2,shL[1]+3);c.fillText(P.num,shR[0]-2,shR[1]+3);
+  }else if(front){
     arm(c,K,P,shL,elL,gT,true);arm(c,K,P,shR,elR,gB,true);
     stick(c,stTop,heel,toe);
     const sd=Math.atan2(heel[1]-stTop[1],heel[0]-stTop[0]);
@@ -448,7 +459,7 @@ function frame(p,k,view,fi,pose,gol){ // gol: drawn in the net slot (pads and ca
 const SC=.42; // a touch bigger than the old chibis so the detail reads on a phone
 function drawOnIce(c,p,o,gol){
   const fi=gol?0:((Math.round(((o.ph||0)*.25)/(Math.PI*2)*FR)%FR)+FR)%FR;
-  const pose=gol?(o.flash?'glove':''):(o.stick===false?'nostick':'');
+  const pose=gol?(o.flash?'glove':''):(o.pose||(o.stick===false?'nostick':''));
   const img=frame(p,o,o.view==='back'?'back':'front',fi,pose,gol);
   c.save();if(!gol&&(o.flip||1)<0)c.scale(-1,1);
   c.drawImage(img,-96*SC,-238*SC,FW*SC,FH*SC);c.restore();
