@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.19.2 prototype.
+Current build: v0.19.3 prototype.
+
+v0.19.3: the info button is the filled light blue circled i.
 
 v0.19.2: the how-it-works blurb under the title is gone from the page; it now opens in a bubble from a small circled i at the end of the 3PC line (tap anywhere to close). The 3PC highlight reel now plays on phones held upright too, at the top of the title screen, with the logo, buttons and crew badges (two rows of four) shrunk a little so it all fits without scrolling. Reel captions stay readable on phones.
 

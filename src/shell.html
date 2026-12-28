@@ -326,8 +326,8 @@ body[data-screen="screen-crew"] #walletChip{right:auto;left:12px}
 
 /* v0.19.2: the how-it-works blurb lives in a bubble behind a little circled i on the league line */
 #league{position:relative}
-#infoBtn{width:20px;height:20px;border-radius:50%;border:1.5px solid #9fb3d6;background:transparent;color:#cfe0ff;font-family:Georgia,serif;font-style:italic;font-weight:bold;font-size:12px;line-height:1;padding:0;display:inline-flex;align-items:center;justify-content:center;margin-left:2px;letter-spacing:0;flex:0 0 auto}
-#infoBtn[aria-expanded=true]{background:var(--you);color:#04121c;border-color:var(--you)}
+#infoBtn{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--you);background:var(--you);color:#04121c;box-shadow:0 0 8px rgba(45,212,255,.45);font-family:Georgia,serif;font-style:italic;font-weight:bold;font-size:12px;line-height:1;padding:0;display:inline-flex;align-items:center;justify-content:center;margin-left:2px;letter-spacing:0;flex:0 0 auto}
+#infoBtn[aria-expanded=true]{background:#fff;border-color:#fff}
 #infoBubble{position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);width:min(330px,88vw);z-index:30;background:#13203a;border:1px solid #2d4470;border-radius:12px;padding:12px 14px;
   color:#d6e4fb;font-size:13px;line-height:1.5;letter-spacing:0;text-transform:none;text-align:left;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 #infoBubble::before{content:'';position:absolute;top:-7px;left:50%;width:12px;height:12px;background:#13203a;border-left:1px solid #2d4470;border-top:1px solid #2d4470;transform:translateX(-50%) rotate(45deg)}
@@ -377,7 +377,7 @@ body[data-screen="screen-crew"] #walletChip{right:auto;left:12px}
   <div id="kitRow" style="display:none"><span>KIT:</span><button class="segBtn" data-kit="">TEAM</button><button class="segBtn gold" data-kit="home">GOLD HOME</button><button class="segBtn gold" data-kit="away">GOLD AWAY</button></div>
   <div id="record"></div>
   <div id="crewLogos"></div>
-  <div id="ver">v0.19.2 prototype</div>
+  <div id="ver">v0.19.3 prototype</div>
 </div>
 
 <div id="screen-roster" class="screen">
