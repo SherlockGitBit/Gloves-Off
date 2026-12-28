@@ -266,6 +266,11 @@ function playFight(opts){
         ctx.beginPath();ctx.moveTo(dir*18,-86);ctx.lineTo(dir*(wind?-2:reach*.6),(wind?-72:fy+4));ctx.lineTo(fx,fy);ctx.stroke();
         ctx.fillStyle=skin;ctx.beginPath();ctx.arc(fx,fy,10,0,7);ctx.fill();
         const hy=-120+(pose.hurt>0?5:0), hx=(pose.hurt>0?-dir*6:0);
+        if(look.p&&typeof SPR!=='undefined'){ // v0.19.0: the new faces in the fights too
+          SPR.fightHead(ctx,hx,hy,look.p,Object.assign(helmOf(look.p),{col:color,dark:look.dark,stripe:look.stripe,numCol:look.numCol}),pose.hurt>0);
+          if(pose.hurt>0){ctx.fillStyle='#ffde59';ctx.font='18px system-ui';ctx.textAlign='center';ctx.fillText('✶',hx+dir*24,hy-30);}
+          if(wind){ctx.strokeStyle='#fff';ctx.globalAlpha=.5+.5*Math.sin(Date.now()/50);ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-86,54,0,7);ctx.stroke();ctx.globalAlpha=1;}
+        }else{
         ctx.fillStyle=skin;ctx.fillRect(-6,-98,12,8);
         ctx.beginPath();ctx.arc(hx,hy,23,0,7);ctx.fill();
         rr2(hx-10,hy+15,20,9,4);
@@ -284,6 +289,7 @@ function playFight(opts){
         if(look.fh===2){ctx.fillStyle='#3d2a16';ctx.beginPath();ctx.arc(hx+dir*4,hy+11,12,0,Math.PI);ctx.fill();}
         if(pose.hurt>0){ctx.fillStyle='#ffde59';ctx.font='18px system-ui';ctx.textAlign='center';ctx.fillText('✶',hx+dir*24,hy-22);}
         if(wind){ctx.strokeStyle='#fff';ctx.globalAlpha=.5+.5*Math.sin(Date.now()/50);ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-86,54,0,7);ctx.stroke();ctx.globalAlpha=1;}
+        }
       }
       ctx.restore();
     }

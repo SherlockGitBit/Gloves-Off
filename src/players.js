@@ -44,6 +44,15 @@ function drawVisor(c,type,cx,cy,w,h){
   c.restore();
 }
 function drawChibiSkater(x,y,o){
+  if(o.p&&typeof SPR!=='undefined'){ // v0.19.0: the detailed sprite players
+    ctx.save();ctx.translate(x,y);
+    if(o.ring){ctx.save();ctx.globalAlpha=.85;ctx.strokeStyle=o.ring;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,2,27,10,0,0,7);ctx.stroke();ctx.globalAlpha=.18;ctx.fillStyle=o.ring;ctx.fill();ctx.restore();}
+    if(o.spin)ctx.rotate(o.spin);else ctx.rotate(clamp((o.vx||0)*.0006+(o.lean||0)*.24,-.32,.32));
+    SPR.drawOnIce(ctx,o.p,o,false);
+    if(o.flash){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.globalAlpha=.5+.5*Math.sin(Date.now()/50);ctx.beginPath();ctx.arc(0,-34,30,0,7);ctx.stroke();ctx.globalAlpha=1;}
+    if(o.fire){ctx.font='14px system-ui';ctx.textAlign='center';ctx.fillText('🔥',0,-86);}
+    ctx.restore();return;
+  }
   ctx.save();ctx.translate(x,y);
   ctx.fillStyle='rgba(20,40,70,.2)';ctx.beginPath();ctx.ellipse(0,2,17,7,0,0,7);ctx.fill();
   // the guy you control: a ring on the ice at his skates (v0.18.2, was a dashed circle around his chest)
@@ -105,6 +114,7 @@ function drawChibiSkater(x,y,o){
   ctx.restore();
 }
 function drawChibiGoalie(x,y,o){
+  if(o.p&&typeof SPR!=='undefined'){ctx.save();ctx.translate(x,y);SPR.drawOnIce(ctx,o.p,o,true);ctx.restore();return;}
   // o:{col,dark,skin,num,view,flip} drawn smaller (s=.84)
   ctx.save();ctx.translate(x,y);ctx.scale(.84,.84);
   ctx.fillStyle='rgba(20,40,70,.2)';ctx.beginPath();ctx.ellipse(0,2,22,7,0,0,7);ctx.fill();
@@ -227,6 +237,8 @@ function drawPortrait(cx,cy,p,col,dark,k,c){return drawPortraitOn(c||ctx,cx,cy,p
 /* col can be a kit object (sideKit / homeKit): then dark is ignored and helmet, stripe and number come from the kit */
 /* draws on any 2D context (the roster cards render their headshots on their own small canvases) */
 function drawPortraitOn(ctx,cx,cy,p,col,dark,k){
+  if(typeof SPR!=='undefined'){const kit=Object.assign(helmOf(p),typeof col==='object'&&col?col:{col,dark:dark||shade(col,.7)});
+    try{SPR.portrait(ctx,cx,cy,p,k,kit,!!drawPortraitOn.noNum);return;}catch(e){console.warn(e);}}
   const KT=Object.assign(helmOf(p),typeof col==='object'&&col?col:{col,dark});col=KT.col;dark=KT.dark;
   const rr2=(x,y,w,h,r)=>{ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();ctx.fill();};
   const F=p.face||{eyes:'wide',brow:'flat',mouth:'flat',hair:'#2a1a10',extra:[]}, X=F.extra||[], has=e=>X.includes(e);

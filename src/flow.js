@@ -1,6 +1,6 @@
 /* ============ match flow ============ */
 function statLine(p){return `FISTS ${p.fst} · CHIN ${p.chn} · GRIT ${p.grt}`}
-function look(p,dark){return {skin:p.skin,fh:p.fh,num:p.num,dark:dark};}
+function look(p,dark){return {p,skin:p.skin,fh:p.fh,num:p.num,dark:dark};}
 function fightPower(p){const k=fightKit(p);return k.pow*k.fast*1.2+k.chn+k.grt*.6+k.rch*.3;}
 function enfList(side){return [teams[side].enf,teams[side].enf2].filter(Boolean);}
 function bestFighter(side){return enfList(side).sort((a,b)=>fightPower(b)-fightPower(a))[0];}
@@ -896,7 +896,7 @@ function heroReel(t,hc,s,ox,oy,pw,ph){
   camFollow(CAMR,0,true);
   const c=REEL.cast,lt=(t-REEL.t0)/REEL_LEN,u=x=>clamp(x,0,1),ease=x=>x*x*(3-2*x);
   const netY=RB.t+78,cx=RX.cx,sd=c.side,sph=t/26;
-  const sk=(p,k,x,y,o)=>drawSkater3D(x,y,{...k,...helmOf(p),visor:p.visor||null,skin:p.skin,fh:p.fh,num:p.num,flip:1,vx:0,ph:0,...o});
+  const sk=(p,k,x,y,o)=>drawSkater3D(x,y,{...k,...helmOf(p),p,visor:p.visor||null,skin:p.skin,fh:p.fh,num:p.num,flip:1,vx:0,ph:0,...o});
   let hype=.45,flash=0;const E=[];
   // goalie position and mood, overridden per clip
   let gx=cx+Math.sin(t/700)*6,gFlash=false;
@@ -949,7 +949,7 @@ function heroReel(t,hc,s,ox,oy,pw,ph){
     if(lt>.8){hype=1;flash=1-u((lt-.8)/.4);}
   }
   E.push({y:netY,d:()=>drawNet3D(netY,false)});
-  E.push({y:netY+16,d:()=>drawGoalie3D(gx,netY+16,{...c.gK,...helmOf(c.g),visor:c.g.visor||null,skin:c.g.skin,num:c.g.num,braid:c.g.braid,view:'front',flash:gFlash})});
+  E.push({y:netY+16,d:()=>drawGoalie3D(gx,netY+16,{...c.gK,...helmOf(c.g),p:c.g,visor:c.g.visor||null,skin:c.g.skin,num:c.g.num,braid:c.g.braid,view:'front',flash:gFlash})});
   camFollow(CAMR,0,true);
   crowdHype=hype;
   drawArena3D();drawBoards3D();drawIce3D(netY,false);
