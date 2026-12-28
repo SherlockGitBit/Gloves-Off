@@ -70,7 +70,7 @@ const ENFORCERS=[
  {id:'rip',   name:"Rip 'n Dip' Callahan",        ...ST(7,4,6,5,8,5,9,8,4,4,3,4),   num:26,skin:0,fh:1, club:'North Atlantic Gales', town:'South Boston, Massachusetts', bio:'Owes three bookies. Pays every one of them in penalty minutes.',
    flavor:'Furious hands. Skates and checks to settle his debts.',
    face:{eyes:'narrow',brow:'angry',mouth:'snarl',hair:'#5a3b1e',extra:['blackeye']}},
- {id:'deacon',name:'Deacon Boardwalker',          ...ST(5,3,6,7,7,6,10,7,1,2,2,2),  num:8, skin:2,fh:2, club:'Great Lakes Freighters', town:'Ottawa, Ontario', bio:'Ordained minister. Officiates the wedding, then the fight at the reception.',
+ {id:'deacon',name:'Deacon Boardwalker',          ...ST(5,3,6,7,7,6,10,7,1,2,2,2),  visor:'dark', num:8, skin:2,fh:2, club:'Great Lakes Freighters', town:'Ottawa, Ontario', bio:'Ordained minister. Officiates the wedding, then the fight at the reception.',
    flavor:"Will politely walk you down the boards. 'Hands of Justice' show no mercy.",
    face:{eyes:'closed',brow:'flat',mouth:'serene',hair:'#111',extra:[]}},
  {id:'mort',  name:"Morty 'The Mortician' Crozcek",...ST(5,2,7,6,7,7,6,10,4,3,4,4),  num:55,skin:0,fh:1, club:'Eastern Bloc', town:'Trenčín, Slovakia', bio:'Runs the family funeral home in the offseason. Measures opponents on sight.',
