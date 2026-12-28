@@ -148,7 +148,7 @@ function drawBody(c,K,P,view,ph,pose){
   const front=view==='front';
   // stick goes behind the body when he skates away
   const top=[96-20+sh,hipY-14],bot=[96+14+sh+6*s,hipY+6];
-  const heel=pose==='shot'?[96+40,feetY-3]:[96+34+10*s,feetY-3],toe=pose==='shot'?[96+62,feetY-1]:[96+58+10*s,feetY-2];
+  const heel=pose==='shot'?[96+40,feetY-3]:[96+50+10*s,feetY-3],toe=pose==='shot'?[96+62,feetY-1]:[96+74+10*s,feetY-2]; // blade out wide, shaft at about 45 degrees
   if(!front)stick(c,[top[0]+4,top[1]],heel,toe);
   leg(K,c,96-14,hipY,fl[0],fl[1],liftL);
   leg(K,c,96+14,hipY,fr[0],fr[1],liftR);
@@ -181,16 +181,17 @@ function drawBody(c,K,P,view,ph,pose){
   const shL=[96-34+sh,shY+4],shR=[96+34+sh,shY+4];
   // grip per the coaching tutorials: top hand in front of the body (not off to the side), hammer grip at the knob,
   // bottom hand loose about a forearm's length further down, thumbs pointing down the shaft, arms loose and away from the body
-  const stTop=pose==='shot'?[96+4,hipY-42]:[96-4+sh,hipY-36];
+  const stTop=pose==='shot'?[96+4,hipY-42]:[96-8+sh,hipY-14]; // athletic: top hand low at the belt, out in front, not up at the chest
   const onStick=f=>[stTop[0]+(heel[0]-stTop[0])*f,stTop[1]+(heel[1]-stTop[1])*f];
-  const gT=onStick(.08),gB=onStick(.33); // both hands on the stick: top hand at the knob, bottom hand reaching down the shaft
+  const gT=onStick(.06),gB=onStick(.44); // both hands on the stick: top hand at the knob, bottom hand reaching down the shaft
   // both arms the same length (two 34px bones), solved so the elbow lands where it has to.
   // top hand arm bends hard with the elbow flared out away from the body; bottom hand arm reaches nearly straight down
   const AL=36,ik=(sP,hP,out)=>{let dx=hP[0]-sP[0],dy=hP[1]-sP[1],d=Math.hypot(dx,dy);if(d>2*AL-1){hP[0]=sP[0]+dx/d*(2*AL-1);hP[1]=sP[1]+dy/d*(2*AL-1);dx=hP[0]-sP[0];dy=hP[1]-sP[1];d=2*AL-1;}
     const a=Math.acos(Math.min(1,d/(2*AL))),base=Math.atan2(dy,dx),ang=base+out*a;return [sP[0]+Math.cos(ang)*AL,sP[1]+Math.sin(ang)*AL];};
   const elL=ik(shL,gT,1),elR=ik(shR,gB,-1);
   // keep daylight between the top arm and the body
-  if(elL[0]>shL[0]-24){elL[0]=shL[0]-24;elL[1]=Math.max(elL[1],shL[1]+24);}
+  // elbow out and DOWN, so the forearm angles down into the grip instead of lying flat across the chest (the mop look)
+  elL[0]=Math.min(elL[0],shL[0]-17);elL[1]=Math.max(elL[1],shL[1]+30);
   if(front){
     arm(c,K,P,shL,elL,gT,true);arm(c,K,P,shR,elR,gB,true);
     stick(c,stTop,heel,toe);
