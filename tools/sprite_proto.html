@@ -169,15 +169,21 @@ function drawBody(c,K,P,view,ph,pose){
   }
   // arms: upper arm, elbow pad, forearm into the gloves on the stick
   const shL=[96-34+sh,shY+4],shR=[96+34+sh,shY+4];
-  const stTop=pose==='shot'?[96+4,hipY-42]:[96-22+sh,hipY-34];
+  const stTop=pose==='shot'?[96+4,hipY-42]:[96-16+sh,hipY-38];
   const onStick=f=>[stTop[0]+(heel[0]-stTop[0])*f,stTop[1]+(heel[1]-stTop[1])*f];
-  const gT=onStick(.04),gB=onStick(.5); // both hands on the stick: top hand at the knob, bottom hand reaching well down the shaft
-  // top hand arm: elbow flared out from the body. bottom hand arm: long reach down the shaft
-  const elL=[shL[0]-18,shL[1]+26],elR=[shR[0]+2,shR[1]+30];
+  const gT=onStick(.09),gB=onStick(.36); // both hands on the stick: top hand at the knob, bottom hand reaching down the shaft
+  // both arms the same length (two 34px bones), solved so the elbow lands where it has to.
+  // top hand arm bends hard with the elbow flared out away from the body; bottom hand arm reaches nearly straight down
+  const AL=36,ik=(sP,hP,out)=>{let dx=hP[0]-sP[0],dy=hP[1]-sP[1],d=Math.hypot(dx,dy);if(d>2*AL-1){hP[0]=sP[0]+dx/d*(2*AL-1);hP[1]=sP[1]+dy/d*(2*AL-1);dx=hP[0]-sP[0];dy=hP[1]-sP[1];d=2*AL-1;}
+    const a=Math.acos(Math.min(1,d/(2*AL))),base=Math.atan2(dy,dx),ang=base+out*a;return [sP[0]+Math.cos(ang)*AL,sP[1]+Math.sin(ang)*AL];};
+  const elL=ik(shL,gT,1),elR=ik(shR,gB,-1);
+  // keep daylight between the top arm and the body
+  if(elL[0]>shL[0]-24){elL[0]=shL[0]-24;elL[1]=Math.max(elL[1],shL[1]+24);}
   if(front){
     arm(c,K,P,shL,elL,gT,true);arm(c,K,P,shR,elR,gB,true);
     stick(c,stTop,heel,toe);
-    glove(c,K,gT[0],gT[1],-.3);glove(c,K,gB[0],gB[1],.2);
+    const ga=(e,g)=>Math.atan2(e[1]-g[1],e[0]-g[0])-Math.PI/2; // cuff toward the elbow, fingers wrapped across the shaft
+    glove(c,K,gT[0],gT[1],ga(elL,gT));glove(c,K,gB[0],gB[1],ga(elR,gB));
     // shoulder numbers
     c.fillStyle=K.num;c.font="bold 8px Arial";c.textAlign='center';c.fillText(P.num,shL[0]+2,shL[1]+3);c.fillText(P.num,shR[0]-2,shR[1]+3);
   }else{
