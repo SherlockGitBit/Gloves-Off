@@ -67,11 +67,21 @@ function arm(c,K,P,sh,el,gl,front){
     c.fillStyle=K.stripe;c.beginPath();c.ellipse(el[0],el[1],9,3.6,0,0,7);c.fill();
   }
 }
-function glove(c,K,x,y,ang){
+function glove(c,K,x,y,ang,face){
+  // face 'back': top hand, closed over the knob, back of the glove toward the camera (knuckle rolls showing)
+  // face 'palm': bottom hand, open grip cradling the shaft, palm leather and the thumb wrapped over the top showing
   c.save();c.translate(x,y);c.rotate(ang||0);
-  part(c,rr(-9,-8,18,16,5),K.glove,{box:[-9,-8,18,16]});
   part(c,rr(-10,6,20,7,3),K.gloveCuff,{box:[-10,6,20,7],lw:1.6});
-  c.fillStyle='rgba(0,0,0,.25)';c.fillRect(-6,-4,12,1.5);c.fillRect(-6,0,12,1.5);
+  if(face==='palm'){
+    part(c,rr(-9,-8,18,15,5),K.glove,{box:[-9,-8,18,15]});
+    part(c,rr(-6.5,-5,13,10,3),'#d8cfc2',{box:[-6.5,-5,13,10],lw:1.2,hi:.25,lo:.3});      // tan palm leather
+    c.strokeStyle='rgba(0,0,0,.3)';c.lineWidth=1;c.beginPath();c.moveTo(-5,-1);c.lineTo(5,-1);c.moveTo(-5,2);c.lineTo(5,2);c.stroke();
+    part(c,rr(-11,-9,7,9,3),K.glove,{box:[-11,-9,7,9],lw:1.4});                         // thumb over the shaft
+  }else{
+    part(c,rr(-9,-9,18,17,5),K.glove,{box:[-9,-9,18,17]});
+    c.fillStyle='rgba(255,255,255,.18)';for(let i=0;i<3;i++)c.fillRect(-7,-7+i*4.4,14,2.2); // knuckle rolls on the back
+    c.fillStyle='rgba(0,0,0,.28)';for(let i=0;i<3;i++)c.fillRect(-7,-4.8+i*4.4,14,1);
+  }
   c.restore();
 }
 function stick(c,top,heel,toe){
@@ -169,9 +179,11 @@ function drawBody(c,K,P,view,ph,pose){
   }
   // arms: upper arm, elbow pad, forearm into the gloves on the stick
   const shL=[96-34+sh,shY+4],shR=[96+34+sh,shY+4];
-  const stTop=pose==='shot'?[96+4,hipY-42]:[96-16+sh,hipY-38];
+  // grip per the coaching tutorials: top hand in front of the body (not off to the side), hammer grip at the knob,
+  // bottom hand loose about a forearm's length further down, thumbs pointing down the shaft, arms loose and away from the body
+  const stTop=pose==='shot'?[96+4,hipY-42]:[96-4+sh,hipY-36];
   const onStick=f=>[stTop[0]+(heel[0]-stTop[0])*f,stTop[1]+(heel[1]-stTop[1])*f];
-  const gT=onStick(.09),gB=onStick(.36); // both hands on the stick: top hand at the knob, bottom hand reaching down the shaft
+  const gT=onStick(.08),gB=onStick(.33); // both hands on the stick: top hand at the knob, bottom hand reaching down the shaft
   // both arms the same length (two 34px bones), solved so the elbow lands where it has to.
   // top hand arm bends hard with the elbow flared out away from the body; bottom hand arm reaches nearly straight down
   const AL=36,ik=(sP,hP,out)=>{let dx=hP[0]-sP[0],dy=hP[1]-sP[1],d=Math.hypot(dx,dy);if(d>2*AL-1){hP[0]=sP[0]+dx/d*(2*AL-1);hP[1]=sP[1]+dy/d*(2*AL-1);dx=hP[0]-sP[0];dy=hP[1]-sP[1];d=2*AL-1;}
@@ -183,7 +195,7 @@ function drawBody(c,K,P,view,ph,pose){
     arm(c,K,P,shL,elL,gT,true);arm(c,K,P,shR,elR,gB,true);
     stick(c,stTop,heel,toe);
     const ga=(e,g)=>Math.atan2(e[1]-g[1],e[0]-g[0])-Math.PI/2; // cuff toward the elbow, fingers wrapped across the shaft
-    glove(c,K,gT[0],gT[1],ga(elL,gT));glove(c,K,gB[0],gB[1],ga(elR,gB));
+    glove(c,K,gT[0],gT[1],ga(elL,gT),'back');glove(c,K,gB[0],gB[1],ga(elR,gB),'palm');
     // shoulder numbers
     c.fillStyle=K.num;c.font="bold 8px Arial";c.textAlign='center';c.fillText(P.num,shL[0]+2,shL[1]+3);c.fillText(P.num,shR[0]-2,shR[1]+3);
   }else{
