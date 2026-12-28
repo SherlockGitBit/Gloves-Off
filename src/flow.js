@@ -851,11 +851,14 @@ resize();
    Paddy driving up the ice at Deacon, Frida waiting in the far net, the crowd losing it.
    Uses the real game drawers: ctx is pointed at the hero canvas for one frame, the camera is set
    lower and swung to the side, then everything is put back exactly as it was. */
-const HERO={cv:$('hero'),last:0,mq:matchMedia('(hover:hover) and (pointer:fine) and (min-width:900px) and (min-height:780px)')};
+const HERO={cv:$('hero'),last:0,mq:matchMedia('(hover:hover) and (pointer:fine) and (min-width:900px) and (min-height:780px), (max-width:600px) and (orientation:portrait) and (min-height:600px)')};
+// the circled i on the league line opens the how-it-works bubble; tapping anywhere else closes it
+$('infoBtn').onclick=e=>{e.stopPropagation();const b=$('infoBubble'),open=b.hidden;b.hidden=!open;$('infoBtn').setAttribute('aria-expanded',open?'true':'false');};
+document.addEventListener('click',e=>{const b=$('infoBubble');if(!b.hidden&&!b.contains(e.target)){b.hidden=true;$('infoBtn').setAttribute('aria-expanded','false');}});
 function heroFrame(t){
   const c=HERO.cv;
   // keep the shot from getting letterbox thin on wide short windows: width tops out at 2.6x the height
-  const want=Math.round(Math.min(c.parentNode.clientWidth-40,1500,c.clientHeight*2.6))+'px';if(c.style.width!==want)c.style.width=want;
+  if(innerWidth>700){const want=Math.round(Math.min(c.parentNode.clientWidth-40,1500,c.clientHeight*2.6))+'px';if(c.style.width!==want)c.style.width=want;}else if(c.style.width)c.style.width='';
   const r=c.getBoundingClientRect();if(r.width<50||r.height<50)return;
   const dpr=Math.min(2,window.devicePixelRatio||1),pw=Math.round(r.width*dpr),ph=Math.round(r.height*dpr);
   if(c.width!==pw||c.height!==ph){c.width=pw;c.height=ph;}
@@ -955,7 +958,7 @@ function heroReel(t,hc,s,ox,oy,pw,ph){
   E.sort((a,b)=>a.y-b.y).forEach(e=>e.d());
   // broadcast lower third and the stinger between clips, in screen pixels
   hc.setTransform(1,0,0,1,0,0);
-  const k=Math.min(pw/1000,ph/420),by=ph*.86,inA=u((t-REEL.t0)/350),outA=u((REEL.t0+REEL_LEN-t)/300),al=Math.min(inA,outA);
+  const k=Math.max(Math.min(pw/1000,ph/420),(window.devicePixelRatio||1)*.55),by=ph*.86, /* readable on a phone too */inA=u((t-REEL.t0)/350),outA=u((REEL.t0+REEL_LEN-t)/300),al=Math.min(inA,outA);
   hc.save();hc.globalAlpha=al;hc.font=`${Math.round(13*k)}px 'Russo One'`;
   const tag='3PC HIGHLIGHTS',cap=REEL.cap.toUpperCase();
   hc.font=`${Math.round(20*k)}px 'Russo One'`;const cw=hc.measureText(cap).width;hc.font=`${Math.round(13*k)}px 'Russo One'`;const tw=hc.measureText(tag).width;

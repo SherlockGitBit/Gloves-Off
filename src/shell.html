@@ -323,6 +323,30 @@ body[data-screen="screen-crew"] #walletChip{right:auto;left:12px}
   #crewFoot{flex-wrap:wrap;width:100%}
   #crewFoot .btn{min-width:0;flex:1 1 30%;padding:12px 8px;font-size:15px}
 }
+
+/* v0.19.2: the how-it-works blurb lives in a bubble behind a little circled i on the league line */
+#league{position:relative}
+#infoBtn{width:20px;height:20px;border-radius:50%;border:1.5px solid #9fb3d6;background:transparent;color:#cfe0ff;font-family:Georgia,serif;font-style:italic;font-weight:bold;font-size:12px;line-height:1;padding:0;display:inline-flex;align-items:center;justify-content:center;margin-left:2px;letter-spacing:0;flex:0 0 auto}
+#infoBtn[aria-expanded=true]{background:var(--you);color:#04121c;border-color:var(--you)}
+#infoBubble{position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);width:min(330px,88vw);z-index:30;background:#13203a;border:1px solid #2d4470;border-radius:12px;padding:12px 14px;
+  color:#d6e4fb;font-size:13px;line-height:1.5;letter-spacing:0;text-transform:none;text-align:left;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#infoBubble::before{content:'';position:absolute;top:-7px;left:50%;width:12px;height:12px;background:#13203a;border-left:1px solid #2d4470;border-top:1px solid #2d4470;transform:translateX(-50%) rotate(45deg)}
+#infoBubble[hidden]{display:none}
+/* phone held upright: the highlight reel shows up top too, everything else a bit smaller so it all fits */
+@media (max-width:600px) and (orientation:portrait) and (min-height:600px){
+  #hero{display:block;flex:1 1 0;width:calc(100% + 32px);min-height:130px;max-height:280px;margin:-12px -16px 0;
+    -webkit-mask-image:linear-gradient(to bottom,#000 80%,transparent);mask-image:linear-gradient(to bottom,#000 80%,transparent)}
+  #screen-title{padding-top:12px;gap:7px}
+  #logo{font-size:12.5vw;margin-top:0}
+  #sub{font-size:16px;letter-spacing:8px}
+  #league{font-size:10.5px;letter-spacing:1.2px;gap:6px}
+  .w3pc{font-size:15px}
+  .modeRow{gap:7px}
+  .modeRow .btn{padding:11px 8px;font-size:16px}
+  .subRow .btn{padding:7px 4px}
+  #crewLogos{gap:12px 16px;padding-bottom:10px;max-width:310px;margin-left:auto;margin-right:auto}
+  #crewLogos button{width:min(60px,15vw);height:min(60px,15vw)}
+}
 </style>
 </head>
 <body>
@@ -334,8 +358,8 @@ body[data-screen="screen-crew"] #walletChip{right:auto;left:12px}
   <canvas id="hero" aria-hidden="true"></canvas>
   <div id="logo">GLOVES <em>OFF</em></div>
   <div id="sub">SHOOTOUT</div>
-  <div id="league"><span class="w3pc"><b>3</b>PC</span> A Pro Pugilist &amp; Puck Circuit event</div>
-  <div id="tag">Choose your 3 Superstars. <b>First to 5, win by 2.</b> A goal is 2 points, a KO is worth 1. Settle scores with the gloves off to get your points back. Mix and match playstyles however you want, but someone has to play in net.</div>
+  <div id="league"><span class="w3pc"><b>3</b>PC</span> A Pro Pugilist &amp; Puck Circuit event<button id="infoBtn" aria-label="How it works" aria-expanded="false">i</button>
+    <div id="infoBubble" role="dialog" hidden>Choose your 3 Superstars. <b>First to 5, win by 2.</b> A goal is 2 points, a KO is worth 1. Settle scores with the gloves off to get your points back. Mix and match playstyles however you want, but someone has to play in net.</div></div>
   <div id="titleBtns">
     <div class="modeRow">
       <button class="btn" id="playBtn">QUICKPLAY</button>
@@ -353,7 +377,7 @@ body[data-screen="screen-crew"] #walletChip{right:auto;left:12px}
   <div id="kitRow" style="display:none"><span>KIT:</span><button class="segBtn" data-kit="">TEAM</button><button class="segBtn gold" data-kit="home">GOLD HOME</button><button class="segBtn gold" data-kit="away">GOLD AWAY</button></div>
   <div id="record"></div>
   <div id="crewLogos"></div>
-  <div id="ver">v0.19.1 prototype</div>
+  <div id="ver">v0.19.2 prototype</div>
 </div>
 
 <div id="screen-roster" class="screen">
