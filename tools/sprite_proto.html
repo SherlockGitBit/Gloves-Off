@@ -1,0 +1,167 @@
+<!DOCTYPE html><html><body style="margin:0;background:#cfe0f0">
+<canvas id="c"></canvas>
+<script>
+/* Gloves Off sprite prototype (option 2): detailed hockey player frames drawn once and baked into a sheet.
+   Real proportions (head about 1/4.6 of height), padded shoulders, pants, shin pads, skates, gloves, taped stick,
+   shading on every part and dark outlines. Frame 192x256, feet at y=238. */
+const FW=192,FH=256;
+function shade(hex,f){let n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;const c=v=>Math.max(0,Math.min(255,Math.round(v*f)));return '#'+((1<<24)|(c(r)<<16)|(c(g)<<8)|c(b)).toString(16).slice(1);}
+const OUT='rgba(10,14,28,.78)';
+function part(c,path,fill,o={}){ // fill, light from upper left, outline
+  c.save();c.beginPath();path(c);c.closePath();
+  c.fillStyle=fill;c.fill();
+  const b=o.box||[-60,-60,120,120];const g=c.createLinearGradient(b[0],b[1],b[0]+b[2],b[1]+b[3]);
+  g.addColorStop(0,'rgba(255,255,255,'+(o.hi??.20)+')');g.addColorStop(.45,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(0,0,0,'+(o.lo??.28)+')');
+  c.fillStyle=g;c.fill();
+  if(o.line!==false){c.lineWidth=o.lw||2.2;c.strokeStyle=OUT;c.lineJoin='round';c.stroke();}
+  c.restore();
+}
+const rr=(x,y,w,h,r)=>c=>{c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);};
+const poly=pts=>c=>{c.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0],pts[i][1]);};
+function limb(c,x1,y1,x2,y2,w1,w2,fill,o){ // tapered capsule
+  const a=Math.atan2(y2-y1,x2-x1),n=a+Math.PI/2,cx=Math.cos(n),sy=Math.sin(n);
+  part(c,cc=>{cc.moveTo(x1+cx*w1,y1+sy*w1);cc.lineTo(x2+cx*w2,y2+sy*w2);cc.arc(x2,y2,w2,n,n-Math.PI,true);cc.lineTo(x1-cx*w1,y1-sy*w1);cc.arc(x1,y1,w1,n-Math.PI,n-Math.PI*2,true);},fill,Object.assign({box:[Math.min(x1,x2)-w1,Math.min(y1,y2)-w1,Math.abs(x2-x1)+2*w1,Math.abs(y2-y1)+2*w1]},o||{}));
+}
+function skate(c,x,y,lift,flip){
+  // boot, holder and blade, seen from the front, toe slightly out
+  part(c,rr(x-9,y-22-lift,18,18,6),'#1d1f26',{box:[x-9,y-22-lift,18,18]});
+  c.fillStyle='#e9edf2';c.fillRect(x-7,y-21-lift,14,3);                 // tongue/laces highlight
+  part(c,rr(x-8,y-6-lift,16,5,2),'#dfe3ea',{box:[x-8,y-6-lift,16,5],lw:1.4});   // holder
+  c.fillStyle='#b9c3cf';c.fillRect(x-1.6,y-2-lift,3.2,3.5);              // blade edge on ice
+}
+function leg(K,c,hipX,hipY,footX,footY,lift){
+  const kneeX=hipX+(footX-hipX)*.45,kneeY=hipY+(footY-hipY)*.42-lift*.4;
+  // shin pad under the sock
+  limb(c,kneeX,kneeY,footX,footY-20-lift,10.5,8,K.sock);
+  c.save();c.fillStyle=K.sockStripe;const mx=(kneeX+footX)/2,my=(kneeY+footY-20-lift)/2;c.translate(mx,my);c.rotate(Math.atan2(footY-20-lift-kneeY,footX-kneeX)-Math.PI/2);c.fillRect(-9.5,-3,19,5);c.fillStyle=K.sockStripe2;c.fillRect(-9.5,3,19,2.5);c.restore();
+  skate(c,footX,footY,lift);
+  // thigh: sock over the knee, the pants cover the top of it
+  limb(c,hipX,hipY,kneeX,kneeY,13,11,K.sock);
+  part(c,cc=>cc.ellipse(kneeX,kneeY+2,9,7,0,0,7),K.sock,{box:[kneeX-9,kneeY-5,18,14],hi:.35,lw:1.6}); // knee cap of the shin pad
+  return [kneeX,kneeY];
+}
+function glove(c,K,x,y,ang){
+  c.save();c.translate(x,y);c.rotate(ang||0);
+  part(c,rr(-9,-8,18,16,5),K.glove,{box:[-9,-8,18,16]});
+  part(c,rr(-10,6,20,7,3),K.gloveCuff,{box:[-10,6,20,7],lw:1.6});
+  c.fillStyle='rgba(0,0,0,.25)';c.fillRect(-6,-4,12,1.5);c.fillRect(-6,0,12,1.5);
+  c.restore();
+}
+function stick(c,top,heel,toe){
+  c.save();c.lineCap='round';
+  c.strokeStyle=OUT;c.lineWidth=7;c.beginPath();c.moveTo(top[0],top[1]);c.lineTo(heel[0],heel[1]);c.lineTo(toe[0],toe[1]);c.stroke();
+  c.strokeStyle='#2b2f38';c.lineWidth=4.6;c.beginPath();c.moveTo(top[0],top[1]);c.lineTo(heel[0],heel[1]);c.stroke(); // carbon shaft
+  c.strokeStyle='#f2f2f2';c.lineWidth=5.4;c.beginPath();c.moveTo(heel[0],heel[1]);c.lineTo(toe[0],toe[1]);c.stroke(); // taped blade
+  c.strokeStyle='rgba(0,0,0,.25)';c.lineWidth=1;for(let i=1;i<5;i++){const t=i/5,x=heel[0]+(toe[0]-heel[0])*t,y=heel[1]+(toe[1]-heel[1])*t;c.beginPath();c.moveTo(x-1.5,y-2.5);c.lineTo(x+1.5,y+2.5);c.stroke();}
+  c.strokeStyle='#f2f2f2';c.lineWidth=5.6;const dx=heel[0]-top[0],dy=heel[1]-top[1],L=Math.hypot(dx,dy);c.beginPath();c.moveTo(top[0],top[1]);c.lineTo(top[0]+dx/L*9,top[1]+dy/L*9);c.stroke(); // knob tape
+  c.restore();
+}
+function head(c,K,P,x,y,view){
+  const R=21;
+  // neck guard
+  part(c,rr(x-11,y+14,22,10,4),'#20242e',{box:[x-11,y+14,22,10],lw:1.6});
+  if(view==='front'){
+    // face
+    part(c,cc=>{cc.ellipse(x,y+3,R*.86,R*1.02,0,0,7);},P.skin,{box:[x-R,y-R,2*R,2*R],hi:.12,lo:.22});
+    // ears
+    [-1,1].forEach(s=>part(c,cc=>cc.ellipse(x+s*R*.86,y+4,4,6,0,0,7),shade(P.skin,.92),{box:[x-R,y-6,2*R,12],lw:1.4}));
+    // brows, eyes (behind visor), nose, mouth, jaw shading
+    c.fillStyle=P.hair;c.fillRect(x-12,y-3,9,2.6);c.fillRect(x+3,y-3,9,2.6);
+    c.fillStyle='#fff';c.beginPath();c.ellipse(x-7,y+2,3.6,2.6,0,0,7);c.ellipse(x+7,y+2,3.6,2.6,0,0,7);c.fill();
+    c.fillStyle='#2b3a4d';c.beginPath();c.arc(x-6.5,y+2.3,1.8,0,7);c.arc(x+7.5,y+2.3,1.8,0,7);c.fill();
+    c.strokeStyle=shade(P.skin,.7);c.lineWidth=1.6;c.beginPath();c.moveTo(x,y+3);c.quadraticCurveTo(x+3,y+9,x-1,y+10.5);c.stroke();
+    c.strokeStyle='#7a3a2a';c.lineWidth=2;c.beginPath();c.moveTo(x-6,y+15);c.quadraticCurveTo(x,y+17.5,x+6,y+14.5);c.stroke();
+    if(P.freckles){c.fillStyle='rgba(170,90,50,.55)';[[-10,7],[-8,9],[-12,9.5],[9,7],[11,9],[7,9.5],[-4,8],[4,8.5]].forEach(([a,b])=>{c.beginPath();c.arc(x+a,y+b,.9,0,7);c.fill();});}
+    if(P.stubble){c.fillStyle='rgba(110,55,25,.35)';c.beginPath();c.ellipse(x,y+15,13,7,0,0,Math.PI);c.fill();}
+    // chin strap
+    c.strokeStyle='#14161c';c.lineWidth=2.4;c.beginPath();c.moveTo(x-R*.82,y+6);c.quadraticCurveTo(x,y+26,x+R*.82,y+6);c.stroke();
+  }else{
+    c.fillStyle=shade(P.skin,.85);c.fillRect(x-7,y+12,14,6);c.fillStyle=P.hair;c.fillRect(x-9,y+10,18,4); // neck and a bit of hair under the helmet
+  }
+  // helmet shell: dome, brim, ear guards, vents, stripe
+  if(view!=='front'){ // full helmet shell from behind, down to the ear guards
+    part(c,cc=>{cc.moveTo(x-R-1,y+8);cc.lineTo(x-R-1,y-6);cc.bezierCurveTo(x-R,y-R-8,x+R,y-R-8,x+R+1,y-6);cc.lineTo(x+R+1,y+8);cc.quadraticCurveTo(x,y+14,x-R-1,y+8);},K.helm,{box:[x-R,y-R-8,2*R,R+20],hi:.32,lo:.25});
+    c.fillStyle=K.helm2;c.fillRect(x-3,y-R-5,6,R+14);c.fillStyle='rgba(0,0,0,.3)';[-11,11].forEach(d=>{c.fillRect(x+d-1.2,y-12,2.4,8);});c.fillStyle='rgba(255,255,255,.85)';c.font='bold 7px Arial';c.textAlign='center';c.fillText(P.num,x+12,y+4);
+  }else
+  part(c,cc=>{cc.moveTo(x-R-1,y+4);cc.lineTo(x-R-1,y-6);cc.bezierCurveTo(x-R,y-R-8,x+R,y-R-8,x+R+1,y-6);cc.lineTo(x+R+1,y+4);cc.lineTo(x+R*.6,y+4);cc.lineTo(x+R*.62,y-4);cc.lineTo(x-R*.62,y-4);cc.lineTo(x-R*.6,y+4);},K.helm,{box:[x-R,y-R-8,2*R,R+12],hi:.32,lo:.25});
+  c.fillStyle=K.helm2;c.beginPath();c.moveTo(x-3,y-R-5);c.bezierCurveTo(x-2,y-R-6,x+2,y-R-6,x+3,y-R-5);c.lineTo(x+3,y-5);c.lineTo(x-3,y-5);c.closePath();c.fill();
+  c.fillStyle='rgba(0,0,0,.35)';[-12,12].forEach(d=>{c.beginPath();c.ellipse(x+d,y-R+1,3.2,1.6,d>0?.4:-.4,0,7);c.fill();});
+  if(view==='front'){
+    // visor
+    if(P.visor){c.save();c.fillStyle=P.visor==='dark'?'rgba(14,18,30,.86)':'rgba(190,230,255,.32)';
+      c.beginPath();c.moveTo(x-R*.75,y-4);c.lineTo(x+R*.75,y-4);c.quadraticCurveTo(x+R*.8,y+6,x+R*.62,y+7);c.lineTo(x-R*.62,y+7);c.quadraticCurveTo(x-R*.8,y+6,x-R*.75,y-4);c.closePath();c.fill();
+      c.strokeStyle='rgba(150,170,200,.8)';c.lineWidth=1.3;c.stroke();c.fillStyle='rgba(255,255,255,.4)';c.fillRect(x-R*.55,y-2.5,8,1.8);c.restore();}
+    c.fillStyle='#c9d1dd';[-1,1].forEach(s=>{c.beginPath();c.arc(x+s*R*.95,y+1,2.4,0,7);c.fill();});
+  }
+}
+function drawPlayer(c,K,P,view,ph,pose){
+  pose=pose||'skate';
+  const s=Math.sin(ph),bob=-2.5*Math.abs(Math.sin(ph))+ (pose==='skate'?0:0),feetY=238;
+  const crouch=8; // knees bent, torso low like a real skater
+  c.save();
+  // shadow
+  c.fillStyle='rgba(20,40,70,.22)';c.beginPath();c.ellipse(96,feetY+1,46,9,0,0,7);c.fill();
+  const hipY=148+crouch+bob, sh=3*s; // shoulder sway
+  let fl=[96-15-30*Math.max(0,s),feetY], fr=[96+15+30*Math.max(0,-s),feetY];
+  const liftL=s>.75?(s-.75)*16:0, liftR=-s>.75?(-s-.75)*16:0;
+  if(pose==='shot'){fl=[96-30,feetY];fr=[96+26,feetY];}
+  const front=view==='front';
+  // stick goes behind the body when he skates away
+  const top=[96-20+sh,hipY-14],bot=[96+14+sh+6*s,hipY+6];
+  const heel=pose==='shot'?[96+40,feetY-3]:[96+34+10*s,feetY-3],toe=pose==='shot'?[96+62,feetY-1]:[96+58+10*s,feetY-2];
+  if(!front)stick(c,[top[0]+4,top[1]],heel,toe);
+  leg(K,c,96-14,hipY,fl[0],fl[1],liftL);
+  leg(K,c,96+14,hipY,fr[0],fr[1],liftR);
+  // pants (breezers): wide, with a side stripe
+  part(c,poly([[96-35,hipY-22],[96+35,hipY-22],[96+35+3*Math.max(0,-s),hipY+20],[96+20+6*Math.max(0,-s),hipY+28],[96+3,hipY+16],[96-3,hipY+16],[96-20-6*Math.max(0,s),hipY+28],[96-35-3*Math.max(0,s),hipY+20]]),K.pants,{box:[60,hipY-22,72,50]});
+  c.fillStyle=K.pantsStripe;[-1,1].forEach(d=>{c.beginPath();c.moveTo(96+d*34,hipY-18);c.lineTo(96+d*30,hipY-18);c.lineTo(96+d*29,hipY+22);c.lineTo(96+d*34,hipY+19);c.closePath();c.fill();});
+  // torso: shoulder pads make it broad, jersey hangs over the pants
+  const shY=84+crouch+bob;
+  part(c,cc=>{cc.moveTo(96-38+sh,shY+6);cc.quadraticCurveTo(96-40+sh,shY-6,96-22+sh,shY-8);cc.lineTo(96+22+sh,shY-8);cc.quadraticCurveTo(96+40+sh,shY-6,96+38+sh,shY+6);cc.lineTo(96+33,hipY-12);cc.quadraticCurveTo(96,hipY-6,96-33,hipY-12);},K.jersey,{box:[56,shY-10,80,hipY-shY+10]});
+  // yoke and hem stripes
+  c.save();c.beginPath();c.moveTo(96-38+sh,shY+6);c.quadraticCurveTo(96-40+sh,shY-6,96-22+sh,shY-8);c.lineTo(96+22+sh,shY-8);c.quadraticCurveTo(96+40+sh,shY-6,96+38+sh,shY+6);c.lineTo(96+33,hipY-12);c.quadraticCurveTo(96,hipY-6,96-33,hipY-12);c.closePath();c.clip();
+  c.fillStyle=K.yoke;c.beginPath();c.moveTo(56,shY-10);c.lineTo(136,shY-10);c.lineTo(136,shY+8);c.quadraticCurveTo(96,shY+16,56,shY+8);c.closePath();c.fill();
+  c.fillStyle=K.stripe;c.fillRect(56,hipY-26,80,5);c.fillStyle=K.stripe2;c.fillRect(56,hipY-20,80,3);
+  // fabric folds
+  c.strokeStyle='rgba(0,0,0,.14)';c.lineWidth=1.6;[[-14,10],[12,14],[-2,20]].forEach(([dx,dy])=>{c.beginPath();c.moveTo(96+dx,shY+dy+6);c.quadraticCurveTo(96+dx+4,shY+dy+20,96+dx-2,shY+dy+34);c.stroke();});
+  c.restore();
+  c.lineWidth=2.2;c.strokeStyle=OUT;c.beginPath();c.moveTo(96-38+sh,shY+6);c.quadraticCurveTo(96-40+sh,shY-6,96-22+sh,shY-8);c.lineTo(96+22+sh,shY-8);c.quadraticCurveTo(96+40+sh,shY-6,96+38+sh,shY+6);c.lineTo(96+33,hipY-12);c.quadraticCurveTo(96,hipY-6,96-33,hipY-12);c.closePath();c.stroke();
+  if(front){ // crest
+    part(c,cc=>cc.arc(96+sh*.5,shY+28,11,0,7),K.crestBg,{box:[85,shY+17,22,22],lw:1.6});
+    c.fillStyle=K.crestFg;c.font="bold 12px 'Arial Black', Arial";c.textAlign='center';c.fillText(K.crest,96+sh*.5,shY+33);
+  }else{ // nameplate and big number
+    c.fillStyle=K.num;c.font="bold 8px Arial";c.textAlign='center';c.fillText(P.name,96+sh,shY+4);
+    c.font="bold 30px 'Arial Black', Arial";c.lineWidth=3;c.strokeStyle=K.numOut;c.strokeText(P.num,96+sh,shY+40);c.fillText(P.num,96+sh,shY+40);
+  }
+  // arms: upper arm, elbow pad, forearm into the gloves on the stick
+  const shL=[96-34+sh,shY+4],shR=[96+34+sh,shY+4];
+  const gT=pose==='shot'?[96+4,hipY-36]:[top[0],top[1]],gB=pose==='shot'?[96+30,hipY-2]:[bot[0],bot[1]];
+  const elL=[shL[0]-6,(shL[1]+gT[1])/2+2],elR=[shR[0]+4,(shR[1]+gB[1])/2];
+  if(front){
+    const st=pose==='shot'?[[96+4,hipY-42],heel,toe]:[[top[0]-2,top[1]-6],heel,toe];
+    limb(c,shL[0],shL[1],elL[0],elL[1],10,8.5,K.sleeve);limb(c,elL[0],elL[1],gT[0],gT[1],8.5,7.5,K.sleeve);
+    limb(c,shR[0],shR[1],elR[0],elR[1],10,8.5,K.sleeve);limb(c,elR[0],elR[1],gB[0],gB[1],8.5,7.5,K.sleeve);
+    [elL,elR].forEach(e=>{c.fillStyle=K.stripe;c.beginPath();c.ellipse(e[0],e[1],9,3.6,0,0,7);c.fill();});
+    stick(c,st[0],st[1],st[2]);
+    glove(c,K,gT[0],gT[1],-.3);glove(c,K,gB[0],gB[1],.2);
+    // shoulder numbers
+    c.fillStyle=K.num;c.font="bold 8px Arial";c.textAlign='center';c.fillText(P.num,shL[0]+2,shL[1]+3);c.fillText(P.num,shR[0]-2,shR[1]+3);
+  }else{
+    limb(c,shL[0],shL[1],elL[0]+2,elL[1],10,8.5,K.sleeve);limb(c,shR[0],shR[1],elR[0]-2,elR[1],10,8.5,K.sleeve);
+    [elL,elR].forEach(e=>{c.fillStyle=K.stripe;c.beginPath();c.ellipse(e[0],e[1],9,3.6,0,0,7);c.fill();});
+    glove(c,K,elL[0]+4,elL[1]+18,.2);glove(c,K,elR[0]-4,elR[1]+18,-.2);
+  }
+  head(c,K,P,96+sh,shY-30,front?'front':'back');
+  c.restore();
+}
+// Paddy Hatricks, North Atlantic Gales home
+const K={jersey:'#0f7d86',yoke:'#0b5f66',sleeve:'#0f7d86',stripe:'#e8fbff',stripe2:'#0b5f66',pants:'#123a4a',pantsStripe:'#e8fbff',
+  sock:'#0f7d86',sockStripe:'#e8fbff',sockStripe2:'#0b5f66',glove:'#123a4a',gloveCuff:'#0f7d86',helm:'#0f7d86',helm2:'#e8fbff',
+  num:'#ffffff',numOut:'#0b5f66',crestBg:'#e8fbff',crestFg:'#0f7d86',crest:'G'};
+const P={skin:'#e8c39a',hair:'#b5562a',freckles:true,stubble:true,visor:'dark',num:19,name:'HATRICKS'};
+window.render=(rows)=>{
+  const c=document.getElementById('c'),S=2,cols=Math.max(...rows.map(r=>r.length));
+  c.width=FW*S*cols;c.height=FH*S*rows.length;const x=c.getContext('2d');x.scale(S,S);
+  rows.forEach((r,j)=>r.forEach((f,i)=>{x.save();x.translate(i*FW,j*FH);drawPlayer(x,K,P,f.view,f.ph,f.pose);x.restore();}));
+};
+</script></body></html>
