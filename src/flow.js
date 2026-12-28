@@ -860,30 +860,116 @@ function heroFrame(t){
   const dpr=Math.min(2,window.devicePixelRatio||1),pw=Math.round(r.width*dpr),ph=Math.round(r.height*dpr);
   if(c.width!==pw||c.height!==ph){c.width=pw;c.height=ph;}
   const hc=c.getContext('2d'),s=Math.max(pw/W,ph/H),ox=(pw/s-W)/2,oy=(ph/s-H)*.7; // cover, cropping more off the top crowd than the near ice: fill the box, crop the overflow evenly
-  const P=id=>ALLSTARS.find(p=>p.id===id)||{};
-  const pad=P('paddy'),dea=P('deacon'),fri=P('frida');
-  const netY=RB.t+78,ph2=t/26;
-  // Paddy weaves a little, Deacon shuffles to mirror him
-  const px=RX.cx+40+Math.sin(t/900)*34,py=RB.b-50,dx=RX.cx+18+Math.sin(t/900-.5)*22,dy=RB.t+210;
   const keep=ctx,cam={...CAMV},hype=crowdHype;
   try{
     ctx=hc;hc.setTransform(1,0,0,1,0,0);hc.clearRect(0,0,pw,ph);hc.setTransform(s,0,0,s,ox*s,oy*s);
-    camFollow({x:-200,rise:-.45,zoom:1.4,fx:RX.cx+20,fy:RB.t+186,tx:W/2,ty:245,k:1},0,true);
-    crowdHype=.5+.12*Math.sin(t/2600);
-    drawArena3D();drawBoards3D();drawIce3D(netY,false);
-    const ents=[
-      {y:netY,d:()=>drawNet3D(netY,false)},
-      {y:netY+16,d:()=>drawGoalie3D(RX.cx+Math.sin(t/900-.3)*10,netY+16,{col:C.riv,dark:C.rivDark,...helmOf(fri),skin:fri.skin,num:fri.num,braid:fri.braid,view:'front'})},
-      {y:dy,d:()=>drawSkater3D(dx,dy,{col:C.riv,dark:C.rivDark,...helmOf(dea),skin:dea.skin,fh:dea.fh,num:dea.num,view:'front',flip:px>dx?1:-1,vx:0,ph:ph2*.5})},
-      {y:py,d:()=>{
-        // speed streaks behind him
-        const q=proj(px,py);hc.strokeStyle='rgba(255,255,255,.55)';hc.lineCap='round';
-        for(let i=0;i<4;i++){const o=(i-1.5)*9*q.s,len=(26+((t/40+i*13)%18))*q.s;hc.lineWidth=2.2*q.s;hc.beginPath();hc.moveTo(q.x+o,q.y+6*q.s);hc.lineTo(q.x+o*1.3,q.y+6*q.s+len);hc.stroke();}
-        drawSkater3D(px,py,{col:C.you,dark:C.youDark,...helmOf(pad),skin:pad.skin,fh:pad.fh,num:pad.num,view:'back',flip:Math.cos(t/900)>0?1:-1,vx:Math.cos(t/900)*120,ph:ph2,lean:Math.cos(t/900)*.5});}},
-      {y:py+3,d:()=>drawPuck3D(px+(Math.cos(t/900)>0?30:-30),py+3,0)},
-    ];
-    ents.sort((a,b)=>a.y-b.y).forEach(e=>e.d());
+    heroReel(t,hc,s,ox,oy,pw,ph);
   }finally{ctx=keep;Object.assign(CAMV,cam);crowdHype=hype;}
+}
+/* ---------- 3PC highlight reel (v0.18.4): the title banner cycles made-up plays from around the league ----------
+   Goals, big hits, glove saves, wraparounds and jersey-pull fights. Each clip re-casts real players from two crews in their
+   home and away kits, plays about 5 seconds, and a broadcast stinger wipes to the next. */
+const REEL={i:-1,t0:0,cast:null,order:[]};
+const REEL_LEN=5200,REEL_KINDS=['goal','hit','save','fight','wrap'];
+function reelCast(kind){
+  const crews=CREWS.slice().sort(()=>rnd()-.5),A=crews[0],B=crews[1];
+  const fin=kind==='fight'?(chance(.5)?A.enf:A.fin):A.fin;
+  return {kind,a:fin,aK:homeKit(crewKit(fin)),e:B.enf,eK:awayKit(crewKit(B.enf)),g:B.gol,gK:awayKit(crewKit(B.gol)),
+    side:chance(.5)?1:-1,top:chance(.5)};
+}
+function reelCaption(c){
+  const a=lastName(c.a).toUpperCase(),e=lastName(c.e).toUpperCase(),g=lastName(c.g).toUpperCase();
+  const pick=arr=>arr[(c.a.num+c.e.num)%arr.length];
+  return {goal:pick([`${a} goes bar down on ${g}`,`${a} picks the corner on ${g}`,`${a} snipes it past ${g}`]),
+    hit:pick([`${e} lays out ${a} at center ice`,`${e} sends ${a} into next week`,`${e} with the open ice hit on ${a}`]),
+    save:pick([`${g} robs ${a} with the glove`,`${g} flashes the leather on ${a}`,`${g} says no to ${a}`]),
+    fight:pick([`${a} and ${e} drop the mitts`,`${e} grabs a fistful of ${a}'s sweater`,`Jersey over the head: ${a} vs ${e}`]),
+    wrap:pick([`${a} wraps it around on ${g}`,`${a} beats ${g} to the post`,`${a} goes around the cage and tucks it`])}[c.kind];
+}
+function heroReel(t,hc,s,ox,oy,pw,ph){
+  if(REEL.i<0||t-REEL.t0>REEL_LEN){
+    if(!REEL.order.length)REEL.order=REEL_KINDS.slice().sort(()=>rnd()-.5);
+    REEL.i++;REEL.t0=t;REEL.cast=reelCast(REEL.order.shift());REEL.cap=reelCaption(REEL.cast);
+  }
+  const ck=REEL.cast&&REEL.cast.kind,near=ck==='goal'||ck==='save'||ck==='wrap';
+  const CAMR={x:-160,rise:-.42,zoom:near?1.6:1.62,fx:RX.cx+10,fy:RB.t+(near?160:240),tx:W/2,ty:near?225:240,k:1};
+  camFollow(CAMR,0,true);
+  const c=REEL.cast,lt=(t-REEL.t0)/REEL_LEN,u=x=>clamp(x,0,1),ease=x=>x*x*(3-2*x);
+  const netY=RB.t+78,cx=RX.cx,sd=c.side,sph=t/26;
+  const sk=(p,k,x,y,o)=>drawSkater3D(x,y,{...k,...helmOf(p),visor:p.visor||null,skin:p.skin,fh:p.fh,num:p.num,flip:1,vx:0,ph:0,...o});
+  let hype=.45,flash=0;const E=[];
+  // goalie position and mood, overridden per clip
+  let gx=cx+Math.sin(t/700)*6,gFlash=false;
+  if(c.kind==='goal'||c.kind==='save'){
+    const sh=.55; // shot moment
+    const k=ease(u(lt/sh)),ax=cx+sd*(100-70*k),ay=netY+300-(180)*k;
+    const aim=cx+(c.kind==='goal'?-sd*42:-sd*30);
+    gx=cx+sd*12*k+(lt>sh?(c.kind==='goal'?sd*16:-sd*30)*ease(u((lt-sh)/.08)):0);
+    const pf=u((lt-sh)/.1),pxx=lt<sh?ax-sd*26:lerp(ax-sd*26,aim,pf),pyy=lt<sh?ay+2:lerp(ay+2,netY+(c.kind==='goal'?-4:16),pf),pz=lt<sh?0:Math.sin(pf*Math.PI*.8)*24+pf*10;
+    E.push({y:ay,d:()=>sk(c.a,c.aK,ax,ay,{view:'back',vx:-sd*80*(1-k),ph:sph,lean:-sd*.3*(1-k)})});
+    E.push({y:pyy,d:()=>{if(!(c.kind==='save'&&lt>sh+.1))drawPuck3D(pxx,pyy,pz);}});
+    E.push({y:netY+215,d:()=>sk(c.e,c.eK,cx-sd*130+lt*sd*50,netY+215,{view:'front',ph:sph*.6})});
+    if(lt>sh+.1){hype=c.kind==='goal'?1:.85;flash=c.kind==='goal'?1-u((lt-sh-.1)/.5):0;gFlash=c.kind==='save'&&lt<sh+.45;}
+  }else if(c.kind==='hit'){
+    const hitAt=.5,y0=netY+215,k=u(lt/hitAt);
+    const ax=lt<hitAt?cx-sd*170+sd*170*ease(k):cx+sd*(18+60*ease(u((lt-hitAt)/.3))),ay=y0+(lt<hitAt?0:-10*ease(u((lt-hitAt)/.3)));
+    const ex=lt<hitAt?cx+sd*170-sd*162*ease(k):cx+sd*(8+10*u((lt-hitAt)/.4)),ey=y0+8;
+    const spin=lt<hitAt?0:Math.min(1.5,(lt-hitAt)*9)*sd;
+    E.push({y:ay,d:()=>sk(c.a,c.aK,ax,ay,{view:'front',flip:-sd,vx:sd*120,ph:sph,spin})});
+    E.push({y:ey,d:()=>sk(c.e,c.eK,ex,ey,{view:'front',flip:sd,vx:-sd*120,ph:sph,lean:lt<hitAt?sd*.4:0})});
+    if(lt<hitAt)E.push({y:ay+2,d:()=>drawPuck3D(ax+sd*22,ay+2,0)});
+    else{const pf=u((lt-hitAt)/.4);E.push({y:ay,d:()=>drawPuck3D(cx+sd*(20+140*pf),y0-40*pf,0)});
+      if(lt<hitAt+.18){const q=proj(cx+sd*10,y0,26),r=(20+(lt-hitAt)*500)*q.s;E.push({y:y0+20,d:()=>{ctx.save();ctx.globalAlpha=1-u((lt-hitAt)/.18);ctx.fillStyle='#fff3b0';ctx.beginPath();
+        for(let i=0;i<16;i++){const a=i*Math.PI/8,rr=i%2?r*.45:r;ctx.lineTo(q.x+Math.cos(a)*rr,q.y+Math.sin(a)*rr*.8);}ctx.closePath();ctx.fill();ctx.restore();}});}
+      hype=1;}
+  }else if(c.kind==='fight'){
+    const y0=netY+220,lunge=Math.sin(t/180),who=Math.sin(t/900)>0;
+    const ax=cx-24+(who?lunge*8:0),ex=cx+24-(!who?lunge*8:0);
+    // gloves and a stick on the ice
+    E.push({y:y0+30,d:()=>{[[-60,40],[52,46],[-30,58]].forEach(([dx,dy],i)=>{const q=proj(cx+dx,y0+dy);ctx.fillStyle=i===2?'#2a2a2a':(i?c.eK.col:c.aK.col);ctx.beginPath();ctx.ellipse(q.x,q.y,9*q.s,5*q.s,.3*i,0,7);ctx.fill();});
+      const a=proj(cx+70,y0+20),b=proj(cx+10,y0+60);ctx.strokeStyle='#8a5a2b';ctx.lineWidth=4*a.s;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}});
+    E.push({y:y0,d:()=>sk(c.a,c.aK,ax,y0,{view:'front',flip:1,stick:false,lean:who?.35*lunge:-.15})});
+    E.push({y:y0+1,d:()=>sk(c.e,c.eK,ex,y0,{view:'front',flip:-1,stick:false,lean:who?.15:-.35*lunge})});
+    // the jersey pull: a fistful of sweater stretched between them
+    E.push({y:y0+2,d:()=>{const p1=proj(ex-8,y0,30),p2=proj(ax+6,y0,34),w=6*p1.s;ctx.fillStyle=c.eK.col; /* his sweater, yanked toward the other guy's fist */ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(p1.x,p1.y-w);ctx.quadraticCurveTo((p1.x+p2.x)/2,(p1.y+p2.y)/2-w*2,p2.x,p2.y-w*.4);ctx.lineTo(p2.x,p2.y+w*.4);ctx.quadraticCurveTo((p1.x+p2.x)/2,(p1.y+p2.y)/2+w,p1.x,p1.y+w);ctx.closePath();ctx.fill();ctx.stroke();}});
+    if(lunge>.85){const q=proj(who?ex-4:ax+4,y0,40);E.push({y:y0+3,d:()=>{ctx.fillStyle='#fff3b0';ctx.font=`${Math.round(14*q.s)}px 'Russo One'`;ctx.textAlign='center';ctx.fillText(chance(.5)?'POW':'WHAM',q.x,q.y);}});}
+    hype=1;
+  }else{ // wrap
+    const sdw=sd,hw=MOUTH_HALF+40,back=netY-60;
+    const P=[[cx+sdw*170,netY+250],[cx+sdw*(hw+20),netY+60],[cx+sdw*(hw+12),back],[cx-sdw*(hw+12),back],[cx-sdw*(MOUTH_HALF+26),netY+28]];
+    const tt=u(lt/.7)*(P.length-1),i=Math.min(P.length-2,Math.floor(tt)),f=ease(tt-i);
+    const ax=lerp(P[i][0],P[i+1][0],f),ay=lerp(P[i][1],P[i+1][1],f);
+    gx=cx+clamp((ax-cx)*.7,-MOUTH_HALF+10,MOUTH_HALF-10)*(lt<.7?1:1)+(lt>.72?sdw*0:0);
+    if(lt<.6)gx=cx+sdw*Math.min(MOUTH_HALF-12,40); // goalie hugs the near post, a beat late across
+    else gx=lerp(cx+sdw*(MOUTH_HALF-12),cx-sdw*(MOUTH_HALF-20),u((lt-.6)/.25));
+    E.push({y:ay,d:()=>sk(c.a,c.aK,ax,ay,{view:ay<netY?'front':'back',vx:(P[i+1][0]-P[i][0])>0?80:-80,ph:sph,lean:i>=2?-sdw*.45:0})});
+    const tuck=u((lt-.72)/.08);
+    E.push({y:ay+2,d:()=>drawPuck3D(lt<.72?ax-sdw*14:lerp(ax,cx-sdw*20,tuck),lt<.72?ay+2:lerp(ay,netY-4,tuck),0)});
+    if(lt>.8){hype=1;flash=1-u((lt-.8)/.4);}
+  }
+  E.push({y:netY,d:()=>drawNet3D(netY,false)});
+  E.push({y:netY+16,d:()=>drawGoalie3D(gx,netY+16,{...c.gK,...helmOf(c.g),visor:c.g.visor||null,skin:c.g.skin,num:c.g.num,braid:c.g.braid,view:'front',flash:gFlash})});
+  camFollow(CAMR,0,true);
+  crowdHype=hype;
+  drawArena3D();drawBoards3D();drawIce3D(netY,false);
+  // red goal light glow behind the net
+  if(flash>0){const q=proj(cx,netY-30,60);const g=ctx.createRadialGradient(q.x,q.y,2,q.x,q.y,120*q.s);g.addColorStop(0,`rgba(255,60,60,${.55*flash})`);g.addColorStop(1,'rgba(255,60,60,0)');ctx.fillStyle=g;ctx.fillRect(q.x-130*q.s,q.y-130*q.s,260*q.s,260*q.s);}
+  E.sort((a,b)=>a.y-b.y).forEach(e=>e.d());
+  // broadcast lower third and the stinger between clips, in screen pixels
+  hc.setTransform(1,0,0,1,0,0);
+  const k=Math.min(pw/1000,ph/420),by=ph*.86,inA=u((t-REEL.t0)/350),outA=u((REEL.t0+REEL_LEN-t)/300),al=Math.min(inA,outA);
+  hc.save();hc.globalAlpha=al;hc.font=`${Math.round(13*k)}px 'Russo One'`;
+  const tag='3PC HIGHLIGHTS',cap=REEL.cap.toUpperCase();
+  hc.font=`${Math.round(20*k)}px 'Russo One'`;const cw=hc.measureText(cap).width;hc.font=`${Math.round(13*k)}px 'Russo One'`;const tw=hc.measureText(tag).width;
+  const w=Math.max(cw,tw)+60*k,x0=pw*.07+(1-inA)*-40*k;
+  hc.fillStyle='rgba(7,11,22,.78)';hc.fillRect(x0,by-30*k,w,58*k);
+  hc.fillStyle='#f2c03a';hc.fillRect(x0,by-30*k,6*k,58*k);hc.fillRect(x0,by+26*k,w,2*k);
+  hc.textAlign='left';hc.fillStyle='#f2c03a';hc.fillText(tag,x0+22*k,by-10*k);
+  hc.fillStyle='#e9fbff';hc.font=`${Math.round(20*k)}px 'Russo One'`;hc.fillText(cap,x0+22*k,by+16*k);
+  hc.restore();
+  const st=(t-REEL.t0)/220;
+  if(st<1){hc.save();hc.fillStyle='#f2c03a';hc.globalAlpha=.9;const xx=pw*(st*1.4-.3);hc.beginPath();hc.moveTo(xx,0);hc.lineTo(xx+pw*.25,0);hc.lineTo(xx+pw*.15,ph);hc.lineTo(xx-pw*.1,ph);hc.closePath();hc.fill();hc.restore();}
 }
 function heroLoop(t){
   requestAnimationFrame(heroLoop);
