@@ -148,7 +148,8 @@ function drawBody(c,K,P,view,ph,pose){
   // torso: shoulder pads make it broad, jersey hangs over the pants
   const shY=84+crouch+bob;
   if(!front){ // from behind his arms reach forward to the stick, so they go behind his back: only the shoulders and elbows show
-    arm(c,K,P,[96-34+sh,shY+4],[96-44+sh,shY+36],[96-24,hipY-8],false);arm(c,K,P,[96+34+sh,shY+4],[96+44+sh,shY+36],[96+26,hipY-4],false);
+    // elbows out to the side, forearms turning in and forward so the hands end up hidden in front of him
+    arm(c,K,P,[96-34+sh,shY+4],[96-44+sh,shY+30],[96-20+sh,shY+44],false);arm(c,K,P,[96+34+sh,shY+4],[96+42+sh,shY+34],[96+18+sh,shY+50],false);
   }
   part(c,cc=>{cc.moveTo(96-38+sh,shY+6);cc.quadraticCurveTo(96-40+sh,shY-6,96-22+sh,shY-8);cc.lineTo(96+22+sh,shY-8);cc.quadraticCurveTo(96+40+sh,shY-6,96+38+sh,shY+6);cc.lineTo(96+33,hipY-12);cc.quadraticCurveTo(96,hipY-6,96-33,hipY-12);},K.jersey,{box:[56,shY-10,80,hipY-shY+10]});
   // yoke and hem stripes
@@ -168,10 +169,11 @@ function drawBody(c,K,P,view,ph,pose){
   }
   // arms: upper arm, elbow pad, forearm into the gloves on the stick
   const shL=[96-34+sh,shY+4],shR=[96+34+sh,shY+4];
-  const stTop=pose==='shot'?[96+4,hipY-42]:[top[0]-2,top[1]-6];
+  const stTop=pose==='shot'?[96+4,hipY-42]:[96-22+sh,hipY-34];
   const onStick=f=>[stTop[0]+(heel[0]-stTop[0])*f,stTop[1]+(heel[1]-stTop[1])*f];
-  const gT=onStick(.07),gB=onStick(.4); // both hands on the stick
-  const elL=[shL[0]-6,(shL[1]+gT[1])/2+2],elR=[shR[0]+4,(shR[1]+gB[1])/2];
+  const gT=onStick(.04),gB=onStick(.5); // both hands on the stick: top hand at the knob, bottom hand reaching well down the shaft
+  // top hand arm: elbow flared out from the body. bottom hand arm: long reach down the shaft
+  const elL=[shL[0]-18,shL[1]+26],elR=[shR[0]+2,shR[1]+30];
   if(front){
     arm(c,K,P,shL,elL,gT,true);arm(c,K,P,shR,elR,gB,true);
     stick(c,stTop,heel,toe);
