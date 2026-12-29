@@ -2,9 +2,11 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.19.5 prototype.
+Current build: v0.19.6 prototype.
 
-v0.19.5: challenge fights pay both ways. After a goal, whoever wins the challenge fight gets +1, by KO or by decision. If the scorer wins, his team gets the +1 and he still goes ON FIRE. Prompts, fight label and rules say so; the mercy check knows a goal can now be worth 3.
+v0.19.6: challengers have to KO. A goon challenging a scorer, or a third man in, only wins with a knockout. If the other guy is still standing at the bell, the challenge is lost and the other side gets the +1 (a scorer who survives also goes ON FIRE). No more decisions on damage. CPU challenges a little less often to match.
+
+v0.19.5: challenge fights pay both ways (superseded in v0.19.6: challenger must KO). If the scorer wins, his team gets the +1 and he still goes ON FIRE. Prompts, fight label and rules say so; the mercy check knows a goal can now be worth 3.
 
 v0.19.4: title line now reads: The 3PC - an international Pro Puck & Pugilist Circuit.
 

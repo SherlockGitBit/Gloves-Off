@@ -379,7 +379,7 @@ body[data-screen="screen-crew"] #walletChip{right:auto;left:12px}
   <div id="kitRow" style="display:none"><span>KIT:</span><button class="segBtn" data-kit="">TEAM</button><button class="segBtn gold" data-kit="home">GOLD HOME</button><button class="segBtn gold" data-kit="away">GOLD AWAY</button></div>
   <div id="record"></div>
   <div id="crewLogos"></div>
-  <div id="ver">v0.19.5 prototype</div>
+  <div id="ver">v0.19.6 prototype</div>
 </div>
 
 <div id="screen-roster" class="screen">
@@ -3557,7 +3557,7 @@ function cpuWantsChallenge(enf,scorer){
   // losing now hands you a point, so the CPU won't gamble a fight that could end the game for you
   const loseEndsIt=score.you+1>=5&&score.you+1-score.cpu>=2;
   if(loseEndsIt&&edge<2)return false;
-  return edge>=4||(desperate&&edge>=0)||(edge>=2&&chance(.5));
+  return edge>=5||(desperate&&edge>=1)||(edge>=3&&chance(.5));
 }
 /* you pick which goon answers when you carry two */
 async function pickGoon(title,body,side,yesLabel,noLabel){
@@ -3596,7 +3596,7 @@ async function runAttempt(att,goon,which){
   let enf;
   if(def==='you'){
     enf=await pickGoon('ANSWER THE BELL?',
-      `They scored. Go after <b>${shortName(atkP)}</b>?<br>Win the fight: <b>+1 for you</b>. Lose: <b>+1 for them</b> and he skates away ON FIRE.<br><i>Challenges left: ${challenges.you}.</i>
+      `They scored. Go after <b>${shortName(atkP)}</b>?<br><b>KO him</b>: +1 for you. No KO: <b>+1 for them</b> and he skates away ON FIRE.<br><i>Challenges left: ${challenges.you}.</i>
       <div class="vs">${enfList('you').map(e=>`<div><b>${shortName(e)}</b>${statLine(e)}</div>`).join('')}<div><b>${shortName(atkP)}</b>${statLine(atkP)}</div></div>`,
       'you','DROP THE GLOVES','LET IT GO');
   }else{
@@ -3607,40 +3607,41 @@ async function runAttempt(att,goon,which){
   if(!enf)return;
   challenges[def]--;
   const pIsDef=def==='you';
-  const fr=await playFight(pIsDef?fightOpts(enf,true,atkP,'CHALLENGE FIGHT · WIN = +1'):fightOpts(atkP,true,enf,'ANSWER THE BELL · WIN = +1'));
+  const fr=await playFight(pIsDef?fightOpts(enf,true,atkP,'CHALLENGE FIGHT · KO HIM = +1'):fightOpts(atkP,true,enf,'ANSWER THE BELL · SURVIVE = +1'));
   trackFight(fr);
-  const defWon=pIsDef?(fr.winner==='p'):(fr.winner==='c');
+  // the challenger has to KO the scorer. Anything short of a KO (clock runs out) is a lost challenge.
+  const defWon=fr.how==='ko'&&(pIsDef?(fr.winner==='p'):(fr.winner==='c'));
   if(!defWon){
-    // the scorer wins the challenge fight (KO or decision, either counts): +1 for his team and he goes ON FIRE. No third man in.
+    // the scorer survives (or KOs the goon): +1 for his team and he goes ON FIRE. No third man in.
     score[att]+=1;onFire[att]=1;
-    await banner(fr.how==='ko'?'DOWN GOES THE GOON!':'HE WINS THE SCRAP!','+1 · '+shortName(atkP)+' is ON FIRE next attempt',1600);
+    await banner(fr.how==='ko'?'DOWN GOES THE GOON!':'NO KNOCKOUT!','+1 · '+shortName(atkP)+' is ON FIRE next attempt',1600);
     return;
   }
   score[def]+=1;
-  await banner(fr.how==='ko'?'KNOCKOUT!':'DECISION!','+1 · the goal gets answered',1600);
+  await banner('KNOCKOUT!','+1 · the goal gets answered',1600);
   /* ---- third man in: only an enforcer avenging his KO'd Finisher. Win = his team gets the point back (same margin
      the goal made). Lose = the champ's team gets another. Once per game. The champ is warmed up: 1.1x punch speed. ---- */
   if(goon||fr.how!=='ko'||thirdMan[att]<=0)return;
   let avenger;
   if(att==='you'){
     avenger=await pickGoon('THIRD MAN IN?',
-      `${shortName(enf)} knocked out <b>${shortName(atkP)}</b>. Send your goon in?<br>Win: <b>+1 for you</b>, the goal's margin is back. Lose: <b>+1 for them</b>. Once per game. ${shortName(enf)} is warmed up and punches a bit faster.
+      `${shortName(enf)} knocked out <b>${shortName(atkP)}</b>. Send your goon in?<br><b>KO him</b>: +1 for you, the goal's margin is back. No KO: <b>+1 for them</b>. Once per game. ${shortName(enf)} is warmed up and punches a bit faster.
       <div class="vs">${enfList('you').map(e=>`<div><b>${shortName(e)}</b>${statLine(e)}</div>`).join('')}<div><b>${shortName(enf)}</b>${statLine(enf)}</div></div>`,
       'you','THIRD MAN IN','LET IT STAND');
   }else{
     const av=bestFighter('cpu');
     const edge=fightPower(av)-fightPower(enf)*1.05;
     const winsIt=score.cpu+1>=5&&score.cpu+1-score.you>=2;     // one more point ends it
-    const go=winsIt?chance(.85):(edge>=2||(score.cpu>score.you&&edge>=-2)||chance(.25));
+    const go=winsIt?chance(.7):(edge>=3||(score.cpu>score.you&&edge>=-2)||chance(.25));
     avenger=go?av:null;
     if(avenger)await banner('THIRD MAN IN!',shortName(avenger)+' comes for '+shortName(enf),1600);
   }
   if(!avenger)return;
   thirdMan[att]--;
   const pIsAv=att==='you';
-  const fr2=await playFight(pIsAv?fightOpts(avenger,true,enf,'THIRD MAN IN · GET IT BACK',false,true):fightOpts(enf,true,avenger,'THIRD MAN IN · HOLD THE POINT',true,false));
+  const fr2=await playFight(pIsAv?fightOpts(avenger,true,enf,'THIRD MAN IN · KO HIM',false,true):fightOpts(enf,true,avenger,'THIRD MAN IN · SURVIVE',true,false));
   trackFight(fr2);
-  const avWon=pIsAv?(fr2.winner==='p'):(fr2.winner==='c');
+  const avWon=fr2.how==='ko'&&(pIsAv?(fr2.winner==='p'):(fr2.winner==='c'));
   if(avWon){score[att]+=1;await banner('POINT BACK!','+1 · '+shortName(avenger)+' evens the ledger',1600);}
   else{score[def]+=1;await banner('DOUBLED UP!','+1 · '+shortName(enf)+' answers again',1600);}
 }
@@ -4369,7 +4370,7 @@ $('practiceBtn').onclick=async()=>{
 const RULES_HTML=`<div style="text-align:left">
     <div style="text-align:center;margin-bottom:8px"><span class="w3pc"><b>3</b>PC</span><br>Welcome to the <b>Professional Pugilist &amp; Puck Circuit</b> (3PC).</div>
     <b>The game.</b> Choose any 3 superstars. The classic squad is a Goalie, a Finisher and an Enforcer, but it's your call: the best goalie stats go in net, the best enforcer stats take goon duty, and the other one shoots. An Enforcer in net is a bad idea, a Finisher in net is worse. First to <b>5</b>, <b>win by 2</b>. A goal is <b>2 points</b>. If the trailing side can't catch up even with its next attempt, the game ends right there. A coin drops from the scoreboard: the <b>comet</b> means you shoot first, the <b>goalie mask</b> means you defend first. Every attempt starts on the light tree.<br><br>
-    <b>Gloves off.</b> Give up a goal and you can send a goon after the scorer, <b>twice per game</b>: win that fight for <b>+1</b>, lose it and the scorer's team gets the <b>+1</b> and he goes <b>ON FIRE</b>: his speed, deke, shot and grit double next attempt (10 is still the max). If your goon <b>knocks out</b> their Finisher, their goon can come in as the <b>THIRD MAN IN</b>, once per game: if he wins, his team gets <b>+1</b> back, if he loses, yours gets another. A Finisher who beats your goon can't be avenged. Rounds <b>4, 6 and on are GOON ROUNDS</b>: the enforcers take the attempts. Goons score with <b>slap shots from distance</b>, longer reach means a harder clapper.<br><br>
+    <b>Gloves off.</b> Give up a goal and you can send a goon after the scorer, <b>twice per game</b>: <b>knock him out</b> for <b>+1</b>. If he's still standing when the clock runs out, the scorer's team gets the <b>+1</b> and he goes <b>ON FIRE</b>: his speed, deke, shot and grit double next attempt (10 is still the max). If your goon <b>knocks out</b> their Finisher, their goon can come in as the <b>THIRD MAN IN</b>, once per game: he has to <b>KO</b> your goon to get <b>+1</b> back, otherwise yours gets another. A Finisher who beats your goon can't be avenged. Rounds <b>4, 6 and on are GOON ROUNDS</b>: the enforcers take the attempts. Goons score with <b>slap shots from distance</b>, longer reach means a harder clapper.<br><br>
     <b>Attacking:</b> left stick skates. Hold one direction and you hit a <b>BURST</b> (on a controller, squeeze a trigger to burst any time). The meter above the stick is your gas: it refills when you ease off. Right stick dekes, <b>flick it up to shoot</b>. Good dekers make goons bite, dangle mid-hit, and slip stick checks. Get past the goon and the goalie's <b>1ON1</b> aura starts working on you.<br><br>
     <b>Defending:</b> your net is at the bottom. <b>SWITCH</b> swaps goon and goalie. <b>BODY CHECK</b> is a flick at the man: right read lays him out. On a controller, pull the right stick all the way back until it says LOADED, then snap it through at him. <b>POKE</b> is the safe jab up close.<br><br>
     <b>Fighting:</b> left stick moves you. DODGE is safe and sets up a counter. PARRY at the last instant of his windup pulls his jersey over his head. Finishers hit softer but punch faster. Mashing punch on a big man gets shrugged off.<br><br>
