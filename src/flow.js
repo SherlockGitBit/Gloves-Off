@@ -396,9 +396,10 @@ function openCard(p){
     <div class="cname">${p.name}</div><div class="ctown">📍 ${p.town||''}${p.club?` · <span style="color:#9fe3ff">${p.club}</span>`:''}</div><div class="cbio">${p.bio||''}</div>
     <div class="cflav">“${p.flavor}”</div>${statGrid(p)}<div class="tapClose">TAP ANYWHERE TO CLOSE</div></div>`;
   const pr=ask(ROLE_NAME[p.role]+' CARD',body,
-    [{label:isSel(p)?'ON YOUR SQUAD':'ADD TO SQUAD',value:'add'}],{dismiss:true});
+    pickup?(pickTaken(p)?[]:[{label:pickup.turn==='you'&&pickup.you.length<3?'DRAFT HIM':'NOT YOUR PICK',value:'add'}])
+      :[{label:isSel(p)?'ON YOUR SQUAD':'ADD TO SQUAD',value:'add'}],{dismiss:true});
   const top=$('bigTop');if(top)top.prepend(headCanvas(p,top.clientWidth,top.clientHeight));
-  pr.then(v=>{if(v==='add'&&!isSel(p)){tapPick(p);refreshRoster();}});
+  pr.then(v=>{if(v!=='add')return;if(pickup){draftTap(p);return;}if(!isSel(p)){tapPick(p);refreshRoster();}});
 }
 const cardEls=new Map();
 function buildRow(rowEl,list){
@@ -409,9 +410,12 @@ function buildRow(rowEl,list){
     d.innerHTML=`<div class="cTop">${cardTopHTML(p)}</div><div class="cname">${p.name}</div><div class="ctown">📍 ${p.town||''}</div><div class="cbio">${p.flavor}</div>${statRows(p,ROLE_STATS[p.role],sg.top)}`;
     const top=d.querySelector('.cTop');
     top.prepend(headCanvas(p,208,118));
-    let lastTap=0,snap=null;
+    let lastTap=0,snap=null,tmr=0;
     d.onclick=()=>{
       const now=Date.now();
+      if(pickup){ // draft: single tap drafts (after a beat, so a double tap can open the card instead)
+        if(now-lastTap<330){clearTimeout(tmr);lastTap=0;openCard(p);return;}
+        lastTap=now;tmr=setTimeout(()=>draftTap(p),300);return;}
       if(now-lastTap<330&&snap){sel.picks=snap;snap=null;lastTap=0;refreshRoster();openCard(p);return;}
       lastTap=now;snap=sel.picks.slice();
       tapPick(p);refreshRoster();
@@ -420,6 +424,7 @@ function buildRow(rowEl,list){
   });
 }
 function refreshRoster(){
+  if(pickup){refreshDraft();return;}
   cardEls.forEach((d,p)=>d.classList.toggle('sel',isSel(p)));
   const n=sel.picks.length;
   let note='PICK '+(3-n)+' MORE';
@@ -446,7 +451,7 @@ buildRow($('rowEnf'),ENFORCERS);
 buildRow($('rowGol'),GOALIES);
 ['rowFin','rowEnf','rowGol'].forEach(id=>addRowArrow($(id)));
 function randomSquad(){sel.picks=[pick(FINISHERS),pick(ENFORCERS),pick(GOALIES)];}
-$('randBtn').onclick=()=>{randomSquad();refreshRoster();};
+$('randBtn').onclick=()=>{if(pickup){redraft();return;}randomSquad();refreshRoster();};
 $('rosterMenu').onclick=()=>{cupMode=false;show('screen-title');$('record').textContent=recordLine();checkRotate();};
 function cpuSquad(you){
   const avoid=p=>chance(.8)?p:null;
@@ -454,6 +459,86 @@ function cpuSquad(you){
   const e1=pick(ENFORCERS.filter(p=>p!==avoid(you.enf)));
   // the CPU always plays it straight: one of each, never doubles up
   return {fin:f,enf:e1,enf2:null,gol:pick(GOALIES.filter(p=>p!==avoid(you.gol)))};
+}
+/* ============ QUICKPLAY = PICKUP GAME (v0.20.0), NFL Street style schoolyard draft.
+   A random pool: every position gets a random number of options (2 to 6 of the 8). Coin flip for first pick, then you and
+   the CPU alternate until each side has three. Take anybody: steal both goalies if you want. One RE-DRAFT each, before the
+   first pick. Code of the Cup still uses the full board. ============ */
+let pickup=null;
+const rosterHeadTxt={h:$('rosterHead').querySelector('h2').textContent,sub:$('rosterHead').querySelector('.hsub').textContent};
+const roleLbls=[...document.querySelectorAll('#rosterScroll .roleLbl')].map(el=>({el,html:el.innerHTML}));
+function rollPool(){const n=()=>2+((rnd()*5)|0);return{fin:shuffle(FINISHERS).slice(0,n()),enf:shuffle(ENFORCERS).slice(0,n()),gol:shuffle(GOALIES).slice(0,n())};}
+function showRows(fin,enf,gol){
+  cardEls.clear();buildRow($('rowFin'),fin);buildRow($('rowEnf'),enf);buildRow($('rowGol'),gol);
+  requestAnimationFrame(()=>['rowFin','rowEnf','rowGol'].forEach(id=>{$(id).scrollLeft=0;$(id)._arrowUpd&&$(id)._arrowUpd();}));
+}
+function fullBoard(){
+  pickup=null;showRows(FINISHERS,ENFORCERS,GOALIES);
+  $('rosterHead').querySelector('h2').textContent=rosterHeadTxt.h;$('rosterHead').querySelector('.hsub').textContent=rosterHeadTxt.sub;
+  roleLbls.forEach(r=>r.el.innerHTML=r.html);$('randBtn').textContent='RANDOM';$('randBtn').disabled=false;refreshRoster();
+}
+const pickTaken=p=>pickup&&(pickup.you.includes(p)||pickup.cpu.includes(p));
+function newDraft(keepRe){
+  const re=keepRe||{you:1,cpu:1};
+  pickup={pool:rollPool(),you:[],cpu:[],turn:chance(.5)?'you':'cpu',re,busy:false};
+  sel.picks=[];
+  showRows(pickup.pool.fin,pickup.pool.enf,pickup.pool.gol);
+  $('rosterHead').querySelector('h2').textContent='PICKUP GAME';
+  $('rosterHead').querySelector('.hsub').textContent='Coin flip for first pick, then take turns. Tap to draft · double tap for the full card';
+  const k=['fin','enf','gol'];
+  roleLbls.forEach((r,i)=>r.el.innerHTML=r.html.replace(/<small>[\s\S]*<\/small>/,`<small>${pickup.pool[k[i]].length} in the pool</small>`));
+  refreshDraft();
+  if(pickup.turn==='cpu')cpuDraftSoon();
+}
+function startPickup(){newDraft();}
+function redraft(){
+  if(!pickup||pickup.you.length||pickup.cpu.length||pickup.re.you<=0||pickup.busy)return;
+  pickup.re.you--;newDraft(pickup.re);
+}
+function refreshDraft(){
+  const P=pickup;
+  cardEls.forEach((d,p)=>{d.classList.toggle('sel',P.you.includes(p));d.classList.toggle('cpuTook',P.cpu.includes(p));});
+  const done=P.you.length>=3&&P.cpu.length>=3;
+  const sn=q=>shortName(q).toUpperCase();
+  let note;
+  if(done){const L=lineup(P.you);note='SHOOTER '+sn(L.fin)+' · GOON '+sn(L.enf)+' · NET '+sn(L.gol);}
+  else note=(P.you.length+P.cpu.length===0?(P.turn==='you'?'YOU WON THE FLIP · ':'CPU WON THE FLIP · '):'')+(P.turn==='you'?'YOUR PICK':'CPU IS PICKING...');
+  $('squadNote').textContent=P.you.length+'/3 · '+note;
+  $('squadNote').classList.toggle('ok',done||P.turn==='you');
+  $('startBtn').disabled=!done;
+  const canRe=!P.you.length&&!P.cpu.length&&P.re.you>0;
+  $('randBtn').textContent=P.re.you>0?'RE-DRAFT':'NO RE LEFT';$('randBtn').disabled=!canRe;
+}
+function draftTap(p){
+  const P=pickup;if(!P||P.turn!=='you'||P.busy||pickTaken(p)||P.you.length>=3)return;
+  P.you.push(p);sel.picks=P.you.slice();sfx.ding&&sfx.ding();
+  P.turn=P.cpu.length<3?'cpu':'you';refreshDraft();
+  if(P.turn==='cpu')cpuDraftSoon();
+}
+// CPU drafts like a captain: fill a position it still needs with the best one left, and grab a position early when the pool is thin
+const roleVal=p=>ROLE_STATS[p.role].reduce((a,k)=>a+p[k],0);
+function cpuDraftPick(){
+  const P=pickup,left=[...P.pool.fin,...P.pool.enf,...P.pool.gol].filter(p=>!pickTaken(p));
+  const has=new Set(P.cpu.map(p=>p.role));
+  const need=left.filter(p=>!has.has(p.role));
+  const list=need.length?need:left;
+  const score=p=>{const sameLeft=left.filter(q=>q.role===p.role).length;return roleVal(p)+(sameLeft<=2?4:0)+rnd()*3;};
+  return list.sort((a,b)=>score(b)-score(a))[0];
+}
+function cpuDraftSoon(){
+  const P=pickup;P.busy=true;
+  // the CPU burns its RE on a pool with no star anywhere (nobody over 30 at their position)
+  if(!P.you.length&&!P.cpu.length&&P.re.cpu>0){
+    const all=[...P.pool.fin,...P.pool.enf,...P.pool.gol];
+    if(Math.max(...all.map(roleVal))<31){P.re.cpu--;setTimeout(()=>{if(pickup===P){$('squadNote').textContent='CPU CALLS RE-DRAFT';setTimeout(()=>{if(pickup===P)newDraft(P.re);},700);}},600);return;}
+  }
+  setTimeout(()=>{
+    if(pickup!==P)return;
+    const p=cpuDraftPick();P.cpu.push(p);P.busy=false;
+    const el=cardEls.get(p);if(el)el.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
+    P.turn=P.you.length<3?'you':'cpu';refreshDraft();
+    if(P.turn==='cpu'&&P.cpu.length<3)cpuDraftSoon();
+  },750);
 }
 /* ============ CODE OF THE CUP: four-team knockout. You plus three CPU squads built from everyone you didn't pick.
    Semifinal (you vs a seed), the other semi is simmed, then the final. ============ */
@@ -648,8 +733,8 @@ function cupResult(stage,note){
 $('startBtn').onclick=()=>{
   ensureAC();
   if(cupMode){runCup().catch(ignoreAbort);return;}
-  teams.you=squadTeam();
-  teams.cpu=cpuSquad(teams.you);
+  if(pickup){teams.you=lineup(pickup.you);teams.cpu=lineup(pickup.cpu);}
+  else{teams.you=squadTeam();teams.cpu=cpuSquad(teams.you);}
   runMatch().catch(ignoreAbort);
 };
 refreshRoster();
@@ -802,8 +887,8 @@ $('cupBtn').onclick=async()=>{ensureAC();
     if(c==='go'){cupMode=true;crewMode=false;gauntlet=saved;sel.picks=saved.picks.slice();$('rematchBtn').textContent='NEW CUP RUN';gauntletLoop().catch(ignoreAbort);return;}
     if(c!=='new')return;gauntletClear();}
   openCupRoster();};
-function openCupRoster(){cupMode=true;crewMode=false;$('rematchBtn').textContent='NEW CUP RUN';$('startBtn').textContent='START THE CUP';startMusic('menu');show('screen-roster');checkRotate();requestAnimationFrame(()=>['rowFin','rowEnf','rowGol'].forEach(id=>$(id)._arrowUpd&&$(id)._arrowUpd()));};
-$('playBtn').onclick=()=>{ensureAC();cupMode=false;crewMode=false;$('rematchBtn').textContent='REMATCH';$('startBtn').textContent=startLabel;startMusic('menu');show('screen-roster');checkRotate();requestAnimationFrame(()=>['rowFin','rowEnf','rowGol'].forEach(id=>$(id)._arrowUpd&&$(id)._arrowUpd()));};
+function openCupRoster(){fullBoard();cupMode=true;crewMode=false;$('rematchBtn').textContent='NEW CUP RUN';$('startBtn').textContent='START THE CUP';startMusic('menu');show('screen-roster');checkRotate();requestAnimationFrame(()=>['rowFin','rowEnf','rowGol'].forEach(id=>$(id)._arrowUpd&&$(id)._arrowUpd()));};
+$('playBtn').onclick=()=>{ensureAC();cupMode=false;crewMode=false;startPickup();$('rematchBtn').textContent='REMATCH';$('startBtn').textContent=startLabel;startMusic('menu');show('screen-roster');checkRotate();requestAnimationFrame(()=>['rowFin','rowEnf','rowGol'].forEach(id=>$(id)._arrowUpd&&$(id)._arrowUpd()));};
 function careerHTML(){
   const c=career,pct=c.gp?Math.round(record.w/Math.max(1,record.w+record.l)*1000)/10:0,diff=c.gf-c.ga;
   const cell=(v,l,hl)=>`<div class="${hl?'hl':''}"><b>${v}</b><span>${l}</span></div>`;
@@ -836,10 +921,10 @@ $('rematchBtn').onclick=()=>{
   if(cupMode){runCup().catch(ignoreAbort);return;}
   if(crewMode&&bracketKind==='Turf'){runTurfPlayoffs().catch(ignoreAbort);return;}
   if(crewMode){startTurfGame().then(ok=>{if(ok)runMatch().catch(ignoreAbort);});return;}
-  teams.cpu=cpuSquad(teams.you);
+  if(!pickup)teams.cpu=cpuSquad(teams.you); // pickup rematch: same two drafted squads run it back
   runMatch().catch(ignoreAbort);
 };
-$('newBtn').onclick=()=>{if(crewMode){show('screen-crew');renderCrew('you');renderCrew('cpu');checkRotate();return;}show('screen-roster');checkRotate();};
+$('newBtn').onclick=()=>{if(crewMode){show('screen-crew');renderCrew('you');renderCrew('cpu');checkRotate();return;}if(pickup)startPickup();show('screen-roster');checkRotate();};
 /* Golds (v0.18.0): unlocked by clearing the Code of the Cup, picked on the title screen */
 function renderKitRow(){
   const row=$('kitRow');if(!row)return;row.style.display=goldsUnlocked()?'flex':'none';

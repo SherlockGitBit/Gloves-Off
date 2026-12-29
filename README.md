@@ -2,7 +2,9 @@
 
 Mobile street hockey shootout. Pick three (Finisher, Enforcer, Goalie), play an overtime-style shootout vs the CPU, and settle things with fights. Landscape, twin-stick touch controls.
 
-Current build: v0.19.6 prototype.
+Current build: v0.20.0 prototype.
+
+v0.20.0: Quickplay is now a Pickup Game, NFL Street style. Each position gets a random number of options (2 to 6 of the 8). Coin flip for first pick, then you and the CPU alternate until each side has three. Take anyone, including stealing both goalies. One RE-DRAFT each, only before the first pick; the CPU burns its RE on a pool with no stars. Rematch runs back the same two squads; New Squad starts a fresh draft. Code of the Cup keeps the full board.
 
 v0.19.6: challengers have to KO. A goon challenging a scorer, or a third man in, only wins with a knockout. If the other guy is still standing at the bell, the challenge is lost and the other side gets the +1 (a scorer who survives also goes ON FIRE). No more decisions on damage. CPU challenges a little less often to match.
 

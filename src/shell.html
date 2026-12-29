@@ -101,6 +101,11 @@ button{font-family:inherit;cursor:pointer;border:none}
 .rowArrow:active{transform:translateY(-50%) scale(.94)}
 .card{min-width:208px;max-width:208px;background:linear-gradient(180deg,#17223b,var(--panel));border:2px solid var(--line);border-radius:16px;padding:0 0 10px;overflow:hidden;transition:border-color .15s,transform .1s;flex:0 0 auto;display:flex;flex-direction:column}
 .card.sel{border-color:var(--you);box-shadow:0 0 16px rgba(45,212,255,.4);transform:translateY(-3px)}
+.card.cpuTook{border-color:var(--riv);opacity:.42;filter:saturate(.5);position:relative}
+.card.cpuTook::after{content:'CPU';position:absolute;left:50%;top:44px;transform:translateX(-50%) rotate(-8deg);font-family:'Russo One';font-size:22px;letter-spacing:2px;color:#fff;background:var(--riv);padding:2px 12px;border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.6)}
+.card.sel{position:relative}
+.card.sel::after{content:'YOURS';position:absolute;left:50%;top:44px;transform:translateX(-50%) rotate(-8deg);font-family:'Russo One';font-size:18px;letter-spacing:2px;color:#04121f;background:var(--you);padding:2px 10px;border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.6)}
+#randBtn:disabled{opacity:.4}
 .cTop{position:relative;height:118px;background:radial-gradient(ellipse at 50% 30%,#22406b,#0d1628 75%)}
 .card.r-enf .cTop,.cTop.r-enf{background:radial-gradient(ellipse at 50% 30%,#5b2a3a,#160d18 75%)}
 .card.r-gol .cTop,.cTop.r-gol{background:radial-gradient(ellipse at 50% 30%,#1f5a4a,#0b1a18 75%)}
@@ -379,7 +384,7 @@ body[data-screen="screen-crew"] #walletChip{right:auto;left:12px}
   <div id="kitRow" style="display:none"><span>KIT:</span><button class="segBtn" data-kit="">TEAM</button><button class="segBtn gold" data-kit="home">GOLD HOME</button><button class="segBtn gold" data-kit="away">GOLD AWAY</button></div>
   <div id="record"></div>
   <div id="crewLogos"></div>
-  <div id="ver">v0.19.6 prototype</div>
+  <div id="ver">v0.20.0 prototype</div>
 </div>
 
 <div id="screen-roster" class="screen">
